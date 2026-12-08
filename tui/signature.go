@@ -35,7 +35,7 @@ type SignatureEditor struct {
 // NewSignatureEditor creates a new signature editor model.
 func NewSignatureEditor(accountID string) *SignatureEditor {
 	ta := textarea.New()
-	ta.Placeholder = "Enter your email signature...\n\nExample:\nBest regards,\nDrew"
+	ta.Placeholder = t("editor_labels.signature_placeholder")
 	// The card frames the text: no prompt bar or line numbers inside it.
 	ta.Prompt = ""
 	ta.ShowLineNumbers = false
@@ -113,7 +113,7 @@ func (m *SignatureEditor) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					err = config.SaveSignature(signature)
 				}
 				if err != nil {
-					return NotifyMsg{Message: fmt.Sprintf("Could not save signature: %v", err)}
+					return NotifyMsg{Message: fmt.Sprintf(t("editor_labels.signature_failed"), err)}
 				}
 				return GoToSettingsMsg{}
 			}

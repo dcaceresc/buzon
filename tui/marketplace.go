@@ -288,25 +288,25 @@ func (m Marketplace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Err != nil {
 			m.clearStatus() // drop "Installing…"
 			return m, func() tea.Msg {
-				return NotifyMsg{Message: fmt.Sprintf("Failed to install %s: %v", msg.Name, msg.Err)}
+				return NotifyMsg{Message: fmt.Sprintf(t("marketplace_feedback.install_failed"), msg.Name, msg.Err)}
 			}
 		}
 		if m.installed == nil {
 			m.installed = make(map[string]bool)
 		}
 		m.installed[msg.Name] = true
-		cmd := m.setStatus(fmt.Sprintf("Installed %s", msg.Name), mpStatusTTL)
+		cmd := m.setStatus(fmt.Sprintf(t("marketplace_feedback.installed"), msg.Name), mpStatusTTL)
 		return m, cmd
 
 	case PluginDeletedMsg:
 		if msg.Err != nil {
 			m.clearStatus() // drop "Deleting…"
 			return m, func() tea.Msg {
-				return NotifyMsg{Message: fmt.Sprintf("Failed to delete %s: %v", msg.Name, msg.Err)}
+				return NotifyMsg{Message: fmt.Sprintf(t("marketplace_feedback.delete_failed"), msg.Name, msg.Err)}
 			}
 		}
 		delete(m.installed, msg.Name)
-		cmd := m.setStatus(fmt.Sprintf("Deleted %s", msg.Name), mpStatusTTL)
+		cmd := m.setStatus(fmt.Sprintf(t("marketplace_feedback.deleted"), msg.Name), mpStatusTTL)
 		return m, cmd
 
 	case tea.KeyPressMsg:
@@ -325,7 +325,7 @@ func (m Marketplace) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			target := m.deleteTarget
 			m.confirmingDelete = false
 			m.deleteTarget = ""
-			m.setStatus(fmt.Sprintf("Deleting %s...", target), 0)
+			m.setStatus(fmt.Sprintf(t("marketplace_feedback.deleting"), target), 0)
 			return m, deletePlugin(target)
 		case "n", "N", kb.Global.Cancel:
 			m.confirmingDelete = false
@@ -342,9 +342,9 @@ func (m Marketplace) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.confirmingInstall = false
 			m.installTarget = plugins.PluginEntry{}
 			if entry.AuthorVerified {
-				m.setStatus(fmt.Sprintf("Installing %s...", entry.Name), 0)
+				m.setStatus(fmt.Sprintf(t("marketplace_feedback.installing"), entry.Name), 0)
 			} else {
-				m.setStatus(fmt.Sprintf("Installing %s (unverified author)...", entry.Name), 0)
+				m.setStatus(fmt.Sprintf(t("marketplace_feedback.installing_unverified"), entry.Name), 0)
 			}
 			return m, installPlugin(entry)
 		case "n", "N", kb.Global.Cancel:

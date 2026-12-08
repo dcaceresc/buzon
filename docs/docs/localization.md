@@ -4,7 +4,7 @@ Buzón uses a custom i18n (internationalization) system to support multiple lang
 
 ## Changing Language
 
-Set your preferred language in the config file (`~/.config/buzon/config.json`):
+Spanish is the default interface language for new profiles. You can choose another language in the config file (`~/.config/buzon/config.json`):
 
 ```toml
 language = "uk"  # or "es", "de", "fr", etc.

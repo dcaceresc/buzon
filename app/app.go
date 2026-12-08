@@ -722,7 +722,7 @@ func (m *Model) handleDaemonEvent(event *daemonrpc.Event) []tea.Cmd {
 	case daemonrpc.EventSendFailed:
 		var ev daemonrpc.SendFailedEvent
 		if err := json.Unmarshal(event.Data, &ev); err == nil {
-			cmds = append(cmds, m.showErrorCmd(fmt.Sprintf("Email %q was not sent: %s", ev.Subject, ev.Error)))
+			cmds = append(cmds, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.not_sent"), ev.Subject, ev.Error)))
 		}
 	case daemonrpc.EventSyncComplete:
 		var ev daemonrpc.SyncCompleteEvent
@@ -1097,7 +1097,7 @@ func (m *Model) maybeYubiKeyNotification(accountID string, attachments []fetcher
 	if acct := m.config.GetAccountByID(accountID); acct != nil && acct.PGPKeySource == "yubikey" {
 		for _, att := range attachments {
 			if att.Filename == "pgp-status.internal" && att.IsPGPEncrypted {
-				return m.showErrorCmd("Email decrypted with YubiKey")
+				return m.showErrorCmd(i18n.GetManager().T("app_status.decrypted"))
 			}
 		}
 	}
@@ -1669,7 +1669,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			if err := config.SaveDraft(draft); err != nil {
 				log.Printf("Error saving draft: %v", err)
 				// Stay in the composer so the text is not lost.
-				return m, m.showErrorCmd(fmt.Sprintf("Could not save draft: %v", err))
+				return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.save_draft_failed"), err))
 			}
 		}
 		return m, m.setChoiceMenu()
@@ -1684,14 +1684,14 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		m.oauthCh = nil
 		if msg.Err != nil {
 			log.Printf("OAuth2 authorization failed: %v", msg.Err)
-			return m, tea.Batch(m.setChoiceMenu(), m.showErrorCmd(fmt.Sprintf("Authorization failed: %v", msg.Err)))
+			return m, tea.Batch(m.setChoiceMenu(), m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.authorization_failed"), msg.Err)))
 		}
 		return m, m.setChoiceMenu()
 
 	case tui.Credentials:
 		m.updateConfigFromCredentials(msg)
 		if !m.saveConfigAfterCredentials() {
-			return m, m.showErrorCmd("Could not save the account configuration; see the log for details")
+			return m, m.showErrorCmd(i18n.GetManager().T("app_status.save_account_failed"))
 		}
 		m.reloadService()
 		lastAccount := m.config.Accounts[len(m.config.Accounts)-1]
@@ -1846,7 +1846,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 			sort.Strings(parts)
 			return m, m.showErrorCmd(fmt.Sprintf(
-				"Folder fetch failed for %d account(s): %s",
+				i18n.GetManager().T("app_status.folders_failed"),
 				len(parts), strings.Join(parts, "; "),
 			))
 		}
@@ -1917,7 +1917,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		m.cacheFolderEmailBodies(msg.FolderName, emails, msg.Errors)
 		var errCmd tea.Cmd
 		if len(msg.Errors) > 0 {
-			errCmd = m.showErrorCmd(fmt.Sprintf("Could not refresh %s for %d account(s); showing cached mail", msg.FolderName, len(msg.Errors)))
+			errCmd = m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.refresh_failed"), msg.FolderName, len(msg.Errors)))
 		}
 		if m.folderInbox.GetCurrentFolder() != msg.FolderName {
 			return m, errCmd
@@ -2018,7 +2018,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 				log.Printf("preview body still empty after %d retries for UID %d, showing error", maxBodyFetchRetries, msg.UID)
 				m.pendingBodyFetchUID = 0
 				m.pendingBodyFetchCount = 0
-				return m, m.showErrorCmd("Email body could not be loaded after multiple attempts")
+				return m, m.showErrorCmd(i18n.GetManager().T("app_status.body_failed"))
 			}
 			m.pendingBodyFetchUID = msg.UID
 			m.pendingBodyFetchCount++
@@ -2326,7 +2326,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		m.current = s
 		m.updateCurrentWindowSize()
 		if contactErr != nil {
-			return m, tea.Batch(m.current.Init(), m.showErrorCmd(fmt.Sprintf("Could not save contact: %v", contactErr)))
+			return m, tea.Batch(m.current.Init(), m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.save_contact_failed"), contactErr)))
 		}
 		return m, m.current.Init()
 
@@ -2351,7 +2351,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 			if err := config.SaveConfig(m.config); err != nil {
 				log.Printf("could not save config: %v", err)
-				return m, m.showErrorCmd(fmt.Sprintf("Could not save mailing list: %v", err))
+				return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.save_list_failed"), err))
 			}
 		}
 		s := m.newSettings()
@@ -2421,14 +2421,14 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	case tui.SecureModeEnabledMsg:
 		if msg.Err != nil {
 			log.Printf("Failed to enable encryption: %v", msg.Err)
-			return m, m.showErrorCmd(fmt.Sprintf("Failed to enable encryption: %v", msg.Err))
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.enable_encryption_failed"), msg.Err))
 		}
 		return m, nil
 
 	case tui.SecureModeDisabledMsg:
 		if msg.Err != nil {
 			log.Printf("Failed to disable encryption: %v", msg.Err)
-			return m, m.showErrorCmd(fmt.Sprintf("Failed to disable encryption: %v", msg.Err))
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.disable_encryption_failed"), msg.Err))
 		}
 		return m, nil
 
@@ -2449,7 +2449,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			config.MouseEnabled = &enabled
 			if err := config.SaveConfig(m.config); err != nil {
 				log.Printf("could not save mouse-enabled flag: %v", err)
-				return m, m.showErrorCmd(fmt.Sprintf("Could not save settings: %v", err))
+				return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.save_settings_failed"), err))
 			}
 		}
 		return m, nil
@@ -2459,14 +2459,14 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			m.config.HasSeenSetupGuide = true
 			if err := config.SaveConfig(m.config); err != nil {
 				log.Printf("could not save setup-guide flag: %v", err)
-				return m, tea.Batch(m.setChoiceMenu(), m.showErrorCmd(fmt.Sprintf("Could not save settings: %v", err)))
+				return m, tea.Batch(m.setChoiceMenu(), m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.save_settings_failed"), err)))
 			}
 		}
 		return m, m.setChoiceMenu()
 
 	case tui.DeleteAccountMsg:
 		if err := m.deleteAccount(msg.AccountID); err != nil {
-			return m, tea.Batch(m.current.Init(), m.showErrorCmd(fmt.Sprintf("Could not save settings: %v", err)))
+			return m, tea.Batch(m.current.Init(), m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.save_settings_failed"), err)))
 		}
 		return m, m.current.Init()
 
@@ -2509,7 +2509,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 				}
 			}
 		}
-		m.current = tui.NewStatus("Fetching email content...")
+		m.current = tui.NewStatus(i18n.GetManager().T("app_status.fetching_message"))
 		m.updateCurrentWindowSize()
 		return m, tea.Batch(append(m.pluginFlagCmds(), m.current.Init(), fetchcmd.FetchFolderEmailBodyCmd(m.config, msg.UID, msg.AccountID, folderName, msg.Mailbox), m.pluginNotifyCmd())...)
 
@@ -2540,12 +2540,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 				if m.folderInbox != nil {
 					m.current = m.folderInbox
 				}
-				return m, m.showErrorCmd("Email body could not be loaded after multiple attempts")
+				return m, m.showErrorCmd(i18n.GetManager().T("app_status.body_failed"))
 			}
 			m.pendingBodyFetchUID = msg.UID
 			m.pendingBodyFetchCount++
 			log.Printf("email body empty for UID %d, retrying fetch (%d/%d)", msg.UID, m.pendingBodyFetchCount, maxBodyFetchRetries)
-			m.current = tui.NewStatus("Fetching email content...")
+			m.current = tui.NewStatus(i18n.GetManager().T("app_status.fetching_message"))
 			m.updateCurrentWindowSize()
 			return m, tea.Batch(
 				append(m.pluginFlagCmds(), m.current.Init(), fetchcmd.FetchFolderEmailBodyCmd(m.config, msg.UID, msg.AccountID, bodyFolder, msg.Mailbox), m.pluginNotifyCmd())...,
@@ -2800,7 +2800,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		}
 		msg.AccountID = accountID
 		cmd := send.LoadForwardAttachmentsCmd(m.config, msg, m.folderName())
-		return m, tea.Batch(cmd, m.showInfoCmd("Loading attachments to forward..."))
+		return m, tea.Batch(cmd, m.showInfoCmd(i18n.GetManager().T("app_status.loading_forward_attachments")))
 
 	case tui.ForwardReadyMsg:
 		var composer *tui.Composer
@@ -2827,7 +2827,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		m.updateCurrentWindowSize()
 		m.syncPluginKeyBindings()
 		if len(msg.Failed) > 0 {
-			return m, tea.Batch(m.current.Init(), m.showErrorCmd(fmt.Sprintf("Could not load %d attachment(s): %s", len(msg.Failed), strings.Join(msg.Failed, ", "))))
+			return m, tea.Batch(m.current.Init(), m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.load_attachments_failed"), len(msg.Failed), strings.Join(msg.Failed, ", "))))
 		}
 		return m, m.current.Init()
 
@@ -2841,7 +2841,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	case tui.EditorFinishedMsg:
 		if msg.Err != nil {
 			log.Printf("Editor error: %v", msg.Err)
-			return m, m.showErrorCmd(fmt.Sprintf("External editor failed: %v", msg.Err))
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.editor_failed"), msg.Err))
 		}
 		if composer := getCurrentComposer(m.current); composer != nil {
 			composer.SetBody(msg.Body)
@@ -2931,18 +2931,18 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 
 	case tui.EmailExportedMsg:
 		if msg.Err != nil {
-			return m, m.showErrorCmd(fmt.Sprintf("Export failed: %v", msg.Err))
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.export_failed"), msg.Err))
 		}
-		return m, m.showInfoCmd(fmt.Sprintf("Exported to %s", msg.Path))
+		return m, m.showInfoCmd(fmt.Sprintf(i18n.GetManager().T("app_status.exported"), msg.Path))
 
 	case tui.OpenEmailInBrowserMsg:
 		return m, exportcmd.OpenEmailInBrowserCmd(m.config, msg.Email, msg.Account, msg.Folder)
 
 	case tui.EmailOpenedInBrowserMsg:
 		if msg.Err != nil {
-			return m, m.showErrorCmd(fmt.Sprintf("Failed to open in browser: %v", msg.Err))
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.browser_failed"), msg.Err))
 		}
-		return m, m.showInfoCmd("Opened in browser")
+		return m, m.showInfoCmd(i18n.GetManager().T("app_status.opened_browser"))
 
 	case tui.SendEmailMsg:
 		if m.plugins != nil {
@@ -3043,18 +3043,18 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	case tui.SendRSVPMsg:
 		account := m.config.GetAccountByID(msg.AccountID)
 		if account == nil {
-			return m, m.showErrorCmd("account not found")
+			return m, m.showErrorCmd(i18n.GetManager().T("app_status.account_missing"))
 		}
-		return m, tea.Batch(m.showInfoCmd("Sending RSVP…"), send.SendRSVP(account, msg))
+		return m, tea.Batch(m.showInfoCmd(i18n.GetManager().T("app_status.sending_rsvp")), send.SendRSVP(account, msg))
 
 	case tui.RSVPResultMsg:
 		if msg.Err != nil {
 			log.Printf("Failed to send RSVP: %v", msg.Err)
-			return m, m.showErrorCmd(fmt.Sprintf("Failed to send RSVP: %v", msg.Err))
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.rsvp_failed"), msg.Err))
 		}
-		status := fmt.Sprintf("RSVP sent: %s", msg.Response)
+		status := fmt.Sprintf(i18n.GetManager().T("app_status.rsvp_sent"), msg.Response)
 		if strings.HasSuffix(strings.ToLower(msg.Organizer), "@gmail.com") || strings.HasSuffix(strings.ToLower(msg.Organizer), "@googlemail.com") {
-			status += " (Google Calendar may not auto-update — use Gmail buttons for Google events)"
+			status += i18n.GetManager().T("app_status.rsvp_google_note")
 		}
 		return m, m.showInfoCmd(status)
 
@@ -3069,7 +3069,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 				m.previousModel = nil
 				m.pendingDraftID = ""
 				m.updateCurrentWindowSize()
-				return m, m.showErrorCmd(fmt.Sprintf("Failed to send: %v", msg.Err))
+				return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.send_failed"), msg.Err))
 			}
 			m.previousModel = nil
 			return m, tea.Batch(m.setChoiceMenu(), m.showErrorCmd(msg.Err.Error()))
@@ -3107,16 +3107,15 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 
 	case tui.PatchApplyResultMsg:
 		if msg.Err != nil {
-			errMsg := fmt.Sprintf("Patch apply failed: %v", msg.Err)
+			errMsg := fmt.Sprintf(i18n.GetManager().T("app_status.patch_apply_failed"), msg.Err)
 			return m, tea.Batch(m.showErrorCmd(errMsg))
 		}
-		verb := "applied"
+		status := fmt.Sprintf(i18n.GetManager().T("app_status.patch_applied"), msg.Subject)
 		if msg.DryRun {
-			verb = "validated"
+			status = fmt.Sprintf(i18n.GetManager().T("app_status.patch_validated"), msg.Subject)
 		}
-		status := fmt.Sprintf("Patch %s: %s", verb, msg.Subject)
 		if len(msg.Files) > 0 {
-			status += fmt.Sprintf(" (%d files)", len(msg.Files))
+			status += fmt.Sprintf(i18n.GetManager().T("app_status.patch_files"), len(msg.Files))
 		}
 		if len(msg.Warnings) > 0 {
 			status += "\n" + strings.Join(msg.Warnings, "\n")
@@ -3125,7 +3124,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 
 	case tui.GoToSendPatchMsg:
 		if m.config == nil || len(m.config.Accounts) == 0 {
-			return m, m.showErrorCmd("no accounts configured")
+			return m, m.showErrorCmd(i18n.GetManager().T("app_status.no_accounts"))
 		}
 		m.previousModel = m.current
 		m.current = tui.NewPatchSend(m.config.Accounts)
@@ -3134,13 +3133,13 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 
 	case tui.SendPatchMsg:
 		m.previousModel = m.current
-		m.current = tui.NewStatus("Generating and sending patch...")
+		m.current = tui.NewStatus(i18n.GetManager().T("app_status.patch_generating"))
 		m.updateCurrentWindowSize()
 		return m, tea.Batch(m.current.Init(), send.SendPatchCmd(m.sendEmailDependencies(), msg))
 
 	case tui.PatchGeneratedMsg:
 		if msg.Err != nil {
-			errMsg := fmt.Sprintf("Patch generation failed: %v", msg.Err)
+			errMsg := fmt.Sprintf(i18n.GetManager().T("app_status.patch_generation_failed"), msg.Err)
 			if m.previousModel != nil {
 				m.current = m.previousModel
 				m.previousModel = nil
@@ -3267,7 +3266,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	case tui.DownloadAttachmentMsg:
 		account := m.config.GetAccountByID(msg.AccountID)
 		if account == nil {
-			return m, m.showErrorCmd("Account not found for this email")
+			return m, m.showErrorCmd(i18n.GetManager().T("app_status.email_account_missing"))
 		}
 		var email *fetcher.Email
 		if msg.UID != 0 {
@@ -3276,7 +3275,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			email = m.store.GetEmailByIndex(msg.Index) // legacy: the index can be stale
 		}
 		if email == nil {
-			return m, m.showErrorCmd("Email not found; refresh and try again")
+			return m, m.showErrorCmd(i18n.GetManager().T("app_status.email_missing"))
 		}
 		newMsg := msg
 		newMsg.UID = email.UID
@@ -3292,15 +3291,15 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 		}
 		return m, tea.Batch(
-			m.showInfoCmd(fmt.Sprintf("Downloading %s…", msg.Filename)),
+			m.showInfoCmd(fmt.Sprintf(i18n.GetManager().T("app_status.downloading"), msg.Filename)),
 			exportcmd.DownloadAttachmentCmd(account, email.UID, newMsg),
 		)
 
 	case tui.AttachmentDownloadedMsg:
 		if msg.Err != nil {
-			return m, m.showErrorCmd(fmt.Sprintf("Error downloading: %v", msg.Err))
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.download_failed"), msg.Err))
 		}
-		return m, m.showInfoCmd(fmt.Sprintf("Saved to %s", msg.Path))
+		return m, m.showInfoCmd(fmt.Sprintf(i18n.GetManager().T("app_status.saved_to"), msg.Path))
 
 	case tui.RestoreViewMsg:
 		m.restoreView()

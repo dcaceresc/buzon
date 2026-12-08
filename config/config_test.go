@@ -147,6 +147,34 @@ func TestAutoLoadRemoteImagesIsOffByDefault(t *testing.T) {
 	}
 }
 
+func TestLoadConfigInfersProviderForSavedIMAPAccount(t *testing.T) {
+	keyring.MockInit()
+	testhome.Use(t, t.TempDir())
+	if err := SaveConfig(&Config{Accounts: []Account{
+		{ID: "gmail", Email: "example@gmail.com", Protocol: "imap", AuthMethod: "password"},
+		{ID: "custom", Email: "example@gmail.com", Protocol: "imap", ServiceProvider: "custom", IMAPServer: "imap.example.org"},
+		{ID: "pop3", Email: "example@gmail.com", Protocol: "pop3", POP3Server: "pop.example.org"},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gmail := cfg.GetAccountByID("gmail")
+	if gmail == nil || gmail.GetIMAPServer() != "imap.gmail.com" || gmail.IsOAuth2() {
+		t.Fatal("saved Gmail account should use the Gmail IMAP server and password authentication")
+	}
+	custom := cfg.GetAccountByID("custom")
+	if custom == nil || custom.GetIMAPServer() != "imap.example.org" {
+		t.Fatal("explicit custom provider should keep its IMAP server")
+	}
+	pop := cfg.GetAccountByID("pop3")
+	if pop == nil || pop.ServiceProvider != "" {
+		t.Fatal("POP3 account should keep its original provider")
+	}
+}
+
 // TestAccountGetIMAPServer tests the logic that determines the IMAP server address.
 func TestAccountGetIMAPServer(t *testing.T) {
 	testCases := []struct {

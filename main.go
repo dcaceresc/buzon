@@ -74,7 +74,7 @@ func main() {
 		log.Printf("warning: cache migration failed: %v", err)
 	}
 
-	if err := i18n.Init("en"); err != nil {
+	if err := i18n.Init(config.DefaultLanguage); err != nil {
 		log.Printf("Failed to initialize i18n: %v", err)
 	}
 

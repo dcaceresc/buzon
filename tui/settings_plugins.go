@@ -146,15 +146,15 @@ func (m *Settings) pluginsPage() settingsPage {
 	page := settingsPage{key: "plugins", focusTop: -1, focusBot: -1, selected: -1}
 
 	if m.plugins == nil {
-		page.header = lsStyles.muted.Render("Plugin manager unavailable.")
+		page.header = lsStyles.muted.Render(t("plugin_settings.unavailable"))
 		return page
 	}
 
 	if m.pluginSelected == "" {
 		schemas := m.plugins.Schemas()
 		if len(schemas) == 0 {
-			page.header = lsStyles.muted.Render("No plugins declare configurable settings.")
-			page.note = lsStyles.faint.Render("Plugins use buzon.settings(...) to expose options.")
+			page.header = lsStyles.muted.Render(t("plugin_settings.empty"))
+			page.note = lsStyles.faint.Render(t("plugin_settings.tip"))
 			return page
 		}
 
@@ -192,7 +192,7 @@ func (m *Settings) pluginsPage() settingsPage {
 	page.focusTop, page.focusBot = m.pluginSettingCursor, m.pluginSettingCursor
 
 	if m.pluginEditing {
-		page.note = lsStyles.accentBold.Render("Edit "+m.pluginEditingKey) + "\n" + m.pluginInput.View()
+		page.note = lsStyles.accentBold.Render(t("plugin_settings.edit")+m.pluginEditingKey) + "\n" + m.pluginInput.View()
 		page.help = "enter: save • esc: cancel"
 		return page
 	}

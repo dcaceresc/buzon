@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/i18n"
 	"github.com/dcaceresc/buzon/tui"
 	overlay "github.com/floatpane/bubble-overlay"
 )
@@ -320,7 +321,7 @@ func (m *Model) undoSendCmd() tea.Cmd {
 	svc := m.service // read on the UI goroutine; shutdownService may nil it
 	m.pendingJobID = ""
 	if svc == nil {
-		return m.showErrorCmd("Could not undo: not connected to the mail service")
+		return m.showErrorCmd(i18n.GetManager().T("app_status.undo_disconnected"))
 	}
 	return func() tea.Msg {
 		if err := svc.CancelEmail(jobID); err != nil {

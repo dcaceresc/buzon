@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strconv"
+	"strings"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -31,7 +32,8 @@ type Login struct {
 	width      int
 	height     int
 
-	oauthStatus []string
+	oauthStatus   []string
+	providerError bool
 
 	// freeScroll is set while the user scrolls the form with the mouse
 	// (wheel or scrollbar): scroll is then the first form row drawn.
@@ -162,7 +164,10 @@ func (m *Login) cycleProtocol(delta int) {
 // for the current protocol/provider/auth combination.
 func (m *Login) visibleFields() []int {
 	proto := m.protocol()
-	provider := m.inputs[inputProvider].Value()
+	provider := m.provider()
+	if m.providerError && m.hasValidProvider() {
+		m.providerError = false
+	}
 	hasOAuth := provider == "gmail" || provider == "outlook"
 
 	fields := []int{inputProtocol}
@@ -277,6 +282,10 @@ func (m *Login) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd, bool) {
 		m.updateFlags()
 		visible := m.visibleFields()
 		if m.focusIndex == visible[len(visible)-1] {
+			if !m.hasValidProvider() {
+				m.providerError = true
+				return m, m.focusField(inputProvider), true
+			}
 			return m, m.submitForm(), true
 		}
 		return m, m.moveFocus(1), true
@@ -321,6 +330,23 @@ func (m *Login) focusField(field int) tea.Cmd {
 	return cmd
 }
 
+func (m *Login) provider() string {
+	return strings.ToLower(strings.TrimSpace(m.inputs[inputProvider].Value()))
+}
+
+// Only IMAP exposes a service provider field.
+func (m *Login) hasValidProvider() bool {
+	if m.protocol() != protocolIMAP {
+		return true
+	}
+	switch m.provider() {
+	case "gmail", "outlook", "icloud", "custom":
+		return true
+	default:
+		return false
+	}
+}
+
 // updateFlags recalculates showCustom and useOAuth2 from current inputs.
 func (m *Login) updateFlags() {
 	provider := m.inputs[inputProvider].Value()
@@ -334,7 +360,7 @@ func (m *Login) updateFlags() {
 		authMethod == "oauth2"
 
 	if m.protocol() == protocolJMAP && (authMethod == "token" || authMethod == "") {
-		m.inputs[inputPassword].Placeholder = "API Token"
+		m.inputs[inputPassword].Placeholder = t("login.api_token")
 	} else {
 		m.inputs[inputPassword].Placeholder = loginPlaceholder(inputPassword)
 	}
@@ -381,7 +407,7 @@ func (m *Login) submitForm() func() tea.Msg {
 	return func() tea.Msg {
 		return Credentials{
 			Protocol:     proto,
-			Provider:     m.inputs[inputProvider].Value(),
+			Provider:     m.provider(),
 			Name:         m.inputs[inputName].Value(),
 			Host:         m.inputs[inputEmail].Value(),
 			FetchEmail:   m.inputs[inputFetchEmail].Value(),
@@ -406,44 +432,44 @@ func (m *Login) submitForm() func() tea.Msg {
 func (m *Login) tipText() string {
 	switch m.focusIndex {
 	case inputProtocol:
-		return "Use ←/→ to choose the protocol: imap (default), jmap, pop3, or maildir."
+		return t("login.tip_choose_protocol")
 	case inputProvider:
-		return "Enter your email provider (e.g., gmail, outlook, icloud) or 'custom'."
+		return t("login.tip_provider")
 	case inputName:
-		return "The name that will appear on emails you send."
+		return t("login.tip_display_name")
 	case inputEmail:
-		return "Your full email address used to log in."
+		return t("login.tip_email")
 	case inputFetchEmail:
-		return "The email address to fetch messages for (comma-separated for multiple, e.g. me@icloud.com,me@mac.com)."
+		return t("login.tip_fetch_email")
 	case inputSendAsEmail:
-		return "Optional From header override for outgoing email. Leave blank to send as the fetched address."
+		return t("login.tip_send_as")
 	case inputAuthMethod:
 		if m.protocol() == protocolJMAP {
-			return "Type 'token' for API token (Bearer auth, default) or 'password' for HTTP Basic auth."
+			return t("login.tip_jmap_auth")
 		}
-		return "Type 'oauth2' for OAuth2 or 'password' for app password."
+		return t("login.tip_auth")
 	case inputPassword:
-		return "Your password or an app-specific password if using 2FA."
+		return t("login.tip_password")
 	case inputIMAPServer:
-		return "The server address for receiving emails."
+		return t("login.tip_imap_server")
 	case inputIMAPPort:
-		return "The port for the IMAP server (usually 993 for SSL)."
+		return t("login.tip_imap_port")
 	case inputSMTPServer:
-		return "The server address for sending emails."
+		return t("login.tip_smtp_server")
 	case inputSMTPPort:
-		return "The port for the SMTP server (usually 587 for TLS)."
+		return t("login.tip_smtp_port")
 	case inputInsecure:
-		return "Type 'true' to disable TLS certificate verification (not recommended)."
+		return t("login.tip_insecure")
 	case inputCatchAll:
-		return "Type 'true' to show all inbox messages regardless of To address (useful for catch-all domains)."
+		return t("login.tip_catch_all")
 	case inputJMAPEndpoint:
-		return "The JMAP session resource URL (e.g., https://api.fastmail.com/jmap/session)."
+		return t("login.tip_jmap_endpoint")
 	case inputPOP3Server:
-		return "The POP3 server address for receiving emails."
+		return t("login.tip_pop3_server")
 	case inputPOP3Port:
-		return "The port for the POP3 server (usually 995 for SSL)."
+		return t("login.tip_pop3_port")
 	case inputMaildirPath:
-		return "Local path to a Maildir directory (cur/new/tmp). Subfolders use .Foldername (Maildir++)."
+		return t("login.tip_maildir_path")
 	}
 	return ""
 }

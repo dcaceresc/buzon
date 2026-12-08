@@ -220,7 +220,13 @@ func (m *Login) formLines(inner int) (lines []loginLine, head int) {
 	lines = noteLines(t("login.description"), inner)
 	lines = append(lines, loginBlank, loginField(inputProtocol))
 	head = len(lines)
-	lines = append(lines, protocolLines(m.shape(), inner)...)
+	fields := protocolLines(m.shape(), inner)
+	if m.protocol() == protocolIMAP && m.providerError {
+		lines = append(lines, fields[0])
+		lines = append(lines, noteLines(t("login.provider_required"), inner)...)
+		fields = fields[1:]
+	}
+	lines = append(lines, fields...)
 	return append(lines, m.oauthLines(inner)...), head
 }
 
@@ -235,7 +241,7 @@ type loginShape struct {
 
 // shape returns the shape of the form as filled in.
 func (m *Login) shape() loginShape {
-	provider := m.inputs[inputProvider].Value()
+	provider := m.provider()
 	return loginShape{
 		protocol:   m.protocol(),
 		authMethod: provider == "gmail" || provider == "outlook",

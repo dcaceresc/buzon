@@ -256,7 +256,7 @@ func (m *Settings) cryptoPage() settingsPage {
 		fields:   make(map[int]int),
 		buttons:  make(map[int][]settingsButton),
 		controls: make(map[int][]settingsControl),
-		help:     "tab: next • enter: next/save • space: toggle • esc: cancel",
+		help:     t("crypto_labels.help"),
 	}}
 	if !cryptoToggleField(m.cryptoFocusIndex) {
 		// Space types into a path field: its hint toggles nothing there.
@@ -264,19 +264,19 @@ func (m *Settings) cryptoPage() settingsPage {
 	}
 
 	form.section("S/MIME")
-	form.field(cryptoFieldSMIMECert, "Certificate (PEM) Path:", m.smimeCertInput.View())
-	form.field(cryptoFieldSMIMEKey, "Private Key (PEM) Path:", m.smimeKeyInput.View())
-	form.switchField(cryptoFieldSMIMESign, "Sign By Default:", account.SMIMESignByDefault)
+	form.field(cryptoFieldSMIMECert, t("crypto_labels.certificate_path"), m.smimeCertInput.View())
+	form.field(cryptoFieldSMIMEKey, t("crypto_labels.private_pem_path"), m.smimeKeyInput.View())
+	form.switchField(cryptoFieldSMIMESign, t("crypto_labels.sign_by_default"), account.SMIMESignByDefault)
 
 	form.section("PGP")
-	form.field(cryptoFieldPGPPublic, "Public Key Path:", m.pgpPublicKeyInput.View())
-	form.field(cryptoFieldPGPPrivate, "Private Key Path:", m.pgpPrivateKeyInput.View())
+	form.field(cryptoFieldPGPPublic, t("crypto_labels.public_key_path"), m.pgpPublicKeyInput.View())
+	form.field(cryptoFieldPGPPrivate, t("crypto_labels.private_key_path"), m.pgpPrivateKeyInput.View())
 	source, sources := keySourceChoice(m.pgpKeySource == keyYubikey)
-	form.field(cryptoFieldKeySource, "Key Source:", source, sources...)
+	form.field(cryptoFieldKeySource, t("crypto_labels.key_source"), source, sources...)
 	if m.pgpKeySource == keyYubikey {
 		form.field(cryptoFieldPIN, "YubiKey PIN:", m.pgpPINInput.View())
 	}
-	form.switchField(cryptoFieldPGPSign, "Sign By Default:", account.PGPSignByDefault)
+	form.switchField(cryptoFieldPGPSign, t("crypto_labels.sign_by_default"), account.PGPSignByDefault)
 
 	row := len(form.lines)
 	if m.cryptoFocusIndex == cryptoFieldSave || m.cryptoFocusIndex == cryptoFieldCancel {

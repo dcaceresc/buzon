@@ -534,11 +534,11 @@ func (m *EmailView) remoteImagesLoaded(msg remoteImagesLoadedMsg) tea.Cmd {
 		if !msg.userRequested {
 			return nil
 		}
-		reason := "unknown error"
+		reason := t("email_feedback.unknown_error")
 		if msg.err != nil {
 			reason = msg.err.Error()
 		}
-		return func() tea.Msg { return NotifyMsg{Message: "Could not load remote images: " + reason} }
+		return func() tea.Msg { return NotifyMsg{Message: t("email_feedback.remote_images_failed") + reason} }
 	}
 	m.showRemoteImages = true
 	m.remoteBody = msg.body
@@ -564,15 +564,15 @@ func remoteImagesNotice(total, failed int) tea.Cmd {
 	var notice tea.Msg
 	switch {
 	case total == 0:
-		notice = InfoNotifyMsg{Message: "This email has no remote images", Duration: 3}
+		notice = InfoNotifyMsg{Message: t("email_feedback.no_remote_images"), Duration: 3}
 	case failed == 0:
 		return nil
 	case total == 1:
-		notice = NotifyMsg{Message: "The remote image could not be loaded"}
+		notice = NotifyMsg{Message: t("email_feedback.remote_image_failed")}
 	case failed == total:
-		notice = NotifyMsg{Message: fmt.Sprintf("None of the %d remote images could be loaded", total)}
+		notice = NotifyMsg{Message: fmt.Sprintf(t("email_feedback.all_remote_images_failed"), total)}
 	default:
-		notice = InfoNotifyMsg{Message: fmt.Sprintf("%d of %d remote images could not be loaded", failed, total), Duration: 4}
+		notice = InfoNotifyMsg{Message: fmt.Sprintf(t("email_feedback.some_remote_images_failed"), failed, total), Duration: 4}
 	}
 	return func() tea.Msg { return notice }
 }
@@ -700,7 +700,7 @@ func (m *EmailView) renderedBody() *view.RenderedBody {
 		Bounds:        m.imageBounds(),
 	})
 	if err != nil {
-		return &view.RenderedBody{Text: fmt.Sprintf("Error rendering body: %v", err)}
+		return &view.RenderedBody{Text: fmt.Sprintf(t("email_feedback.render_error"), err)}
 	}
 	return rendered
 }

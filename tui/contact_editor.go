@@ -32,13 +32,13 @@ func NewContactEditor() *ContactEditor {
 	tiStyles := ThemedTextInputStyles()
 
 	name := textinput.New()
-	name.Placeholder = "e.g., Jane Smith"
+	name.Placeholder = t("editor_labels.contact_name_example")
 	name.Prompt = "" // the label column names the field instead
 	name.SetStyles(tiStyles)
 	name.Focus()
 
 	email := textinput.New()
-	email.Placeholder = "e.g., jane@example.com"
+	email.Placeholder = t("editor_labels.contact_email_example")
 	email.Prompt = "" // the label column names the field instead
 	email.SetStyles(tiStyles)
 

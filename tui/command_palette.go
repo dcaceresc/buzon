@@ -3,6 +3,7 @@ package tui
 import (
 	"regexp"
 	"strings"
+	"unicode"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -10,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
 	overlay "github.com/floatpane/bubble-overlay"
+	"golang.org/x/text/unicode/norm"
 )
 
 // paletteMaxVisible caps how many command rows are drawn at once; the visible
@@ -103,7 +105,7 @@ func (g paletteGeometry) hintAt(x, y int) int {
 // available terminal width and height.
 func NewCommandPalette(commands []PaletteCommand, width, height int) *CommandPalette {
 	ti := textinput.New()
-	ti.Placeholder = "Type a command…"
+	ti.Placeholder = t("palette.placeholder")
 	ti.Prompt = "> "
 	ti.CharLimit = 128
 	ti.Focus()
@@ -192,15 +194,25 @@ func (p *CommandPalette) moveCursor(delta int) {
 // case-insensitive subsequence match against each command's title and
 // keywords. An empty query shows everything in its original order.
 func (p *CommandPalette) filter() {
-	query := strings.ToLower(strings.TrimSpace(p.input.Value()))
+	query := paletteSearchText(strings.TrimSpace(p.input.Value()))
 	p.filtered = p.filtered[:0]
 	for i, c := range p.all {
-		if query == "" || subsequenceMatch(strings.ToLower(c.Title+" "+c.Keywords), query) {
+		if query == "" || subsequenceMatch(paletteSearchText(c.Title+" "+c.Keywords), query) {
 			p.filtered = append(p.filtered, i)
 		}
 	}
 	p.cursor = 0
 	p.top = 0
+}
+
+// paletteSearchText makes accented command titles searchable with plain keys.
+func paletteSearchText(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Mn, r) {
+			return -1
+		}
+		return unicode.ToLower(r)
+	}, norm.NFD.String(text))
 }
 
 // subsequenceMatch reports whether every rune of query appears in haystack in
@@ -259,7 +271,7 @@ func (p *CommandPalette) content() (string, int, []hintHit) {
 	b.WriteString("\n")
 
 	if len(p.filtered) == 0 {
-		b.WriteString(lipgloss.NewStyle().Foreground(ui.FgMuted).Render("No matching commands"))
+		b.WriteString(lipgloss.NewStyle().Foreground(ui.FgMuted).Render(t("palette.no_matches")))
 	} else {
 		end := min(p.top+paletteMaxVisible, len(p.filtered))
 		for i := p.top; i < end; i++ {

@@ -16,6 +16,7 @@ import (
 	"github.com/dcaceresc/buzon/daemonclient"
 	"github.com/dcaceresc/buzon/daemonrpc"
 	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/i18n"
 	"github.com/dcaceresc/buzon/internal/palette"
 	"github.com/dcaceresc/buzon/internal/testhome"
 	"github.com/dcaceresc/buzon/plugin"
@@ -30,6 +31,10 @@ func TestMain(m *testing.M) {
 	// Image protocol detection changes inside tmux.
 	_ = os.Unsetenv("TMUX")
 	_ = os.Unsetenv("TMUX_PANE")
+	// These UI assertions use English text.
+	if err := i18n.Init("en"); err != nil {
+		panic(err)
+	}
 	testhome.Main(m)
 }
 
