@@ -123,12 +123,10 @@
       "marketplace": "Loja de Plugins",
       "drafts": "Rascunhos",
       "help": "Use {NavArrows} para navegar, enter para selecionar e {Quit} para sair.",
-      "unknown": "desconhecido",
       "account_count": {
         "one": "{count} conta",
         "other": "{count} contas"
-      },
-      "update_available": "Atualização disponível: {latest} (instalada: {current}) — execute `mailrail update` para atualizar"
+      }
     },
     "folder_inbox": {
       "folders_title": "Pastas",

@@ -67,7 +67,7 @@ Configuration is stored in `~/.config/mailrail/config.json`.
 
 `enable_detailed_dates` shows absolute inbox dates using your configured `date_format` instead of relative labels like "2 hours ago".
 
-`auto_load_remote_images` (default `false`) loads an email's remote images as soon as it opens, without you pressing `I`. Read [Remote Images](/Features/Images#remote-images) before you turn it on. Toggle via Settings → General → Load Remote Images.
+`auto_load_remote_images` (default `false`) loads an email's remote images as soon as it opens, without you pressing `I`. Read [Remote Images](Features/Images.md#remote-images) before you turn it on. Toggle via Settings → General → Load Remote Images.
 
 `disable_spellcheck` (default `false`) turns off the composer spellcheck entirely — no underline highlights, no dictionary download, no popup. Toggle via Settings → General → Spellcheck.
 
@@ -75,7 +75,7 @@ Configuration is stored in `~/.config/mailrail/config.json`.
 
 `show_cc_bcc_by_default` (default `false`) controls whether CC and BCC fields are visible when composing new emails. When set to `false`, the fields are hidden by default but can be toggled on/off via the command palette (`ctrl+k` → "Toggle CC/BCC fields"; not offered while the original email is shown beside a reply) or, with mouse support on, shown by clicking the `Cc · Bcc` link at the end of the To row. Toggle via Settings → General → Show CC/BCC by Default.
 
-`mouse_enabled` (default `false`) turns on [mouse support](/Features/UI#mouse-support): clicks, hover highlights, wheel scrolling and draggable scrollbars. The first-run setup guide asks about it and saves your answer here. Toggle via Settings → General → Mouse Support. That change takes effect at once. A change in this file takes effect the next time you start Mailrail. With [app encryption](/Features/Encryption) on, Mailrail skips the setup guide, so turn it on in Settings.
+`mouse_enabled` (default `false`) turns on [mouse support](Features/UI.md#mouse-support): clicks, hover highlights, wheel scrolling and draggable scrollbars. The first-run setup guide asks about it and saves your answer here. Toggle via Settings → General → Mouse Support. That change takes effect at once. A change in this file takes effect the next time you start Mailrail. With [app encryption](Features/Encryption.md) on, Mailrail skips the setup guide, so turn it on in Settings.
 
 `body_cache_threshold_mb` sets the maximum size (in megabytes) for the local email body cache. When this limit is reached, least recently accessed cached emails are evicted across all folders to make room for new ones. Defaults to `100` MB if not specified.
 
@@ -88,12 +88,12 @@ Configuration and persistent data are stored in `~/.config/mailrail/`:
 | File | Description |
 |------|-------------|
 | `config.json` | Account settings, preferences |
-| `keybinds.json` | Custom keyboard shortcuts (see [Keybinds](/Features/Keybinds)) |
+| `keybinds.json` | Custom keyboard shortcuts (see [Keybinds](Features/Keybinds.md)) |
 | `signatures/` | Email signatures |
 | `pgp/` | PGP keys |
 | `plugins/` | Installed Lua plugins |
 | `themes/` | Custom theme JSON files |
-| `dicts/` | Hunspell spellcheck dictionaries (see [Spellcheck](/Features/Spellcheck)) |
+| `dicts/` | Hunspell spellcheck dictionaries (see [Spellcheck](Features/Spellcheck.md)) |
 | `secure.meta` | Encryption metadata (only when encryption is enabled) |
 
 Cache data is stored in `~/.cache/mailrail/`:
@@ -111,10 +111,10 @@ Cache files are automatically refreshed from the server on each app launch and m
 
 ## Encryption
 
-All data files can optionally be encrypted with a password. See [Encryption](/Features/Encryption) for details.
+All data files can optionally be encrypted with a password. See [Encryption](Features/Encryption.md) for details.
 
 When encryption is enabled, account passwords are stored inside the encrypted `config.json` instead of the OS keyring.
 
 ## Password Command
 
-Instead of storing a password in the OS keyring, you can set `pass_cmd` on an account to have mailrail fetch the password from an external command (e.g. `pass`, `gopass`, or an age script). See [Password Command](/Features/PassCmd) for details.
+Instead of storing a password in the OS keyring, you can set `pass_cmd` on an account to have mailrail fetch the password from an external command (e.g. `pass`, `gopass`, or an age script). See [Password Command](Features/PassCmd.md) for details.

@@ -90,4 +90,4 @@ Anyone can add their plugin to the marketplace by submitting a PR to this reposi
 
 ## Browsing Online
 
-Visit the [Plugin Marketplace](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/marketplace.md) on the Mailrail documentation site to browse all available plugins with one-line install commands.
+See the [plugin catalog guide](../docs/docs/marketplace.md) for instructions on browsing and installing the bundled plugins.

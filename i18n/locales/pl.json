@@ -125,14 +125,12 @@
       "marketplace": "Sklep z Wtyczkami",
       "drafts": "Szkice",
       "help": "Użyj {NavArrows} do nawigacji, enter do wyboru i {Quit} aby wyjść.",
-      "unknown": "nieznany",
       "account_count": {
         "one": "{count} konto",
         "few": "{count} konta",
         "many": "{count} kont",
         "other": "{count} konta"
-      },
-      "update_available": "Dostępna aktualizacja: {latest} (zainstalowana: {current}) — uruchom `mailrail update` aby zaktualizować"
+      }
     },
     "folder_inbox": {
       "folders_title": "Foldery",

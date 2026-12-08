@@ -1,19 +1,30 @@
----
-title: Installation Guide
-sidebar_position: 2
----
-
 # Install Mailrail
 
-Build from the fork with the Go version listed in its [module file](https://github.com/dcaceresc/mailrail/blob/master/go.mod). On Linux, install the PC/SC development headers if you build with CGO and want smart card support.
+## Install with Go
+
+Use the version in [go.mod](../../go.mod). Mailrail builds with CGO.
+
+| Platform | Build prerequisites |
+| --- | --- |
+| Linux | A C compiler, `pkg-config`, and the PC/SC development headers (`libpcsclite-dev` on Debian and Ubuntu, `pcsclite` on Arch). |
+| macOS | Xcode Command Line Tools (`xcode-select --install`). |
+| Windows | A C compiler available on `PATH` that supports CGO, such as MinGW-w64 GCC. |
+
+Enable CGO if your Go environment disables it, then install and check the version.
 
 ```sh
-git clone https://github.com/dcaceresc/mailrail.git
-cd mailrail
-go build -o mailrail .
-./mailrail
+go install github.com/dcaceresc/mailrail@latest
+mailrail --version
 ```
 
-On Windows, build with `go build -o mailrail.exe .` and run `./mailrail.exe`.
+If the command is missing, add the directory shown by `go env GOBIN` to your `PATH`. If it is empty, use the `bin` directory under `go env GOPATH`. To install a specific release, replace `@latest` with its tag, for example `@v0.1.0`.
 
-When a packaged build is available, find it on the [Mailrail Releases page](https://github.com/dcaceresc/mailrail/releases). After launching, open **Settings** to add your first account.
+## Download a binary
+
+Download the archive for your OS and architecture from [GitHub Releases](https://github.com/dcaceresc/mailrail/releases). Extract it and put `mailrail` or `mailrail.exe` in a directory on your `PATH`. The release includes SHA-256 checksums. On Linux, the binary uses the system PC/SC runtime for hardware tokens.
+
+## Update
+
+Run `mailrail update` to download and verify the latest stable binary from GitHub Releases. If you use `go install` to keep a locally compiled binary, rerun that installation command instead.
+
+Open **Settings** on first launch to add an account. See [Usage and shortcuts](usage.md).

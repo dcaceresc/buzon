@@ -21,9 +21,7 @@ func newTestChoice(t *testing.T, width, height int) Choice {
 	t.Helper()
 	testhome.Use(t, t.TempDir())
 	c := NewChoice()
-	c.UpdateAvailable = true
-	c.LatestVersion = "v9.9.9"
-	c.CurrentVersion = "v1.0.0"
+	c.keybindWarnings = []string{"conflict between inbox search and moving to the next matching message"}
 	return sizeChoice(c, width, height)
 }
 
@@ -86,7 +84,7 @@ func leftClick(x, y int) tea.MouseClickMsg {
 }
 
 // TestChoiceFitsScreen draws the home screen at exactly the screen's size,
-// wrapping the update notice and fitting the hints instead of letting them
+// wrapping the keybind warning and fitting the hints instead of letting them
 // overflow the terminal.
 func TestChoiceFitsScreen(t *testing.T) {
 	for _, size := range [][2]int{{80, 24}, {60, 20}, {120, 40}, {40, 12}, {30, 8}, {1, 1}} {
@@ -143,12 +141,12 @@ func TestChoiceClickOnlyOnEntries(t *testing.T) {
 
 // TestChoiceIsCentred centres the card on the screen and the whole block in
 // the rows above the footer, which sits centred on the last row: with and
-// without the update notice, with and without the Drafts entry.
+// without the keybind warning, with and without the Drafts entry.
 func TestChoiceIsCentred(t *testing.T) {
 	// home builds the home screen in a fresh HOME, with a saved draft (so
 	// the menu has its Drafts entry) when drafts, and without any notice
-	// unless update.
-	home := func(drafts, update bool, w, h int) Choice {
+	// unless warning.
+	home := func(drafts, warning bool, w, h int) Choice {
 		t.Helper()
 		testhome.Use(t, t.TempDir())
 		if drafts {
@@ -158,8 +156,8 @@ func TestChoiceIsCentred(t *testing.T) {
 		}
 		c := NewChoice()
 		c.keybindWarnings = nil
-		if update {
-			c.UpdateAvailable, c.LatestVersion, c.CurrentVersion = true, "v9.9.9", "v1.0.0"
+		if warning {
+			c.keybindWarnings = []string{"conflict"}
 		}
 		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}})
 		return sizeChoice(c, w, h)
@@ -170,23 +168,23 @@ func TestChoiceIsCentred(t *testing.T) {
 		entries int
 	}{{"4 entries", false, 4}, {"5 entries with drafts", true, 5}}
 	notices := []struct {
-		name   string
-		update bool
-	}{{"no notices", false}, {"update notice", true}}
+		name    string
+		warning bool
+	}{{"no notices", false}, {"keybind warning", true}}
 
 	for _, menu := range menus {
 		for _, notice := range notices {
 			for _, size := range [][2]int{{80, 24}, {120, 36}, {120, 40}, {101, 31}} {
 				w, h := size[0], size[1]
 				name := fmt.Sprintf("%s, %s, %dx%d", menu.name, notice.name, w, h)
-				c := home(menu.drafts, notice.update, w, h)
+				c := home(menu.drafts, notice.warning, w, h)
 				content := c.View().Content
 				rows := strippedRows(content)
 				if len(c.entries) != menu.entries {
 					t.Fatalf("%s: %d entries, want %d", name, len(c.entries), menu.entries)
 				}
-				if drawn := rowOf(content, "Update available") >= 0; drawn != notice.update {
-					t.Fatalf("%s: update notice drawn = %v, want %v", name, drawn, notice.update)
+				if drawn := rowOf(content, "keybind conflict") >= 0; drawn != notice.warning {
+					t.Fatalf("%s: update notice drawn = %v, want %v", name, drawn, notice.warning)
 				}
 
 				top, left := lastCellOf(content, "╭")
@@ -237,7 +235,6 @@ func TestChoiceSubtitleSitsUnderLogo(t *testing.T) {
 	draw := func(w, h int) (content string, row int) {
 		t.Helper()
 		c := newTestChoice(t, w, h)
-		c.keybindWarnings = nil
 		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}})
 		content = c.View().Content
 		row = rowOf(content, subtitle)
@@ -245,7 +242,7 @@ func TestChoiceSubtitleSitsUnderLogo(t *testing.T) {
 			t.Fatalf("%dx%d: the subtitle is not drawn", w, h)
 		}
 		rows := strippedRows(content)
-		if strings.TrimSpace(rows[row+1]) != "" || !strings.Contains(rows[row+2], "Update available") {
+		if strings.TrimSpace(rows[row+1]) != "" || !strings.Contains(rows[row+2], "keybind conflict") {
 			t.Errorf("%dx%d: want one blank row between the subtitle and the notice:\n%s", w, h, strings.Join(rows[row:row+3], "\n"))
 		}
 		return content, row
@@ -270,15 +267,13 @@ func TestChoiceSubtitleSitsUnderLogo(t *testing.T) {
 // within the card's width.
 func TestChoiceNoticeHangingIndent(t *testing.T) {
 	c := newTestChoice(t, 80, 24)
-	c.keybindWarnings = nil
-	c.LatestVersion = "v10.20.30-beta.4+build.20261204" // a long update notice
-	c.CurrentVersion = "v9.8.7-dev+local.checkout"
+	c.keybindWarnings = []string{"conflict between inbox search and moving to the next matching message on the current search page"}
 	l := c.layout()
 	if len(l.notices) < 3 {
-		t.Fatalf("the update notice takes %d lines, want at least 3: %q", len(l.notices), l.notices)
+		t.Fatalf("the keybind warning takes %d lines, want at least 3: %q", len(l.notices), l.notices)
 	}
-	if !strings.HasPrefix(l.notices[0], "↑ Update available") {
-		t.Errorf("the first line %q does not start with the update glyph and a space", l.notices[0])
+	if !strings.HasPrefix(l.notices[0], "⚠ keybind conflict") {
+		t.Errorf("the first line %q does not start with the warning glyph and a space", l.notices[0])
 	}
 	rows := strippedRows(c.View().Content)
 	for i, line := range l.notices {
@@ -322,10 +317,10 @@ func TestChoiceDropsDecorationFirst(t *testing.T) {
 		if has("Ada · ada@example.com") != tc.subtitle {
 			t.Errorf("%s: subtitle drawn = %v, want %v", name, !tc.subtitle, tc.subtitle)
 		}
-		if has("Update available") != tc.notice {
+		if has("keybind conflict") != tc.notice {
 			t.Errorf("%s: notice drawn = %v, want %v", name, !tc.notice, tc.notice)
 		}
-		if tc.notice && has("upgrade") != tc.noticeFull { // the notice's last word
+		if tc.notice && has("message") != tc.noticeFull { // the notice's last word
 			t.Errorf("%s: whole notice drawn = %v, want %v", name, !tc.noticeFull, tc.noticeFull)
 		}
 		for _, label := range []string{"View Inbox", "Compose Email", "Plugin Marketplace", "Settings"} {

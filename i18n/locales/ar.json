@@ -127,15 +127,13 @@
       "marketplace": "متجر الإضافات",
       "drafts": "المسودات",
       "help": "استخدم {NavArrows} للتنقل، enter للاختيار، و{Quit} للخروج.",
-      "unknown": "غير معروف",
       "account_count": {
         "one": "حساب واحد",
         "two": "حسابان",
         "few": "{count} حسابات",
         "many": "{count} حساباً",
         "other": "{count} حساب"
-      },
-      "update_available": "تحديث متاح: {latest} (المثبت: {current}) — قم بتشغيل `mailrail update` للترقية"
+      }
     },
     "folder_inbox": {
       "folders_title": "المجلدات",

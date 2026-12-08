@@ -1,8 +1,0 @@
-[Flatpak Ref]
-Name=io.github.dcaceresc.mailrail
-Branch=master
-Title=Mailrail
-IsRuntime=False
-Url=https://dcaceresc.github.io/mailrail/repo/
-SuggestRemoteName=mailrail
-RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo

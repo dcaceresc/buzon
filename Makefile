@@ -1,14 +1,9 @@
-.PHONY: build test run run-log clean lint fmt vet build-full install generate_screenshots generate_gif
+.PHONY: build test run run-log clean lint fmt vet build-full install generate_screenshots
 
 INSTALL_DIR ?= /usr/local/bin
 
 BINARY_NAME=mailrail
 BUILD_DIR=bin
-
-# Records demo.tape against a fake Maildir inbox into public/assets/demo.gif.
-generate_gif:
-	.github/workflows/scripts/demo-sandbox.sh
-	vhs demo.tape
 
 generate_screenshots:
 	@mkdir -p docs/docs/assets/features/

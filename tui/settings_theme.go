@@ -114,7 +114,7 @@ func renderThemePreview(t theme.Theme, previewWidth int) string {
 
 	b.WriteString(accentBold.Render("Success: ") + accent.Render("Email sent!") + "\n")
 	b.WriteString(danger.Render("Error: ") + danger.Render("Connection failed") + "\n")
-	b.WriteString(warn.Render("Update available: v2.0") + "\n")
+	b.WriteString(warn.Render("Keybind conflict detected") + "\n")
 	b.WriteString(tip.Render("Tip: Press ? for help") + "\n")
 	b.WriteString(link.Render("https://example.com"))
 

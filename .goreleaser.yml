@@ -9,12 +9,6 @@ git:
     - nightly*
     - preview*
 
-# The 'before' hook runs commands before the build process starts.
-before:
-  hooks:
-    # Tidy up the go.mod file to ensure all dependencies are clean.
-    - go mod tidy
-
 # 'builds' defines the matrix of binaries to create.
 # cgo is enabled for C-accelerated image processing and base64 wrapping (clib/).
 # Cross-compilation uses zig cc for Linux/Windows and native clang for macOS.
@@ -57,8 +51,7 @@ builds:
           {{- if eq .Arch "arm64"}}CC=zig cc -target aarch64-windows-gnu -lc{{- end }}
         {{- end }}
 
-# 'archives' defines how to package the built binaries.
-# 'archives' defines how to package the built binaries.
+# Package the built binaries.
 archives:
   - # The archive configuration.
     # This will create .tar.gz files.
@@ -102,94 +95,3 @@ release:
   footer: |
     ---
     View the [installation instructions](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/installation.md) for more details.
-
-# 'nix' configures the Nix flake publication.
-# Generates a default.nix per release fetching prebuilt tarballs,
-# pushes to dcaceresc/nix-mailrail. Users install with:
-#   nix profile install github:dcaceresc/nix-mailrail
-nix:
-  - name: mailrail
-    repository:
-      owner: dcaceresc
-      name: nix-mailrail
-      branch: main
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    commit_author:
-      name: Mailrail release bot
-      email: 5808328+dcaceresc@users.noreply.github.com
-    commit_msg_template: "mailrail: bump to {{ .Tag }}"
-    homepage: "https://github.com/dcaceresc/mailrail"
-    description: "Beautiful and functional email client for the terminal"
-    license: "mit"
-    install: |
-      mkdir -p $out/bin
-      cp -vr ./mailrail $out/bin/mailrail
-
-# 'homebrew_casks' configures the Homebrew tap integration.
-# Migrated from deprecated 'brews' (goreleaser v2.12+).
-# macOS-only; Linux users should use the Nix flake or snap.
-homebrew_casks:
-  - name: mailrail
-    binaries: [mailrail]
-    repository:
-      owner: dcaceresc
-      name: homebrew-mailrail
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    commit_author:
-      name: Mailrail release bot
-      email: 5808328+dcaceresc@users.noreply.github.com
-    description: "A beautiful and functional email client for your terminal."
-    homepage: "https://github.com/dcaceresc/mailrail"
-    # Strip Apple quarantine xattr so unsigned binary runs without Gatekeeper prompt.
-    # Uses Homebrew's declarative install-steps DSL (goreleaser v2.19 replaced the
-    # arbitrary-Ruby `install` hook, which is now deprecated).
-    hooks:
-      post:
-        install_steps: |
-          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/mailrail"]
-# 'winget' configures the WinGet manifest generation and publication.
-winget:
-  - # Name of the package in WinGet.
-    name: mailrail
-    # Unique package identifier used by WinGet.
-    package_identifier: dcaceresc.mailrail
-    # WinGet publisher metadata.
-    publisher: dcaceresc
-    publisher_url: "https://github.com/dcaceresc/mailrail"
-    publisher_support_url: "https://github.com/dcaceresc/mailrail/issues"
-
-    # Package metadata.
-    short_description: "A beautiful and functional email client for your terminal."
-    description: |
-      A beautiful and functional email client for your terminal, built with Go and the charming Bubble Tea TUI library.
-      Never leave your command line to check your inbox or send an email again!
-    homepage: "https://github.com/dcaceresc/mailrail"
-    license: MIT
-    tags:
-      - email
-      - terminal
-      - tui
-
-    # Use release changelog as WinGet release notes.
-    release_notes: "{{ .Changelog }}"
-
-    # Commit to a feature branch in winget-pkgs and open a PR.
-    repository:
-      owner: dcaceresc
-      name: winget-pkgs
-      branch: "{{ .ProjectName }}-{{ .Version }}"
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-      pull_request:
-        enabled: true
-        base:
-          owner: microsoft
-          name: winget-pkgs
-          branch: master
-
-    # Commit author for manifest updates.
-    commit_author:
-      name: goreleaserbot
-      email: bot@goreleaser.com
-
-# Snapcraft is handled separately in the release workflow (requires Ubuntu).
-# See .github/workflows/release.yml

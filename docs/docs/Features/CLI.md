@@ -270,7 +270,7 @@ mailrail marketplace
 
 Use `j/k` or arrow keys to navigate, `Enter` to install a plugin, and `q` to quit. Installed plugins are marked with an `[installed]` badge.
 
-You can also access the marketplace from Mailrail's main menu, or browse the [online marketplace](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/marketplace.md).
+You can also access the marketplace from Mailrail's main menu, or browse the [plugin catalog](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/marketplace.md).
 
 ## mailrail install
 
@@ -420,7 +420,7 @@ Check for and install the latest version of Mailrail.
 mailrail update
 ```
 
-Automatically detects your installation method (Homebrew, Snap, Flatpak, WinGet, or binary) and updates accordingly.
+Downloads the latest stable binary for your platform from [GitHub Releases](https://github.com/dcaceresc/mailrail/releases), verifies its checksum, and replaces the current executable.
 
 ## mailrail oauth
 

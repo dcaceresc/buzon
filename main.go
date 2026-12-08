@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -43,7 +44,11 @@ var (
 func main() {
 	termimage.MaybeRunWorker()
 
-	updater.SetVersion(version)
+	if version == "dev" {
+		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			version = info.Main.Version
+		}
+	}
 
 	args, level, showLogPanel := cliutil.ParseGlobalFlags(os.Args)
 	os.Args = args
@@ -134,7 +139,7 @@ func runSubcommand(args []string) {
 		printVersion()
 		cliutil.Exit(0)
 	case "update":
-		if err := updater.RunUpdateCLI(); err != nil {
+		if err := updater.RunUpdateCLI(version); err != nil {
 			fmt.Fprintf(os.Stderr, "update failed: %v\n", err)
 			cliutil.Exit(1)
 		}

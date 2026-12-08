@@ -6,9 +6,7 @@ Thank you for your interest in contributing to Mailrail! This guide will help yo
 
 ### Prerequisites
 
-- [Go 1.26+](https://go.dev/dl/)
-- A terminal emulator with modern capabilities (kitty, ghostty, alacritty, etc.)
-- An IMAP email account for testing
+- Go and the native build dependencies listed in the [installation guide](docs/docs/installation.md).
 
 ### Setup
 
@@ -32,6 +30,8 @@ make test              # run all tests
 make test-verbose      # run tests with verbose output
 make test-coverage     # run tests and generate a coverage report
 ```
+
+For local IMAP/SMTP integration tests, run `docker compose -f tests/integration/docker-compose.yml up -d`, then `go test -tags=integration ./tests/integration/...`. Stop the service with `docker compose -f tests/integration/docker-compose.yml down`.
 
 ### Linting
 
@@ -75,18 +75,6 @@ docs: update installation instructions
 2. Run `make test` and make sure all tests pass.
 3. Keep your PR focused — one logical change per PR.
 4. Write a clear PR description explaining **what** changed and **why**.
-
-## Reporting Bugs
-
-Open an issue using the [bug report template](https://github.com/dcaceresc/mailrail/issues/new?template=bug_report.md). Include:
-
-- Steps to reproduce the issue
-- Expected vs. actual behavior
-- Your OS, terminal emulator, and Mailrail version (`mailrail --version`)
-
-## Requesting Features
-
-Open an issue using the [feature request template](https://github.com/dcaceresc/mailrail/issues/new?template=feature_request.md) with a clear description of the problem you're trying to solve and your proposed solution.
 
 ## AI Policy
 

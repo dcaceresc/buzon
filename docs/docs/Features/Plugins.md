@@ -265,7 +265,7 @@ end)
 
 ### mailrail.notify(message [, seconds])
 
-Show a notification box in the top-right corner of Mailrail (see [Notifications](/Features/UI#notifications)). The optional second argument sets how long it stays (default 2 seconds).
+Show a notification box in the top-right corner of Mailrail (see [Notifications](UI.md#notifications)). The optional second argument sets how long it stays (default 2 seconds).
 
 ```lua
 mailrail.notify("You have new mail!")       -- shows for 2 seconds
@@ -481,7 +481,7 @@ Caveat: the body string already contains ANSI escape sequences from the HTML→t
 
 ## Marketplace
 
-Mailrail bundles a [plugin catalog](/marketplace) that you can browse and install from the terminal.
+Mailrail bundles a [plugin catalog](../marketplace.md) that you can browse and install from the terminal.
 
 ### Browse Plugins
 
@@ -538,7 +538,7 @@ Anyone can add their plugin to the Mailrail marketplace by submitting a pull req
 
    The `url` field points to where your plugin file is hosted. If you include the `.lua` file directly in the Mailrail repo, you can omit `url` and it will default to the `plugins/` directory.
 
-3. Submit your pull request. Once merged, your plugin will appear in the TUI marketplace, the CLI, and the [online marketplace](/marketplace).
+3. Submit your pull request. Once merged, your plugin will appear in the TUI marketplace and CLI in the next release.
 
 **Guidelines:**
 - Keep plugins focused — one plugin, one purpose.
@@ -564,7 +564,7 @@ The repository includes 35+ example plugins. Here are a few to get started:
 | `toggle_read.lua`  | Toggle read/unread on the selected email (configurable keybind) |
 | `prevent_auto_read.lua` | Prevent emails from being auto-marked as read when opened |
 
-Browse the full list in the [Plugin Marketplace](/marketplace) or run `mailrail marketplace`.
+See how to browse plugins in the [Plugin Marketplace guide](../marketplace.md) or run `mailrail marketplace`.
 
 ## Security
 

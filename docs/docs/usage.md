@@ -106,11 +106,7 @@ Check for updates and install the latest version:
 mailrail update
 ```
 
-This command will:
-
-1. Check for the latest release on GitHub
-2. Detect your installation method (Homebrew, Snap, or binary)
-3. Update using the appropriate method
+Mailrail downloads the latest stable binary for your platform from GitHub Releases and verifies its checksum before replacing the executable.
 
 ### Gmail OAuth2
 

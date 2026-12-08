@@ -1,21 +1,23 @@
 # Mailrail
 
+<img src="assets/logo.png" width="96" height="96" alt="Mailrail">
+
 [Leer en español](README.md)
 
 Mailrail is a terminal email client built in Go with Bubble Tea. It is a fork of [Matcha](https://github.com/floatpane/matcha) with its own command and settings. Its first planned feature is **Google Chat inside the terminal interface**, with background notifications for supported desktops.
 
-## Build and launch
+## Install
 
-Use the Go version in [go.mod](go.mod). To build from this repository:
+Use the Go version in [go.mod](go.mod) and a C compiler. On Linux, you also need the PC/SC headers. See the [installation guide](docs/docs/installation.md) for platform prerequisites.
 
 ```sh
-git clone https://github.com/dcaceresc/mailrail.git
-cd mailrail
-go build -o mailrail .
-./mailrail
+go install github.com/dcaceresc/mailrail@latest
+mailrail --version
 ```
 
-On Windows, build with `go build -o mailrail.exe .` and launch with `./mailrail.exe`.
+If the command is missing, add the directory shown by `go env GOBIN` to your `PATH`. If that value is empty, use the `bin` directory under `go env GOPATH`.
+
+You can also download a binary for your platform from [GitHub Releases](https://github.com/dcaceresc/mailrail/releases). Run `mailrail update` to update it.
 
 ## Email workflow
 
