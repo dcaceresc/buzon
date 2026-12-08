@@ -4,9 +4,9 @@
 -- site but goes to another, raw IP addresses, look-alike (punycode) domains,
 -- hidden "user@" prefixes, URL shorteners, and unencrypted http links.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-local cfg = mailrail.settings({
+local cfg = buzon.settings({
     banner = {
         type        = "boolean",
         default     = true,
@@ -133,12 +133,12 @@ local function report(links)
 end
 
 local ICON = {
-    [DANGER] = mailrail.style("✗", { color = "196", bold = true }),
-    [WARN]   = mailrail.style("!", { color = "208", bold = true }),
-    [OK]     = mailrail.style("✓", { color = "42" }),
+    [DANGER] = buzon.style("✗", { color = "196", bold = true }),
+    [WARN]   = buzon.style("!", { color = "208", bold = true }),
+    [OK]     = buzon.style("✓", { color = "42" }),
 }
 
-mailrail.on("email_body_render", function(_, rendered, raw)
+buzon.on("email_body_render", function(_, rendered, raw)
     local order = report(collect(raw))
     if #order == 0 then return nil end
 
@@ -153,12 +153,12 @@ mailrail.on("email_body_render", function(_, rendered, raw)
 
     local title = string.format(" Links · %d site%s · ", #order, #order == 1 and "" or "s")
     local verdict = flagged == 0
-        and mailrail.style("all clear ", { color = "42", bold = true })
-        or mailrail.style(flagged .. " flagged ", { color = danger and "196" or "208", bold = true })
+        and buzon.style("all clear ", { color = "42", bold = true })
+        or buzon.style(flagged .. " flagged ", { color = danger and "196" or "208", bold = true })
     local lines = {
         "",
-        mailrail.style("───", { color = "240" }) .. mailrail.style(title, { color = "245" }) .. verdict
-            .. mailrail.style(string.rep("─", 12), { color = "240" }),
+        buzon.style("───", { color = "240" }) .. buzon.style(title, { color = "245" }) .. verdict
+            .. buzon.style(string.rep("─", 12), { color = "240" }),
     }
 
     local shown_ok, hidden_ok = 0, 0
@@ -170,20 +170,20 @@ mailrail.on("email_body_render", function(_, rendered, raw)
             local name = #h.host > width and h.host:sub(1, width - 1) .. "…" or h.host
             local pad = string.rep(" ", width - #name + 2)
             local detail = h.level == OK
-                and mailrail.style(h.count > 1 and ("×" .. h.count) or "", { color = "240" })
-                or mailrail.style(h.reason, { color = h.level == DANGER and "196" or "208" })
+                and buzon.style(h.count > 1 and ("×" .. h.count) or "", { color = "240" })
+                or buzon.style(h.reason, { color = h.level == DANGER and "196" or "208" })
             local host_style = h.level == DANGER and { color = "196", bold = true } or { color = "#9BC4FF" }
-            lines[#lines + 1] = "  " .. ICON[h.level] .. " " .. mailrail.style(name, host_style) .. pad .. detail
+            lines[#lines + 1] = "  " .. ICON[h.level] .. " " .. buzon.style(name, host_style) .. pad .. detail
         end
     end
     if hidden_ok > 0 then
-        lines[#lines + 1] = mailrail.style(string.format("    + %d more safe site%s", hidden_ok, hidden_ok == 1 and "" or "s"), { color = "240", italic = true })
+        lines[#lines + 1] = buzon.style(string.format("    + %d more safe site%s", hidden_ok, hidden_ok == 1 and "" or "s"), { color = "240", italic = true })
     end
 
     local out = rendered .. "\n" .. table.concat(lines, "\n")
     if danger and cfg.banner then
-        out = mailrail.style(" ✗ CAUTION ", { bg = "196", color = "#FFFFFF", bold = true })
-            .. mailrail.style("  Some links in this email may not go where they claim. See the link report below.", { color = "196" })
+        out = buzon.style(" ✗ CAUTION ", { bg = "196", color = "#FFFFFF", bold = true })
+            .. buzon.style("  Some links in this email may not go where they claim. See the link report below.", { color = "196" })
             .. "\n\n" .. out
     end
     return out

@@ -11,9 +11,9 @@ import (
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
 	threading "github.com/floatpane/jwz-go"
 )
 

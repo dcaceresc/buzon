@@ -1,5 +1,5 @@
-#ifndef MAILRAIL_HTMLCONV_H
-#define MAILRAIL_HTMLCONV_H
+#ifndef BUZON_HTMLCONV_H
+#define BUZON_HTMLCONV_H
 
 #include <stddef.h>
 

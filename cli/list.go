@@ -23,7 +23,7 @@ func RunList(args []string) error {
 	from := fs.String("from", "", "Email address of the account to use")
 	jsonOutput := fs.Bool("json", false, "Output in JSON format")
 	fs.Usage = func() {
-		fprintln(ErrOut, "Usage: mailrail list [folder] [--from <email>] [--json]")
+		fprintln(ErrOut, "Usage: buzon list [folder] [--from <email>] [--json]")
 		fs.PrintDefaults()
 	}
 	positionals, err := parseInterspersed(fs, args)

@@ -1,5 +1,5 @@
-#ifndef MAILRAIL_BASE64WRAP_H
-#define MAILRAIL_BASE64WRAP_H
+#ifndef BUZON_BASE64WRAP_H
+#define BUZON_BASE64WRAP_H
 
 #include <stddef.h>
 

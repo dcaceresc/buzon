@@ -10,7 +10,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 	lua "github.com/yuin/gopher-lua"
 )
 

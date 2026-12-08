@@ -9,8 +9,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
 )
 
 const sidebarWidth = 25
@@ -1025,7 +1025,7 @@ func (m *FolderInbox) findEmailByUID(uid uint32, accountID string) *fetcher.Emai
 
 // effectiveSidebarWidth returns the width consumed by the sidebar (including
 // its right border and padding) when visible, or 0 when a plugin has hidden it
-// via mailrail.ui.set_visible("sidebar", false). All width-calculation methods
+// via buzon.ui.set_visible("sidebar", false). All width-calculation methods
 // call this so the inbox and preview panes expand to fill the freed space.
 func (m *FolderInbox) effectiveSidebarWidth() int {
 	if !isUIVisible("sidebar") {

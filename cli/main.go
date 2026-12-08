@@ -4,8 +4,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonclient"
 )
 
 // Package-level hookable variables for unit testing

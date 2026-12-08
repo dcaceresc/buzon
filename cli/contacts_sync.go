@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
-// RunContactsSync handles `mailrail contacts sync`.
+// RunContactsSync handles `buzon contacts sync`.
 func RunContactsSync(args []string) error {
 	if runtime.GOOS != "darwin" {
 		return fmt.Errorf("contacts sync is only supported on macOS")

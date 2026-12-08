@@ -5,14 +5,14 @@ sidebar_position: 10
 
 # CLI Commands
 
-Mailrail provides several subcommands for non-interactive use. These work without launching the TUI and are ideal for scripts, cron jobs, and AI agent integration.
+Buzón provides several subcommands for non-interactive use. These work without launching the TUI and are ideal for scripts, cron jobs, and AI agent integration.
 
-## mailrail send
+## buzon send
 
 Send an email directly from the command line.
 
 ```bash
-mailrail send --to <recipients> --subject <subject> [flags]
+buzon send --to <recipients> --subject <subject> [flags]
 ```
 
 ### Flags
@@ -36,40 +36,40 @@ mailrail send --to <recipients> --subject <subject> [flags]
 **Simple email:**
 
 ```bash
-mailrail send --to alice@example.com --subject "Meeting tomorrow" --body "Can we meet at 2pm?"
+buzon send --to alice@example.com --subject "Meeting tomorrow" --body "Can we meet at 2pm?"
 ```
 
 **Send from a specific account:**
 
 ```bash
-mailrail send --from work@company.com --to client@example.com --subject "Invoice" \
+buzon send --from work@company.com --to client@example.com --subject "Invoice" \
   --body "Please find the invoice attached." --attach ~/Documents/invoice.pdf
 ```
 
 **Multiple recipients with CC:**
 
 ```bash
-mailrail send --to alice@example.com,bob@example.com --cc manager@example.com \
+buzon send --to alice@example.com,bob@example.com --cc manager@example.com \
   --subject "Project update" --body "The project is on track."
 ```
 
 **Read body from stdin (useful for piping):**
 
 ```bash
-cat ~/notes/report.md | mailrail send --to team@example.com --subject "Weekly Report" --body -
+cat ~/notes/report.md | buzon send --to team@example.com --subject "Weekly Report" --body -
 ```
 
 **Multiple attachments:**
 
 ```bash
-mailrail send --to alice@example.com --subject "Files" --body "Here are the files." \
+buzon send --to alice@example.com --subject "Files" --body "Here are the files." \
   --attach report.pdf --attach data.csv
 ```
 
 **Without signature:**
 
 ```bash
-mailrail send --to alice@example.com --subject "Quick note" --body "Thanks!" --signature=false
+buzon send --to alice@example.com --subject "Quick note" --body "Thanks!" --signature=false
 ```
 
 ### Account Selection
@@ -78,7 +78,7 @@ The `--from` flag matches against both the login email and fetch email of your c
 
 ```bash
 # Use your work account
-mailrail send --from work@company.com --to someone@example.com --subject "Hi" --body "Hello"
+buzon send --from work@company.com --to someone@example.com --subject "Hi" --body "Hello"
 ```
 
 ### Exit Codes
@@ -88,19 +88,19 @@ mailrail send --from work@company.com --to someone@example.com --subject "Hi" --
 | `0` | Email sent successfully |
 | `1` | Error (missing flags, bad config, send failure) |
 
-## mailrail apply
+## buzon apply
 
 Apply a patch you received by email — the output of `git format-patch` /
-`git send-email` — to a local working tree. This is mailrail's "git-mail"
+`git send-email` — to a local working tree. This is buzon's "git-mail"
 workflow: review a patch in your inbox, then apply it without leaving the
 terminal.
 
 ```bash
-mailrail apply [patch-file] [flags]
+buzon apply [patch-file] [flags]
 ```
 
 The patch is read from `patch-file`, or from **stdin** when no file is given
-(or when the file is `-`). Mailrail **never runs git** — it parses the email and
+(or when the file is `-`). Buzón **never runs git** — it parses the email and
 writes the file changes directly, confined to the target directory.
 
 ### Flags
@@ -118,31 +118,31 @@ writes the file changes directly, confined to the target directory.
 **Apply a saved patch to a project:**
 
 ```bash
-mailrail apply fix.patch --repo ~/src/myproject
+buzon apply fix.patch --repo ~/src/myproject
 ```
 
 **Pipe a patch straight from git:**
 
 ```bash
-git format-patch -1 --stdout | mailrail apply --repo .
+git format-patch -1 --stdout | buzon apply --repo .
 ```
 
 **Dry-run before committing to it:**
 
 ```bash
-mailrail apply --check fix.patch --repo ~/src/myproject
+buzon apply --check fix.patch --repo ~/src/myproject
 ```
 
 **Apply a whole series from an mbox:**
 
 ```bash
-mailrail apply series.mbox --series --repo ~/src/myproject
+buzon apply series.mbox --series --repo ~/src/myproject
 ```
 
 **Undo a patch you applied:**
 
 ```bash
-mailrail apply --reverse fix.patch --repo ~/src/myproject
+buzon apply --reverse fix.patch --repo ~/src/myproject
 ```
 
 ### How it behaves
@@ -152,20 +152,20 @@ mailrail apply --reverse fix.patch --repo ~/src/myproject
   the command exits non-zero — you never get a half-applied file.
 - **Offset-tolerant, context-exact.** A patch still applies when surrounding
   edits have shifted the target lines, but the context itself must match —
-  mailrail will not silently patch the wrong place.
+  buzon will not silently patch the wrong place.
 - **Path-confined.** Patches whose paths try to escape `--repo` (via `../` or
   an absolute path) are rejected before any file is touched.
 - **Series caveat.** `--series` is transactional per patch, not across the
   whole series: if patch 3 of 5 conflicts, patches 1–2 are already written.
   Use `--check --series` first to validate the whole set.
 
-Mailrail does **not** create a git commit, move `HEAD`, or touch the index — it
+Buzón does **not** create a git commit, move `HEAD`, or touch the index — it
 only edits files. Commit the result yourself once you are happy with it.
 
-> Under the hood, `mailrail apply` uses the standalone
+> Under the hood, `buzon apply` uses the standalone
 > [`go-mailpatch`](https://github.com/floatpane/go-mailpatch) (parsing) and
 > [`go-patchapply`](https://github.com/floatpane/go-patchapply) (applying)
-> libraries, extracted from mailrail.
+> libraries, extracted from buzon.
 
 ### Exit Codes
 
@@ -174,15 +174,15 @@ only edits files. Commit the result yourself once you are happy with it.
 | `0` | Patch applied (or, with `--check`, would apply) cleanly |
 | `1` | Error (parse failure, hunk conflict, unsafe path, missing/existing file) |
 
-## mailrail send-patch
+## buzon send-patch
 
 Generate a patch from a local git repository and send it via email —
-mailrail's replacement for `git send-email`. It runs `git format-patch --stdout`
+buzon's replacement for `git send-email`. It runs `git format-patch --stdout`
 to produce the patch, then sends the resulting RFC 5322 message through your
 configured SMTP account.
 
 ```bash
-mailrail send-patch [flags]
+buzon send-patch [flags]
 ```
 
 ### Flags
@@ -203,39 +203,39 @@ mailrail send-patch [flags]
 **Send the latest commit as a patch:**
 
 ```bash
-mailrail send-patch --to reviewer@example.com
+buzon send-patch --to reviewer@example.com
 ```
 
 **Send a range of commits from a specific repo:**
 
 ```bash
-mailrail send-patch --to reviewer@example.com --repo ~/src/myproject \
+buzon send-patch --to reviewer@example.com --repo ~/src/myproject \
   --range origin/main..HEAD
 ```
 
 **Send a v2 patch series with CC:**
 
 ```bash
-mailrail send-patch --to list@example.org --cc maintainer@example.org \
+buzon send-patch --to list@example.org --cc maintainer@example.org \
   --version 2 --range HEAD~3..HEAD
 ```
 
 **Override the subject:**
 
 ```bash
-mailrail send-patch --to reviewer@example.com --subject "Fix critical bug" \
+buzon send-patch --to reviewer@example.com --subject "Fix critical bug" \
   --range HEAD~1..HEAD
 ```
 
 **Send from a specific account:**
 
 ```bash
-mailrail send-patch --from work@company.com --to reviewer@example.com
+buzon send-patch --from work@company.com --to reviewer@example.com
 ```
 
 ### How it behaves
 
-- **Patch generation.** Mailrail runs `git format-patch --stdout` on the
+- **Patch generation.** Buzón runs `git format-patch --stdout` on the
   specified `--range` inside `--repo`. The output is a standard RFC 5322 email
   containing the commit message and unified diff.
 - **From rewriting.** The `From:` header is rewritten to your configured
@@ -247,9 +247,9 @@ mailrail send-patch --from work@company.com --to reviewer@example.com
 - **Sent folder.** The sent message is appended to your Sent folder
   automatically, except for Gmail (which auto-appends sent messages).
 
-> Under the hood, `mailrail send-patch` uses the standalone
+> Under the hood, `buzon send-patch` uses the standalone
 > [`go-patchapply`](https://github.com/floatpane/go-patchapply) library to
-> generate the patch and mailrail's built-in SMTP sender to deliver it. See the
+> generate the patch and buzon's built-in SMTP sender to deliver it. See the
 > [patch email guide](../for-developers/patch-email.md) for the full
 > architecture.
 
@@ -260,24 +260,24 @@ mailrail send-patch --from work@company.com --to reviewer@example.com
 | `0` | Patch sent successfully |
 | `1` | Error (missing flags, git failure, config error, send failure) |
 
-## mailrail marketplace
+## buzon marketplace
 
 Open the interactive plugin marketplace in the terminal. Fetches the plugin registry from GitHub and displays a browsable list of available plugins.
 
 ```bash
-mailrail marketplace
+buzon marketplace
 ```
 
 Use `j/k` or arrow keys to navigate, `Enter` to install a plugin, and `q` to quit. Installed plugins are marked with an `[installed]` badge.
 
-You can also access the marketplace from Mailrail's main menu, or browse the [plugin catalog](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/marketplace.md).
+You can also access the marketplace from Buzón's main menu, or browse the [plugin catalog](https://github.com/dcaceresc/buzon/blob/master/docs/docs/marketplace.md).
 
-## mailrail install
+## buzon install
 
 Install a plugin from a URL or a local file.
 
 ```bash
-mailrail install <url_or_file>
+buzon install <url_or_file>
 ```
 
 ### Examples
@@ -285,29 +285,29 @@ mailrail install <url_or_file>
 **Install from the official plugin repository:**
 
 ```bash
-mailrail install https://raw.githubusercontent.com/dcaceresc/mailrail/master/plugins/hello.lua
+buzon install https://raw.githubusercontent.com/dcaceresc/buzon/master/plugins/hello.lua
 ```
 
 **Install from a third-party URL:**
 
 ```bash
-mailrail install https://raw.githubusercontent.com/someone/repo/main/my_plugin.lua
+buzon install https://raw.githubusercontent.com/someone/repo/main/my_plugin.lua
 ```
 
 **Install from a local file:**
 
 ```bash
-mailrail install ~/Downloads/custom_plugin.lua
+buzon install ~/Downloads/custom_plugin.lua
 ```
 
-Plugins are saved to `~/.config/mailrail/plugins/` and loaded automatically on next startup. The file must have a `.lua` extension.
+Plugins are saved to `~/.config/buzon/plugins/` and loaded automatically on next startup. The file must have a `.lua` extension.
 
-## mailrail contacts export
+## buzon contacts export
 
 Export your contacts cache to JSON or CSV format.
 
 ```bash
-mailrail contacts export [flags]
+buzon contacts export [flags]
 ```
 
 ### Flags
@@ -324,26 +324,26 @@ mailrail contacts export [flags]
 **Export as JSON to stdout:**
 
 ```bash
-mailrail contacts export
+buzon contacts export
 ```
 
 **Export as CSV to stdout:**
 
 ```bash
-mailrail contacts export -f csv
+buzon contacts export -f csv
 ```
 
 **Export to a file:**
 
 ```bash
-mailrail contacts export -o ~/contacts.json
-mailrail contacts export -f csv -o ~/contacts.csv
+buzon contacts export -o ~/contacts.json
+buzon contacts export -f csv -o ~/contacts.csv
 ```
 
 **Export CSV without headers:**
 
 ```bash
-mailrail contacts export -f csv --no-header
+buzon contacts export -f csv --no-header
 ```
 
 If encryption is enabled, you will be prompted for your password before the contacts can be read.
@@ -354,44 +354,44 @@ If encryption is enabled, you will be prompted for your password before the cont
 
 **CSV** exports a header row (`name,email,last_used,use_count`) followed by one row per contact. Use `--no-header` to omit the header row.
 
-## mailrail dict
+## buzon dict
 
 Manage spellcheck dictionaries. Dictionaries are downloaded from the
 [wooorm/dictionaries](https://github.com/wooorm/dictionaries) Hunspell
-repository and stored in `~/.config/mailrail/dicts/<lang>.dic`.
+repository and stored in `~/.config/buzon/dicts/<lang>.dic`.
 
 ```bash
-mailrail dict add <language-code>      # download and install a dictionary
-mailrail dict remove <language-code>   # delete an installed dictionary
-mailrail dict list                     # show installed dictionaries
+buzon dict add <language-code>      # download and install a dictionary
+buzon dict remove <language-code>   # delete an installed dictionary
+buzon dict list                     # show installed dictionaries
 ```
 
 The English dictionary (`en`) is downloaded automatically the first time
-you open the composer — `mailrail dict add` is only needed for additional
+you open the composer — `buzon dict add` is only needed for additional
 languages.
 
 ### Examples
 
 ```bash
-mailrail dict add en-GB     # British English
-mailrail dict add de        # German
-mailrail dict add fr        # French
-mailrail dict add es        # Spanish
-mailrail dict add ru        # Russian
-mailrail dict list
-mailrail dict remove fr
+buzon dict add en-GB     # British English
+buzon dict add de        # German
+buzon dict add fr        # French
+buzon dict add es        # Spanish
+buzon dict add ru        # Russian
+buzon dict list
+buzon dict remove fr
 ```
 
 Language codes match the directory names under
 [`dictionaries/`](https://github.com/wooorm/dictionaries/tree/main/dictionaries)
 in the upstream repository.
 
-## mailrail config
+## buzon config
 
 Open a configuration file in your `$EDITOR` (falls back to `vi`).
 
 ```bash
-mailrail config [plugin_name]
+buzon config [plugin_name]
 ```
 
 ### Examples
@@ -399,52 +399,52 @@ mailrail config [plugin_name]
 **Open the main config file:**
 
 ```bash
-mailrail config
+buzon config
 ```
 
-Opens `~/.config/mailrail/config.json`.
+Opens `~/.config/buzon/config.json`.
 
 **Open a plugin for configuration:**
 
 ```bash
-mailrail config ai_rewrite
+buzon config ai_rewrite
 ```
 
-Opens `~/.config/mailrail/plugins/ai_rewrite.lua` so you can edit settings like API keys or model names.
+Opens `~/.config/buzon/plugins/ai_rewrite.lua` so you can edit settings like API keys or model names.
 
-## mailrail update
+## buzon update
 
-Check for and install the latest version of Mailrail.
+Check for and install the latest version of Buzón.
 
 ```bash
-mailrail update
+buzon update
 ```
 
-Downloads the latest stable binary for your platform from [GitHub Releases](https://github.com/dcaceresc/mailrail/releases), verifies its checksum, and replaces the current executable.
+Downloads the latest stable binary for your platform from [GitHub Releases](https://github.com/dcaceresc/buzon/releases), verifies its checksum, and replaces the current executable.
 
-## mailrail oauth
+## buzon oauth
 
 Manage OAuth2 authorization for Gmail and Outlook.
 
 ```bash
-mailrail oauth auth <email>                        # Authorize an account (opens browser, auto-detects provider)
-mailrail oauth auth <email> --provider outlook     # Specify provider explicitly
-mailrail oauth token <email>                       # Print a fresh access token
-mailrail oauth revoke <email>                      # Revoke and delete stored tokens
+buzon oauth auth <email>                        # Authorize an account (opens browser, auto-detects provider)
+buzon oauth auth <email> --provider outlook     # Specify provider explicitly
+buzon oauth token <email>                       # Print a fresh access token
+buzon oauth revoke <email>                      # Revoke and delete stored tokens
 ```
 
-`mailrail gmail` is kept as an alias for backwards compatibility.
+`buzon gmail` is kept as an alias for backwards compatibility.
 
 Client credentials are stored per provider:
-- Gmail: `~/.config/mailrail/oauth_client.json` — see the [Gmail setup guide](../setup-guides/gmail.md)
-- Outlook: `~/.config/mailrail/oauth_client_outlook.json` — see the [Outlook setup guide](../setup-guides/outlook.md)
+- Gmail: `~/.config/buzon/oauth_client.json` — see the [Gmail setup guide](../setup-guides/gmail.md)
+- Outlook: `~/.config/buzon/oauth_client_outlook.json` — see the [Outlook setup guide](../setup-guides/outlook.md)
 
-## mailrail version
+## buzon version
 
 Print the current version.
 
 ```bash
-mailrail --version
-mailrail -v
-mailrail version
+buzon --version
+buzon -v
+buzon version
 ```

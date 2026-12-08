@@ -10,8 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
 )
 
 // newReplySplit returns a reply split view of w x h cells in orientation

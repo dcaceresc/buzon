@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonrpc"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/notify"
-	"github.com/dcaceresc/mailrail/sender"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonrpc"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/notify"
+	"github.com/dcaceresc/buzon/sender"
 	udsrpc "github.com/floatpane/go-uds-jsonrpc"
 )
 
@@ -419,7 +419,7 @@ func (d *Daemon) syncAllAccounts(ctx context.Context) {
 
 		if noClients && newCount > 0 {
 			if !d.config.DisableNotifications {
-				go notify.Send("Mailrail", fmt.Sprintf("New mail for %s", acct.FetchEmail)) //nolint:errcheck
+				go notify.Send("Buzón", fmt.Sprintf("New mail for %s", acct.FetchEmail)) //nolint:errcheck
 			}
 		}
 	}
@@ -465,7 +465,7 @@ func (d *Daemon) idleEventLoop() {
 				if acct := d.config.GetAccountByID(update.AccountID); acct != nil {
 					accountName = acct.Email
 				}
-				go notify.Send("Mailrail", fmt.Sprintf("New mail in %s (%s)", update.FolderName, accountName)) //nolint:errcheck
+				go notify.Send("Buzón", fmt.Sprintf("New mail in %s (%s)", update.FolderName, accountName)) //nolint:errcheck
 			}
 
 			// Broadcast to subscribed clients.

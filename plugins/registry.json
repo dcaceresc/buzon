@@ -50,7 +50,7 @@
   {
     "name": "follow_up",
     "title": "Follow Up",
-    "description": "Press F on any email to set a follow-up reminder. A corner badge counts what's due, mailrail lists overdue items at startup, and replying to the thread clears it automatically.",
+    "description": "Press F on any email to set a follow-up reminder. A corner badge counts what's due, buzon lists overdue items at startup, and replying to the thread clears it automatically.",
     "file": "follow_up.lua"
   },
   {
@@ -116,7 +116,7 @@
   {
     "name": "quick_label",
     "title": "Quick Label",
-    "description": "Demonstrates custom keyboard shortcuts with mailrail.bind_key(). Press ctrl+i in the inbox to show the selected email's subject.",
+    "description": "Demonstrates custom keyboard shortcuts with buzon.bind_key(). Press ctrl+i in the inbox to show the selected email's subject.",
     "file": "quick_label.lua"
   },
   {
@@ -218,7 +218,7 @@
   {
     "name": "ultimate_plugin",
     "title": "Ultimate Plugin",
-    "description": "A comprehensive demo plugin showcasing all available Mailrail plugin APIs.",
+    "description": "A comprehensive demo plugin showcasing all available Buzón plugin APIs.",
     "file": "ultimate_plugin.lua"
   },
   {

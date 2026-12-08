@@ -1,6 +1,6 @@
 # Calendar Invites
 
-Mailrail can parse and display calendar invites (`.ics` attachments) directly in the email view, and lets you RSVP without leaving the terminal.
+Buzón can parse and display calendar invites (`.ics` attachments) directly in the email view, and lets you RSVP without leaving the terminal.
 
 ## Features
 
@@ -12,7 +12,7 @@ Mailrail can parse and display calendar invites (`.ics` attachments) directly in
 
 ## How It Works
 
-When you open an email containing a calendar invite, Mailrail parses the `.ics` data and renders an event card above the email body:
+When you open an email containing a calendar invite, Buzón parses the `.ics` data and renders an event card above the email body:
 
 ```
 ╭─ 📅 Meeting Invite ─────────────────────────────╮
@@ -37,7 +37,7 @@ These keybindings are only active when a calendar invite is detected in the curr
 
 ## RSVP Details
 
-When you press an RSVP key, Mailrail:
+When you press an RSVP key, Buzón:
 
 1. Generates a reply `.ics` file with your updated attendance status (`ACCEPTED`, `DECLINED`, or `TENTATIVE`).
 2. Sends an email to the organizer containing:
@@ -59,7 +59,7 @@ RSVP replies follow the iMIP standard (RFC 6047) and are processed by most calen
 
 ## Supported Formats
 
-Mailrail handles calendar invites delivered as:
+Buzón handles calendar invites delivered as:
 
 - `text/calendar` MIME parts (inline calendar data).
 - `.ics` file attachments (`application/ics`).

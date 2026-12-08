@@ -114,7 +114,7 @@ func TestSuccessfulLoadDoesNotQueueNotification(t *testing.T) {
 	defer m.Close()
 
 	good := writePlugin(t, t.TempDir(), "good.lua", `
-		local mailrail = require("mailrail")
+		local buzon = require("buzon")
 	`)
 	m.loadPlugin("good", good)
 

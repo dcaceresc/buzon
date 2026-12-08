@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
 	"github.com/emersion/go-imap/v2"
 )
 

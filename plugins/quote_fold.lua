@@ -3,9 +3,9 @@
 -- wrote:", "> ..." lines, Outlook "Original Message" blocks) into a single
 -- line, so long threads show only what is new.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-local cfg = mailrail.settings({
+local cfg = buzon.settings({
     min_lines = {
         type        = "number",
         default     = 4,
@@ -63,7 +63,7 @@ local function fold_start(lines)
     return start
 end
 
-mailrail.on("email_body_render", function(_, rendered)
+buzon.on("email_body_render", function(_, rendered)
     local raw_lines, lines = {}, {}
     for line in (rendered .. "\n"):gmatch("(.-)\r?\n") do
         raw_lines[#raw_lines + 1] = line
@@ -86,8 +86,8 @@ mailrail.on("email_body_render", function(_, rendered)
     local label = string.format("%d quoted line%s hidden", hidden, hidden == 1 and "" or "s")
 
     local out = { table.concat(raw_lines, "\n", 1, keep), "" }
-    out[#out + 1] = mailrail.style("  ┄┄ ", { color = "240" })
-        .. mailrail.style(label, { color = "245", italic = true })
-        .. mailrail.style(" ┄┄", { color = "240" })
+    out[#out + 1] = buzon.style("  ┄┄ ", { color = "240" })
+        .. buzon.style(label, { color = "245", italic = true })
+        .. buzon.style(" ┄┄", { color = "240" })
     return table.concat(out, "\n")
 end)

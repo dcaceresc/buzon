@@ -3,8 +3,8 @@ package cliutil
 import (
 	"os"
 
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/loglevel"
 )
 
 // ParseGlobalFlags extracts root-level debug/log flags from the command line.

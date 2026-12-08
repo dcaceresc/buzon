@@ -2,7 +2,7 @@
 
 ![composer](../assets/features/compose_email.png) ![Empty Composer](../assets/features/compose_empty.png)
 
-Mailrail provides a clean, intuitive interface for writing emails.
+Buzón provides a clean, intuitive interface for writing emails.
 
 ## Features
 

@@ -10,9 +10,9 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/view"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/view"
 	calendar "github.com/floatpane/go-icalendar"
 )
 

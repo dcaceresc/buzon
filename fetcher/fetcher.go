@@ -24,9 +24,9 @@ import (
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/internal/loglevel"
-	"github.com/dcaceresc/mailrail/pgp"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/internal/loglevel"
+	"github.com/dcaceresc/buzon/pgp"
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-message"
@@ -489,7 +489,7 @@ func connectWithOptions(account *config.Account, extraOpts *imapclient.Options) 
 		password := account.ResolvePassword()
 		if password == "" {
 			c.Close() //nolint:errcheck,gosec
-			return nil, fmt.Errorf("no password available for %s: keyring or pass_cmd returned nothing (see https://github.com/dcaceresc/mailrail/blob/master/docs/docs/Features/PassCmd.md)", account.Email)
+			return nil, fmt.Errorf("no password available for %s: keyring or pass_cmd returned nothing (see https://github.com/dcaceresc/buzon/blob/master/docs/docs/Features/PassCmd.md)", account.Email)
 		}
 		if err := c.Login(account.Email, password).Wait(); err != nil {
 			return nil, fmt.Errorf("authentication error: %w", err)

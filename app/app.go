@@ -18,35 +18,35 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/dcaceresc/mailrail/backend"
-	_ "github.com/dcaceresc/mailrail/backend/imap"    // register the IMAP backend
-	_ "github.com/dcaceresc/mailrail/backend/jmap"    // register the JMAP backend
-	_ "github.com/dcaceresc/mailrail/backend/maildir" // register the Maildir backend
-	_ "github.com/dcaceresc/mailrail/backend/pop3"    // register the POP3 backend
-	mailrailCli "github.com/dcaceresc/mailrail/cli"
-	"github.com/dcaceresc/mailrail/clib/macos"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonclient"
-	"github.com/dcaceresc/mailrail/daemonrpc"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/i18n"
-	"github.com/dcaceresc/mailrail/internal/editor"
-	"github.com/dcaceresc/mailrail/internal/emailactions"
-	"github.com/dcaceresc/mailrail/internal/emailstore"
-	"github.com/dcaceresc/mailrail/internal/exportcmd"
-	"github.com/dcaceresc/mailrail/internal/fetchcmd"
-	"github.com/dcaceresc/mailrail/internal/idledaemon"
-	"github.com/dcaceresc/mailrail/internal/logging"
-	"github.com/dcaceresc/mailrail/internal/loglevel"
-	"github.com/dcaceresc/mailrail/internal/notifications"
-	"github.com/dcaceresc/mailrail/internal/palette"
-	"github.com/dcaceresc/mailrail/internal/pluginbridge"
-	"github.com/dcaceresc/mailrail/internal/send"
-	"github.com/dcaceresc/mailrail/notify"
-	"github.com/dcaceresc/mailrail/plugin"
-	"github.com/dcaceresc/mailrail/theme"
-	"github.com/dcaceresc/mailrail/tui"
-	"github.com/dcaceresc/mailrail/view"
+	"github.com/dcaceresc/buzon/backend"
+	_ "github.com/dcaceresc/buzon/backend/imap"    // register the IMAP backend
+	_ "github.com/dcaceresc/buzon/backend/jmap"    // register the JMAP backend
+	_ "github.com/dcaceresc/buzon/backend/maildir" // register the Maildir backend
+	_ "github.com/dcaceresc/buzon/backend/pop3"    // register the POP3 backend
+	buzonCli "github.com/dcaceresc/buzon/cli"
+	"github.com/dcaceresc/buzon/clib/macos"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonclient"
+	"github.com/dcaceresc/buzon/daemonrpc"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/i18n"
+	"github.com/dcaceresc/buzon/internal/editor"
+	"github.com/dcaceresc/buzon/internal/emailactions"
+	"github.com/dcaceresc/buzon/internal/emailstore"
+	"github.com/dcaceresc/buzon/internal/exportcmd"
+	"github.com/dcaceresc/buzon/internal/fetchcmd"
+	"github.com/dcaceresc/buzon/internal/idledaemon"
+	"github.com/dcaceresc/buzon/internal/logging"
+	"github.com/dcaceresc/buzon/internal/loglevel"
+	"github.com/dcaceresc/buzon/internal/notifications"
+	"github.com/dcaceresc/buzon/internal/palette"
+	"github.com/dcaceresc/buzon/internal/pluginbridge"
+	"github.com/dcaceresc/buzon/internal/send"
+	"github.com/dcaceresc/buzon/notify"
+	"github.com/dcaceresc/buzon/plugin"
+	"github.com/dcaceresc/buzon/theme"
+	"github.com/dcaceresc/buzon/tui"
+	"github.com/dcaceresc/buzon/view"
 	"github.com/google/uuid"
 )
 
@@ -293,11 +293,11 @@ func newSetupGuide() *tui.SetupGuide {
 	// screen that output is discarded instead of drawn over the interface.
 	var installHelper func() error
 	if isMac {
-		installHelper = func() error { return mailrailCli.RunHelperTo(io.Discard, []string{"install"}) }
+		installHelper = func() error { return buzonCli.RunHelperTo(io.Discard, []string{"install"}) }
 	}
 	var setupMailto func() error
 	if isMac || isLinux {
-		setupMailto = func() error { return mailrailCli.SetupMailtoTo(io.Discard) }
+		setupMailto = func() error { return buzonCli.SetupMailtoTo(io.Discard) }
 	}
 
 	return tui.NewSetupGuide(isMac, isLinux, installHelper, setupMailto)
@@ -581,7 +581,7 @@ func (m *Model) notifyNewMail(accountID, folderName string) {
 		if acc := m.config.GetAccountByID(accountID); acc != nil {
 			accountName = acc.Email
 		}
-		go notify.Send("Mailrail", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
+		go notify.Send("Buzón", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
 	}
 }
 
@@ -1292,7 +1292,7 @@ func (m *Model) reconcile(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.FocusMsg:
 		// Reported inside tmux, when a terminal attaches (it holds none of
 		// the images, and may support different ones) or, with tmux's
-		// focus-events on, when mailrail's window is shown again.
+		// focus-events on, when buzon's window is shown again.
 		view.RefreshImageDetection()
 		m.graphics.ResendPlaceholders()
 		if m.quitting {
@@ -1444,7 +1444,7 @@ func (m *Model) quit() tea.Cmd {
 		m.saveDraftOnQuit(composer)
 	}
 	if m.pendingJobID != "" && m.pendingDraftID != "" {
-		// The email in its undo window is sent anyway once mailrail is gone,
+		// The email in its undo window is sent anyway once buzon is gone,
 		// so its draft goes now (EmailDelayExpiredMsg will never arrive).
 		m.deleteDraftAfterSend(m.pendingDraftID)
 		m.pendingDraftID = ""

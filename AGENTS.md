@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Mailrail is a cross-platform terminal email client built in Go with Bubble Tea. Work from the repository root and use the Go version declared in `go.mod`.
+Buzón is a cross-platform terminal email client built in Go with Bubble Tea. Work from the repository root and use the Go version declared in `go.mod`.
 
 ## Project Structure
 
@@ -12,7 +12,7 @@ Mailrail is a cross-platform terminal email client built in Go with Bubble Tea. 
 
 | Command | Purpose |
 | --- | --- |
-| `make build` | Build `bin/mailrail`. |
+| `make build` | Build `bin/buzon`. |
 | `make run` | Launch the terminal client from source. |
 | `make test` | Run the default Go test suite. |
 | `make lint` | Format Go code and run `go vet`. |

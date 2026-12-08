@@ -20,8 +20,8 @@ import (
 	"git.sr.ht/~rockorager/go-jmap/mail/emailsubmission"
 	"git.sr.ht/~rockorager/go-jmap/mail/mailbox"
 
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
 )
 
 const jmapMailboxIds = "mailboxIds"

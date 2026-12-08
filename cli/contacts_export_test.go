@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 func testContact(name, email string, lastUsed time.Time, useCount int) config.Contact {

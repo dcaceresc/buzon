@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/plugin"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/plugin"
+	"github.com/dcaceresc/buzon/theme"
 )
 
 // stubUIProvider is a test double for the UIProvider interface.
@@ -245,7 +245,7 @@ func TestComponentOverlayFollowsTheme(t *testing.T) {
 		theme.ActiveTheme = prev
 		RebuildStyles()
 	})
-	theme.ActiveTheme = theme.Mailrail
+	theme.ActiveTheme = theme.Buzon
 	RebuildStyles()
 	before := componentOverlayStyle.GetBorderTopForeground()
 	theme.ActiveTheme = theme.Rose

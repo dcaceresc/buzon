@@ -6,7 +6,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/spellcheck"
+	"github.com/dcaceresc/buzon/spellcheck"
 )
 
 // The body editor and its scrolling.

@@ -9,8 +9,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/kitty"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/i18n"
 )
 
 // TestCommandPaletteRenderKeepsBackgroundOnBoxRows verifies the palette is drawn

@@ -1,6 +1,6 @@
 # Encryption
 
-Mailrail supports optional full-disk encryption of all local data using a password you choose. The password is never stored anywhere — not on disk, not in the OS keyring, not in environment variables. You enter it each time you open mailrail.
+Buzón supports optional full-disk encryption of all local data using a password you choose. The password is never stored anywhere — not on disk, not in the OS keyring, not in environment variables. You enter it each time you open buzon.
 
 ## Architecture
 
@@ -18,7 +18,7 @@ flowchart TD
     end
 
     subgraph DATA["Protected Local Data"]
-        CFG["~/.config/mailrail/config.json"]
+        CFG["~/.config/buzon/config.json"]
         CACHE["Per-folder email cache"]
         FCACHE["folder_cache.json"]
     end
@@ -42,11 +42,11 @@ Encryption is powered by [**go-secretbox**](https://github.com/floatpane/go-secr
 3. Enter a password and confirm it.
 4. Press **Enable Encryption**.
 
-All existing data files will be encrypted immediately. On next launch, mailrail will prompt for your password before showing anything.
+All existing data files will be encrypted immediately. On next launch, buzon will prompt for your password before showing anything.
 
-## Unlocking Mailrail
+## Unlocking Buzón
 
-When encryption is enabled, mailrail shows a lock screen on startup: the Mailrail logo above a card titled **Mailrail is locked** with a password field, and `enter: unlock • ctrl+c: quit` along the bottom.
+When encryption is enabled, buzon shows a lock screen on startup: the Buzón logo above a card titled **Buzón is locked** with a password field, and `enter: unlock • ctrl+c: quit` along the bottom.
 
 Enter your password to decrypt and proceed. If the password is wrong, you'll see an error under the card and can try again.
 
@@ -62,5 +62,5 @@ All files will be decrypted back to plain JSON, account passwords will be restor
 
 - **If you forget your password, your data cannot be recovered.** There is no reset mechanism.
 - The encryption protects data at rest. Once unlocked, data is decrypted in memory for the session.
-- PGP keys and S/MIME certificates referenced by path in your config are not encrypted by mailrail (they are external files managed by you).
+- PGP keys and S/MIME certificates referenced by path in your config are not encrypted by buzon (they are external files managed by you).
 - OAuth2 tokens are managed separately and are not covered by this encryption.

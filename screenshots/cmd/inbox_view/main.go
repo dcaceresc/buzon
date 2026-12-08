@@ -9,14 +9,14 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 const (
 	demoUserID    = "demo-user"
-	demoUserEmail = "mailrail@example.com"
+	demoUserEmail = "buzon@example.com"
 )
 
 // wrapper forwards all messages to the FolderInbox and ensures it renders correctly.
@@ -48,7 +48,7 @@ func main() {
 	accounts := []config.Account{
 		{
 			ID:         demoUserID,
-			Name:       "Mailrail Client",
+			Name:       "Buzón Client",
 			Email:      demoUserEmail,
 			FetchEmail: demoUserEmail,
 		},
@@ -68,7 +68,7 @@ func main() {
 			UID:       1011,
 			From:      "GitHub <notifications@github.com>",
 			To:        []string{demoUserEmail},
-			Subject:   "[dcaceresc/mailrail] Fix: resolve inbox pagination issue (#281)",
+			Subject:   "[dcaceresc/buzon] Fix: resolve inbox pagination issue (#281)",
 			Date:      now.Add(-47 * time.Minute),
 			MessageID: "<gh-notif-281@github.com>",
 			AccountID: demoUserID,
@@ -137,7 +137,7 @@ func main() {
 			UID:       1004,
 			From:      "Vercel <notifications@vercel.com>",
 			To:        []string{demoUserEmail},
-			Subject:   "Deployment successful: mailrail-docs-8f3a2b1",
+			Subject:   "Deployment successful: buzon-docs-8f3a2b1",
 			Date:      now.Add(-4*24*time.Hour - 8*time.Hour),
 			MessageID: "<vercel-deploy-004@vercel.com>",
 			AccountID: demoUserID,
@@ -155,7 +155,7 @@ func main() {
 			UID:       1002,
 			From:      "GitHub <notifications@github.com>",
 			To:        []string{demoUserEmail},
-			Subject:   "[dcaceresc/mailrail] Release v1.4.0 published",
+			Subject:   "[dcaceresc/buzon] Release v1.4.0 published",
 			Date:      now.Add(-5*24*time.Hour - 14*time.Hour),
 			MessageID: "<gh-release-140@github.com>",
 			AccountID: demoUserID,

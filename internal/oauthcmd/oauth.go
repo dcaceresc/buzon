@@ -5,19 +5,19 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/dcaceresc/mailrail/cli"
-	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/buzon/cli"
+	"github.com/dcaceresc/buzon/internal/loglevel"
 )
 
-// Run implements the CLI entrypoint for `mailrail oauth`.
+// Run implements the CLI entrypoint for `buzon oauth`.
 // Usage:
 //
-//	mailrail oauth auth   <email> [--provider gmail|outlook] [--client-id ID --client-secret SECRET]
-//	mailrail oauth token  <email>
-//	mailrail oauth revoke <email>
+//	buzon oauth auth   <email> [--provider gmail|outlook] [--client-id ID --client-secret SECRET]
+//	buzon oauth token  <email>
+//	buzon oauth revoke <email>
 func Run(args []string) {
 	if len(args) < 1 {
-		loglevel.Infof("Usage: mailrail oauth <auth|token|revoke> <email> [flags]")
+		loglevel.Infof("Usage: buzon oauth <auth|token|revoke> <email> [flags]")
 		loglevel.Infof("")
 		loglevel.Infof("Commands:")
 		loglevel.Infof("  auth   <email>  Authorize an email account via OAuth2 (opens browser)")
@@ -30,8 +30,8 @@ func Run(args []string) {
 		loglevel.Infof("  --client-secret SECRET    OAuth2 client secret")
 		loglevel.Infof("")
 		loglevel.Infof("Credentials are stored per provider in:")
-		loglevel.Infof("  Gmail:   ~/.config/mailrail/oauth_client.json")
-		loglevel.Infof("  Outlook: ~/.config/mailrail/oauth_client_outlook.json")
+		loglevel.Infof("  Gmail:   ~/.config/buzon/oauth_client.json")
+		loglevel.Infof("  Outlook: ~/.config/buzon/oauth_client_outlook.json")
 		os.Exit(1)
 	}
 

@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 // TestKeyMsgFromBindingRoundTrips verifies that a synthetic key press built
@@ -46,7 +46,7 @@ func TestBuildPaletteCommandsAlwaysHasNav(t *testing.T) {
 	want := map[string]bool{
 		"Compose new email": false,
 		"Settings":          false,
-		"Quit Mailrail":     false,
+		"Quit Buzón":        false,
 	}
 	for _, c := range cmds {
 		if _, ok := want[c.Title]; ok {
@@ -72,7 +72,7 @@ func TestBuildPaletteCommandsAlwaysHasNav(t *testing.T) {
 // key.
 func TestQuitCommandReplaysCtrlC(t *testing.T) {
 	for _, c := range BuildCommands(nil, nil, nil) {
-		if c.Title != "Quit Mailrail" {
+		if c.Title != "Quit Buzón" {
 			continue
 		}
 		msg := c.Action()

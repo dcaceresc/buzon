@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 func TestFetchMailboxEmailsUsesRequestedLimitForSmallFetchChunks(t *testing.T) {
@@ -119,7 +119,7 @@ func serveFetchRecorderIMAPConn(conn net.Conn, messages uint32, fetchCommands ch
 		return writer.Flush() == nil
 	}
 
-	if !writeIMAPLine("* OK mailrail test server") {
+	if !writeIMAPLine("* OK buzon test server") {
 		return
 	}
 

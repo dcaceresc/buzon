@@ -6,10 +6,10 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/internal/passwordstrength"
-	"github.com/dcaceresc/mailrail/plugin"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/internal/passwordstrength"
+	"github.com/dcaceresc/buzon/plugin"
+	"github.com/dcaceresc/buzon/theme"
 )
 
 // settingsDoubleClick is the longest gap between two clicks on the same row

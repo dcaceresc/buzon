@@ -24,9 +24,9 @@ import (
 	gomail "github.com/emersion/go-message/mail"
 	pop3client "github.com/knadh/go-pop3"
 
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/sender"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/sender"
 )
 
 var pop3MessageIDRE = regexp.MustCompile(`<[^>]+>`)

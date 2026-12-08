@@ -2,7 +2,7 @@
 
 INSTALL_DIR ?= /usr/local/bin
 
-BINARY_NAME=mailrail
+BINARY_NAME=buzon
 BUILD_DIR=bin
 
 generate_screenshots:

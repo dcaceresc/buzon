@@ -5,7 +5,7 @@ sidebar_position: 12
 
 # Split View
 
-Mailrail includes an optional split pane view that allows you to browse your inbox and read emails side-by-side without having to switch to a separate full-screen email view.
+Buzón includes an optional split pane view that allows you to browse your inbox and read emails side-by-side without having to switch to a separate full-screen email view.
 
 ## Enabling Split View
 
@@ -17,7 +17,7 @@ You can enable split view in two ways:
    - Toggle **Split Pane View** to ON.
 
 2. **Via Configuration File:**
-   - Open `~/.config/mailrail/config.json` in your editor.
+   - Open `~/.config/buzon/config.json` in your editor.
    - Add `"enable_split_pane": true` to the root configuration.
 
 ## Using Split View

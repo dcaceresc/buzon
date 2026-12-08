@@ -6,16 +6,16 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/dcaceresc/mailrail/config"
-	mailrailDaemon "github.com/dcaceresc/mailrail/daemon"
-	"github.com/dcaceresc/mailrail/daemonclient"
-	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/buzon/config"
+	buzonDaemon "github.com/dcaceresc/buzon/daemon"
+	"github.com/dcaceresc/buzon/daemonclient"
+	"github.com/dcaceresc/buzon/daemonrpc"
 )
 
-// Run implements the CLI entrypoint for `mailrail daemon <start|stop|status|run>`.
+// Run implements the CLI entrypoint for `buzon daemon <start|stop|status|run>`.
 func Run(args []string) {
 	if len(args) == 0 {
-		log.Println("Usage: mailrail daemon <start|stop|status|run>")
+		log.Println("Usage: buzon daemon <start|stop|status|run>")
 		log.Println()
 		log.Println("Commands:")
 		log.Println("  start   Start the daemon in the background")
@@ -41,7 +41,7 @@ func Run(args []string) {
 
 func runStart() {
 	pidPath := daemonrpc.PIDPath()
-	if pid, running := mailrailDaemon.IsRunning(pidPath); running {
+	if pid, running := buzonDaemon.IsRunning(pidPath); running {
 		log.Printf("Daemon already running (PID %d)\n", pid)
 		return
 	}
@@ -67,7 +67,7 @@ func runStart() {
 
 func runStop() {
 	pidPath := daemonrpc.PIDPath()
-	pid, running := mailrailDaemon.IsRunning(pidPath)
+	pid, running := buzonDaemon.IsRunning(pidPath)
 	if !running {
 		log.Println("Daemon is not running")
 		return
@@ -89,7 +89,7 @@ func runStatus() {
 	client, err := daemonclient.Dial()
 	if err != nil {
 		pidPath := daemonrpc.PIDPath()
-		if pid, running := mailrailDaemon.IsRunning(pidPath); running {
+		if pid, running := buzonDaemon.IsRunning(pidPath); running {
 			log.Printf("Daemon running (PID %d) but not responding\n", pid)
 		} else {
 			log.Println("Daemon is not running")
@@ -116,7 +116,7 @@ func runRun() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
-	d := mailrailDaemon.New(cfg)
+	d := buzonDaemon.New(cfg)
 	if err := d.Run(); err != nil {
 		log.Fatalf("daemon error: %v", err)
 	}

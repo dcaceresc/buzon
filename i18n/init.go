@@ -1,10 +1,10 @@
 package i18n
 
-// Package i18n provides internationalization support for the mailrail email client.
+// Package i18n provides internationalization support for the buzon email client.
 //
 // Usage:
-//   import "github.com/dcaceresc/mailrail/i18n"
-//   import _ "github.com/dcaceresc/mailrail/i18n/languages" // Register all languages
+//   import "github.com/dcaceresc/buzon/i18n"
+//   import _ "github.com/dcaceresc/buzon/i18n/languages" // Register all languages
 //
 //   func main() {
 //       // Initialize i18n

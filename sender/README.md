@@ -4,7 +4,7 @@ The `sender` package handles email composition and delivery over SMTP. It constr
 
 ## Architecture
 
-This package is the SMTP client layer for Mailrail. It:
+This package is the SMTP client layer for Buzón. It:
 
 - Builds multipart MIME messages with plain text, HTML, inline images, and file attachments
 - Supports S/MIME detached signing and envelope encryption using PKCS#7

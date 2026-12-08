@@ -10,11 +10,11 @@ import (
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/internal/httpclient"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/httpclient"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 const (

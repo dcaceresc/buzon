@@ -3,8 +3,8 @@ package idledaemon
 import (
 	"testing"
 
-	"github.com/dcaceresc/mailrail/daemonrpc"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/daemonrpc"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 // A closed events channel must produce a message the app can re-arm on.

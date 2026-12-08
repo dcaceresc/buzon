@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 	"github.com/emersion/go-imap/v2"
 )
 

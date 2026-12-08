@@ -1,6 +1,6 @@
 # Account Management
 
-Mailrail allows you to configure and manage multiple email accounts seamlessly.
+Buzón allows you to configure and manage multiple email accounts seamlessly.
 
 ## Key Features
 
@@ -12,7 +12,7 @@ Mailrail allows you to configure and manage multiple email accounts seamlessly.
 
 ## Supported Email Providers
 
-Mailrail works with any email provider that supports IMAP and SMTP.
+Buzón works with any email provider that supports IMAP and SMTP.
 
 ### Built-in Presets
 

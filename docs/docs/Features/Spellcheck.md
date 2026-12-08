@@ -5,7 +5,7 @@ sidebar_position: 15
 
 # Spellcheck
 
-Mailrail highlights misspelled words in the composer body with a red dotted
+Buzón highlights misspelled words in the composer body with a red dotted
 underline and shows an inline suggestion popup at the cursor — similar to
 the experience you get in VS Code or other modern editors.
 
@@ -25,20 +25,20 @@ time you open the composer. Nothing else is required to get started.
 
 ## Dictionaries
 
-Dictionaries are stored in `~/.config/mailrail/dicts/<lang>.dic` and are
+Dictionaries are stored in `~/.config/buzon/dicts/<lang>.dic` and are
 sourced from the [wooorm/dictionaries](https://github.com/wooorm/dictionaries)
 Hunspell repository.
 
-Manage them with the [`mailrail dict`](./CLI.md#mailrail-dict) CLI command:
+Manage them with the [`buzon dict`](./CLI.md#buzon-dict) CLI command:
 
 ```bash
-mailrail dict add en-GB    # British English
-mailrail dict add de       # German
-mailrail dict add fr       # French
-mailrail dict add es       # Spanish
-mailrail dict add ru       # Russian
-mailrail dict list
-mailrail dict remove fr
+buzon dict add en-GB    # British English
+buzon dict add de       # German
+buzon dict add fr       # French
+buzon dict add es       # Spanish
+buzon dict add ru       # Russian
+buzon dict list
+buzon dict remove fr
 ```
 
 Language codes match the upstream directory names — see the
@@ -59,7 +59,7 @@ and leaves the text alone.
 ## Keybindings
 
 The suggestion popup is controlled via the composer keybinds in
-`~/.config/mailrail/keybinds.json`:
+`~/.config/buzon/keybinds.json`:
 
 | Action | Default |
 |---|---|

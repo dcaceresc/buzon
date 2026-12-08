@@ -4,7 +4,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // DetectLanguage determines the language to use based on config and environment.

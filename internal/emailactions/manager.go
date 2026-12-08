@@ -5,11 +5,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonclient"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/internal/emailstore"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonclient"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/emailstore"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 const (

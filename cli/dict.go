@@ -7,10 +7,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/spellcheck"
+	"github.com/dcaceresc/buzon/spellcheck"
 )
 
-// RunDict dispatches `mailrail dict <subcommand>`.
+// RunDict dispatches `buzon dict <subcommand>`.
 func RunDict(args []string) error {
 	if len(args) == 0 {
 		return dictUsage()
@@ -28,13 +28,13 @@ func RunDict(args []string) error {
 }
 
 func dictUsage() error {
-	return fmt.Errorf("usage:\n  mailrail dict add <language-code>\n  mailrail dict remove <language-code>\n  mailrail dict list")
+	return fmt.Errorf("usage:\n  buzon dict add <language-code>\n  buzon dict remove <language-code>\n  buzon dict list")
 }
 
 // RunDictAdd downloads and installs a spellcheck dictionary.
 func RunDictAdd(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: mailrail dict add <language-code>")
+		return fmt.Errorf("usage: buzon dict add <language-code>")
 	}
 	lang := strings.TrimSpace(args[0])
 	if lang == "" {
@@ -52,7 +52,7 @@ func RunDictAdd(args []string) error {
 // RunDictRemove deletes an installed dictionary.
 func RunDictRemove(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: mailrail dict remove <language-code>")
+		return fmt.Errorf("usage: buzon dict remove <language-code>")
 	}
 	lang := strings.TrimSpace(args[0])
 	path, err := spellcheck.DictPath(lang)
@@ -93,7 +93,7 @@ func RunDictList() error {
 	sort.Strings(langs)
 	if len(langs) == 0 {
 		fmt.Println("No dictionaries installed.")
-		fmt.Printf("Run `mailrail dict add <code>` (e.g. en, en-GB, de, fr).\n")
+		fmt.Printf("Run `buzon dict add <code>` (e.g. en, en-GB, de, fr).\n")
 		fmt.Printf("Dictionaries are stored in: %s\n", dir)
 		return nil
 	}

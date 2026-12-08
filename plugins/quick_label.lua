@@ -1,11 +1,11 @@
 -- quick_label.lua
--- Demonstrates custom keyboard shortcuts with mailrail.bind_key().
+-- Demonstrates custom keyboard shortcuts with buzon.bind_key().
 -- Press ctrl+i in the inbox to show the selected email's subject.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-mailrail.bind_key("ctrl+i", "inbox", "info", function(email)
+buzon.bind_key("ctrl+i", "inbox", "info", function(email)
     if email then
-        mailrail.notify(email.from .. ": " .. email.subject, 3)
+        buzon.notify(email.from .. ": " .. email.subject, 3)
     end
 end)

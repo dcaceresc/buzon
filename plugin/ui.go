@@ -29,7 +29,7 @@ const (
 )
 
 // CustomComponent is a plugin-injected UI element. Plugins register components
-// through mailrail.ui.add_component(id, content, position); the TUI renderer
+// through buzon.ui.add_component(id, content, position); the TUI renderer
 // retrieves them via Manager.Components().
 type CustomComponent struct {
 	ID       string
@@ -90,7 +90,7 @@ type uiState struct {
 	components map[string]CustomComponent
 
 	// customBanner, when non-empty, replaces the default ASCII logo on the
-	// startup / choice screen. Plugins set it via mailrail.ui.set_banner().
+	// startup / choice screen. Plugins set it via buzon.ui.set_banner().
 	customBanner string
 }
 

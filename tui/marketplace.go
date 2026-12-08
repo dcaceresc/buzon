@@ -10,8 +10,8 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/plugins"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/plugins"
 )
 
 type marketplaceState int
@@ -81,7 +81,7 @@ type Marketplace struct {
 	status            string // transient status message
 	statusSeq         int    // bumped on every status change so stale clears are ignored
 	statusBusy        bool   // status describes a running install/delete
-	standalone        bool   // true when launched via `mailrail marketplace` (not from main menu)
+	standalone        bool   // true when launched via `buzon marketplace` (not from main menu)
 	clicks            clickTracker
 	confirmingInstall bool // true when prompting the user to confirm plugin installation
 	installTarget     plugins.PluginEntry
@@ -268,7 +268,7 @@ func (m Marketplace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case NotifyMsg:
 		// Inside the app, the app shows notifications itself. Standalone
-		// (`mailrail marketplace`) there is nobody else to show them.
+		// (`buzon marketplace`) there is nobody else to show them.
 		if m.standalone {
 			cmd := m.setStatus(msg.Message, mpErrorTTL)
 			return m, cmd
@@ -550,7 +550,7 @@ func installPlugin(entry plugins.PluginEntry) tea.Cmd {
 			return PluginInstalledMsg{Name: entry.Name, Err: err}
 		}
 
-		dir := filepath.Join(home, ".config", "mailrail", "plugins")
+		dir := filepath.Join(home, ".config", "buzon", "plugins")
 		if err := os.MkdirAll(dir, 0750); err != nil {
 			return PluginInstalledMsg{Name: entry.Name, Err: err}
 		}
@@ -571,7 +571,7 @@ func deletePlugin(name string) tea.Cmd {
 			return PluginDeletedMsg{Name: name, Err: err}
 		}
 
-		dest := filepath.Join(home, ".config", "mailrail", "plugins", name+".lua")
+		dest := filepath.Join(home, ".config", "buzon", "plugins", name+".lua")
 		if err := os.Remove(dest); err != nil {
 			return PluginDeletedMsg{Name: name, Err: err}
 		}
@@ -586,7 +586,7 @@ func installedPlugins() map[string]bool {
 	if err != nil {
 		return installed
 	}
-	dir := filepath.Join(home, ".config", "mailrail", "plugins")
+	dir := filepath.Join(home, ".config", "buzon", "plugins")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return installed

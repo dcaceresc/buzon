@@ -1,5 +1,5 @@
 // Package gitmail applies patches received as email to a local git working
-// tree. It is mailrail's "git-mail" feature: a message produced by
+// tree. It is buzon's "git-mail" feature: a message produced by
 // `git format-patch` / `git send-email` can be applied to a checkout without
 // shelling out to git, using floatpane's parser and applier libraries.
 //

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/buzon/fetcher"
 	gomail "github.com/emersion/go-message/mail"
 )
 

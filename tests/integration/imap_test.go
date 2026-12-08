@@ -14,19 +14,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/backend"
-	_ "github.com/dcaceresc/mailrail/backend/imap"
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/backend"
+	_ "github.com/dcaceresc/buzon/backend/imap"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // testEnv resolves the integration test environment. Greenmail exposes the
 // following ports by default — we read them from env to allow remapping:
 //
-//	MAILRAIL_TEST_IMAP_HOST       default: 127.0.0.1
-//	MAILRAIL_TEST_IMAP_PORT       default: 3993 (implicit TLS)
-//	MAILRAIL_TEST_SMTP_PORT       default: 3465 (implicit TLS, used by mailrail sender)
-//	MAILRAIL_TEST_SMTP_PLAIN_PORT default: 3025 (plain SMTP, used by deliverViaSMTP)
-//	MAILRAIL_TEST_API_PORT        default: 8080 (Greenmail REST API)
+//	BUZON_TEST_IMAP_HOST       default: 127.0.0.1
+//	BUZON_TEST_IMAP_PORT       default: 3993 (implicit TLS)
+//	BUZON_TEST_SMTP_PORT       default: 3465 (implicit TLS, used by buzon sender)
+//	BUZON_TEST_SMTP_PLAIN_PORT default: 3025 (plain SMTP, used by deliverViaSMTP)
+//	BUZON_TEST_API_PORT        default: 8080 (Greenmail REST API)
 type testEnv struct {
 	host          string
 	imapPort      int
@@ -38,11 +38,11 @@ type testEnv struct {
 func loadEnv(t *testing.T) testEnv {
 	t.Helper()
 	env := testEnv{
-		host:          getenv("MAILRAIL_TEST_IMAP_HOST", "127.0.0.1"),
-		imapPort:      getenvInt(t, "MAILRAIL_TEST_IMAP_PORT", 3993),
-		smtpPort:      getenvInt(t, "MAILRAIL_TEST_SMTP_PORT", 3465),
-		smtpPlainPort: getenvInt(t, "MAILRAIL_TEST_SMTP_PLAIN_PORT", 3025),
-		apiPort:       getenvInt(t, "MAILRAIL_TEST_API_PORT", 8080),
+		host:          getenv("BUZON_TEST_IMAP_HOST", "127.0.0.1"),
+		imapPort:      getenvInt(t, "BUZON_TEST_IMAP_PORT", 3993),
+		smtpPort:      getenvInt(t, "BUZON_TEST_SMTP_PORT", 3465),
+		smtpPlainPort: getenvInt(t, "BUZON_TEST_SMTP_PLAIN_PORT", 3025),
+		apiPort:       getenvInt(t, "BUZON_TEST_API_PORT", 8080),
 	}
 	return env
 }

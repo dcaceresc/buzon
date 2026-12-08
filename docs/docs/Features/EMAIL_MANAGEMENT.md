@@ -2,7 +2,7 @@
 
 ![settings](../assets/features/settings.png)
 
-Mailrail provides comprehensive tools for managing your emails directly from the terminal.
+Buzón provides comprehensive tools for managing your emails directly from the terminal.
 
 ## Key Features
 
@@ -15,7 +15,7 @@ Mailrail provides comprehensive tools for managing your emails directly from the
 
 ## Rich Email Viewing
 
-Mailrail supports rendering various email formats:
+Buzón supports rendering various email formats:
 
 - HTML email rendering with proper formatting.
 - Markdown support for plain-text emails.

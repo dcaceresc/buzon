@@ -38,9 +38,9 @@ body:
       description: If applicable, add screenshots to help explain your problem.
 
   - type: input
-    id: mailrail-version
+    id: buzon-version
     attributes:
-      label: Mailrail version
+      label: Buzon version
       placeholder: "e.g. 0.20.0"
 
   - type: input

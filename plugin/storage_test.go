@@ -247,7 +247,7 @@ func TestNewPluginStoreRejectsInvalidPluginName(t *testing.T) {
 func TestLuaStoreInitErrorPropagates(t *testing.T) {
 	home := setTestHome(t)
 
-	dir := filepath.Join(home, ".config", "mailrail", "plugins", "test_plugin")
+	dir := filepath.Join(home, ".config", "buzon", "plugins", "test_plugin")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -260,8 +260,8 @@ func TestLuaStoreInitErrorPropagates(t *testing.T) {
 	m.currentPlugin = "test_plugin"
 
 	err := m.state.DoString(`
-		local mailrail = require("mailrail")
-		mailrail.store_get("token")
+		local buzon = require("buzon")
+		buzon.store_get("token")
 	`)
 	if err == nil {
 		t.Fatal("expected store_get to fail on store init error")

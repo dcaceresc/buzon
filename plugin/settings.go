@@ -36,16 +36,16 @@ type PluginSettings struct {
 // Plugins typically capture the returned table in a local and read fields
 // from it at any later time, including inside hook callbacks:
 //
-//	local cfg = mailrail.settings({
+//	local cfg = buzon.settings({
 //	    threshold = {type = "number", default = 5},
 //	    enabled   = {type = "boolean", default = true},
 //	})
-//	mailrail.on("email_received", function(email)
+//	buzon.on("email_received", function(email)
 //	    if cfg.enabled and #email.subject > cfg.threshold then ... end
 //	end)
 func (m *Manager) declareSettings(L *lua.LState, spec *lua.LTable) int { //nolint:gocritic
 	if m.currentPlugin == "" {
-		L.RaiseError("mailrail.settings() must be called from a plugin file")
+		L.RaiseError("buzon.settings() must be called from a plugin file")
 		return 0
 	}
 	plugin := m.currentPlugin

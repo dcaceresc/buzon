@@ -8,12 +8,12 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/i18n"
 
 	// Register the bundled i18n translation catalogs via their init functions.
-	_ "github.com/dcaceresc/mailrail/i18n/languages"
+	_ "github.com/dcaceresc/buzon/i18n/languages"
 )
 
 // inboxFolder is the canonical name of the default mailbox.

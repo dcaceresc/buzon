@@ -2,9 +2,9 @@
 -- Prevents emails from being automatically marked as read when opened.
 -- When enabled, emails stay unread until explicitly marked (e.g. via toggle_read).
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-local cfg = mailrail.settings({
+local cfg = buzon.settings({
     enabled = {
         type        = "boolean",
         default     = true,
@@ -13,8 +13,8 @@ local cfg = mailrail.settings({
     },
 })
 
-mailrail.on("email_viewed", function(email)
+buzon.on("email_viewed", function(email)
     if cfg.enabled then
-        mailrail.suppress_auto_read()
+        buzon.suppress_auto_read()
     end
 end)

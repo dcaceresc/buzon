@@ -8,11 +8,11 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// registerAPI registers the "mailrail" module into the Lua VM.
+// registerAPI registers the "buzon" module into the Lua VM.
 func (m *Manager) registerAPI() {
 	L := m.state
 
-	mod := L.RegisterModule("mailrail", map[string]lua.LGFunction{
+	mod := L.RegisterModule("buzon", map[string]lua.LGFunction{
 		"on":                 m.luaOn,
 		"log":                m.luaLog,
 		"notify":             m.luaNotify,
@@ -36,10 +36,10 @@ func (m *Manager) registerAPI() {
 
 	L.SetField(mod, "_VERSION", lua.LString("0.1.0"))
 
-	// Register the mailrail.ui submodule for deep UI customization.
-	// Plugins access these as mailrail.ui.set_text(...), mailrail.ui.set_visible(...),
-	// mailrail.ui.add_component(...), and mailrail.ui.set_banner(...).
-	uiMod := L.RegisterModule("mailrail.ui", map[string]lua.LGFunction{
+	// Register the buzon.ui submodule for deep UI customization.
+	// Plugins access these as buzon.ui.set_text(...), buzon.ui.set_visible(...),
+	// buzon.ui.add_component(...), and buzon.ui.set_banner(...).
+	uiMod := L.RegisterModule("buzon.ui", map[string]lua.LGFunction{
 		"set_text":      m.luaUISetText,
 		"set_visible":   m.luaUISetVisible,
 		"add_component": m.luaUIAddComponent,
@@ -48,7 +48,7 @@ func (m *Manager) registerAPI() {
 	L.SetField(mod, "ui", uiMod)
 }
 
-// mailrail.on(event, callback) — register a hook callback.
+// buzon.on(event, callback) — register a hook callback.
 func (m *Manager) luaOn(L *lua.LState) int { //nolint:gocritic
 	event := L.CheckString(1)
 	fn := L.CheckFunction(2)
@@ -56,14 +56,14 @@ func (m *Manager) luaOn(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// mailrail.log(msg) — log a message to stderr.
+// buzon.log(msg) — log a message to stderr.
 func (m *Manager) luaLog(L *lua.LState) int { //nolint:gocritic
 	msg := L.CheckString(1)
 	log.Printf("[plugin] %s", msg)
 	return 0
 }
 
-// mailrail.set_status(area, text) — set a persistent status string for a view area.
+// buzon.set_status(area, text) — set a persistent status string for a view area.
 // Valid areas: "inbox", "composer", "email_view".
 func (m *Manager) luaSetStatus(L *lua.LState) int { //nolint:gocritic
 	area := L.CheckString(1)
@@ -72,17 +72,17 @@ func (m *Manager) luaSetStatus(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// mailrail.notify(msg [, seconds]) or mailrail.notify(msg, opts) — show a
+// buzon.notify(msg [, seconds]) or buzon.notify(msg, opts) — show a
 // non-blocking toast notification overlaid on the current view.
 //
 // Backward-compatible form:
 //
-//	mailrail.notify("Hello")           -- default 2s, info kind, closable
-//	mailrail.notify("Hello", 5)        -- 5s, info kind, closable
+//	buzon.notify("Hello")           -- default 2s, info kind, closable
+//	buzon.notify("Hello", 5)        -- 5s, info kind, closable
 //
 // Options table form (all fields optional):
 //
-//	mailrail.notify("Disk full", {
+//	buzon.notify("Disk full", {
 //	    duration = 10,           -- seconds before auto-close (default 2)
 //	    kind = "error",          -- "info", "warning", or "error" (default "info")
 //	    title = "Storage Alert", -- optional header above the message
@@ -132,7 +132,7 @@ func (m *Manager) luaNotify(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// mailrail.bind_key(key, area, description, callback) — register a custom keyboard shortcut.
+// buzon.bind_key(key, area, description, callback) — register a custom keyboard shortcut.
 // Valid areas: "inbox", "email_view", "composer".
 func (m *Manager) luaBindKey(L *lua.LState) int { //nolint:gocritic
 	key := L.CheckString(1)
@@ -155,16 +155,16 @@ func (m *Manager) luaBindKey(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// mailrail.style(text, opts) — wrap text in lipgloss styling and return the
+// buzon.style(text, opts) — wrap text in lipgloss styling and return the
 // resulting ANSI-styled string. opts is a table with optional keys:
 //   - color, bg: string (hex "#rrggbb", ANSI 256 number as string, or named like "red")
 //   - bold, italic, underline, strikethrough, faint, blink, reverse: bool
 //
 // Plugins use this from email_body_render callbacks to style matched substrings:
 //
-//	mailrail.on("email_body_render", function(email, body)
+//	buzon.on("email_body_render", function(email, body)
 //	    return (body:gsub("TODO", function(m)
-//	        return mailrail.style(m, {color = "#ff0000", bold = true})
+//	        return buzon.style(m, {color = "#ff0000", bold = true})
 //	    end))
 //	end)
 func (m *Manager) luaStyle(L *lua.LState) int { //nolint:gocritic
@@ -206,7 +206,7 @@ func (m *Manager) luaStyle(L *lua.LState) int { //nolint:gocritic
 	return 1
 }
 
-// mailrail.settings(spec) — declare configurable settings for the current
+// buzon.settings(spec) — declare configurable settings for the current
 // plugin. spec is a table mapping setting key -> { type, default, label,
 // description }. Valid types: "boolean", "number", "string". Must be called
 // while the plugin file is being loaded (typically at the top level).
@@ -215,14 +215,14 @@ func (m *Manager) luaSettings(L *lua.LState) int { //nolint:gocritic
 	return m.declareSettings(L, spec)
 }
 
-// mailrail.get_setting(key [, plugin_name]) — return the current value of a
+// buzon.get_setting(key [, plugin_name]) — return the current value of a
 // setting. The optional second argument allows reading another plugin's
 // setting; defaults to the current plugin when called during load.
 func (m *Manager) luaGetSetting(L *lua.LState) int { //nolint:gocritic
 	return m.getSetting(L)
 }
 
-// mailrail.mark_read(uid, account_id, folder) — queue a mark-as-read op for the given email.
+// buzon.mark_read(uid, account_id, folder) — queue a mark-as-read op for the given email.
 // The orchestrator dispatches the IMAP/backend call after the hook or keybinding returns.
 func (m *Manager) luaMarkRead(L *lua.LState) int { //nolint:gocritic
 	uid := uint32(L.CheckInt(1))
@@ -232,7 +232,7 @@ func (m *Manager) luaMarkRead(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// mailrail.mark_unread(uid, account_id, folder) — queue a mark-as-unread op for the given email.
+// buzon.mark_unread(uid, account_id, folder) — queue a mark-as-unread op for the given email.
 func (m *Manager) luaMarkUnread(L *lua.LState) int { //nolint:gocritic
 	uid := uint32(L.CheckInt(1))
 	accountID := L.CheckString(2)
@@ -241,14 +241,14 @@ func (m *Manager) luaMarkUnread(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// mailrail.suppress_auto_read() — prevent the currently viewed email from being
+// buzon.suppress_auto_read() — prevent the currently viewed email from being
 // automatically marked as read. Must be called inside an email_viewed callback.
 func (m *Manager) luaSuppressAutoRead(L *lua.LState) int { //nolint:gocritic
 	m.suppressAutoRead = true
 	return 0
 }
 
-// mailrail.set_compose_field(field, value) — set a compose field value.
+// buzon.set_compose_field(field, value) — set a compose field value.
 // Valid fields: "to", "cc", "bcc", "subject", "body".
 func (m *Manager) luaSetComposeField(L *lua.LState) int { //nolint:gocritic
 	field := L.CheckString(1)
@@ -263,7 +263,7 @@ func (m *Manager) luaSetComposeField(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// mailrail.time([format]) — returns the current time formatted as a string.
+// buzon.time([format]) — returns the current time formatted as a string.
 // The optional format argument follows Go's time.Format layout (reference
 // time: Mon Jan 2 15:04:05 MST 2006). If no format is given, returns RFC3339.
 //
@@ -272,9 +272,9 @@ func (m *Manager) luaSetComposeField(L *lua.LState) int { //nolint:gocritic
 //
 // Examples:
 //
-//	mailrail.time("15:04")           -> "14:32"
-//	mailrail.time("Mon Jan 2")       -> "Fri Jun 28"
-//	mailrail.time()                  -> "2026-06-28T14:32:00Z"
+//	buzon.time("15:04")           -> "14:32"
+//	buzon.time("Mon Jan 2")       -> "Fri Jun 28"
+//	buzon.time()                  -> "2026-06-28T14:32:00Z"
 func (m *Manager) luaTime(L *lua.LState) int { //nolint:gocritic
 	layout := L.OptString(1, time.RFC3339)
 	L.Push(lua.LString(time.Now().Format(layout)))

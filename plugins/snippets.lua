@@ -8,9 +8,9 @@
 --   -name           delete a snippet
 --   ?               list your snippets
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-local cfg = mailrail.settings({
+local cfg = buzon.settings({
     key = {
         type        = "string",
         default     = "ctrl+t",
@@ -21,7 +21,7 @@ local cfg = mailrail.settings({
 
 local PREFIX = "s:"
 
-if not mailrail.store_get("_seeded") then
+if not buzon.store_get("_seeded") then
     local defaults = {
         thanks  = "Thanks so much, I really appreciate it!",
         ack     = "Hi {first},\n\nGot it, thanks. I'll take a look and get back to you soon.\n",
@@ -29,14 +29,14 @@ if not mailrail.store_get("_seeded") then
         signoff = "\nBest,\n",
     }
     for name, text in pairs(defaults) do
-        mailrail.store_set(PREFIX .. name, text)
+        buzon.store_set(PREFIX .. name, text)
     end
-    mailrail.store_set("_seeded", "1")
+    buzon.store_set("_seeded", "1")
 end
 
 local function names()
     local out = {}
-    for _, k in ipairs(mailrail.store_keys()) do
+    for _, k in ipairs(buzon.store_keys()) do
         if k:sub(1, #PREFIX) == PREFIX then out[#out + 1] = k:sub(#PREFIX + 1) end
     end
     return out
@@ -50,7 +50,7 @@ local function first_name(to)
 end
 
 local function lookup(query)
-    local exact = mailrail.store_get(PREFIX .. query)
+    local exact = buzon.store_get(PREFIX .. query)
     if exact then return query, exact end
     local match
     for _, n in ipairs(names()) do
@@ -59,57 +59,57 @@ local function lookup(query)
             match = n
         end
     end
-    if match then return match, mailrail.store_get(PREFIX .. match) end
+    if match then return match, buzon.store_get(PREFIX .. match) end
 end
 
 local function expand(text, state)
     local first = first_name(state.to or "")
     local vars = {
         first = first ~= "" and first or "there",
-        date  = mailrail.time("Monday, January 2"),
-        time  = mailrail.time("15:04"),
+        date  = buzon.time("Monday, January 2"),
+        time  = buzon.time("15:04"),
     }
     return (text:gsub("{(%a+)}", function(v) return vars[v] end))
 end
 
-mailrail.bind_key(cfg.key, "composer", "snippets", function(state)
-    mailrail.prompt("Snippet name  ·  +name text to save  ·  -name to delete  ·  ? to list", function(input)
+buzon.bind_key(cfg.key, "composer", "snippets", function(state)
+    buzon.prompt("Snippet name  ·  +name text to save  ·  -name to delete  ·  ? to list", function(input)
         input = input:gsub("^%s+", ""):gsub("%s+$", "")
         if input == "" then return end
 
         if input == "?" then
             local list = names()
             table.sort(list)
-            mailrail.notify(#list > 0 and table.concat(list, "  ·  ") or "No snippets yet. Save one with +name text",
+            buzon.notify(#list > 0 and table.concat(list, "  ·  ") or "No snippets yet. Save one with +name text",
                 { title = "Snippets", duration = 6 })
             return
         end
 
         local save_name, save_text = input:match("^%+([%w_%-]+)%s+(.+)$")
         if save_name then
-            mailrail.store_set(PREFIX .. save_name, (save_text:gsub("\\n", "\n")))
-            mailrail.notify("Saved snippet “" .. save_name .. "”", 2)
+            buzon.store_set(PREFIX .. save_name, (save_text:gsub("\\n", "\n")))
+            buzon.notify("Saved snippet “" .. save_name .. "”", 2)
             return
         end
 
         local del = input:match("^%-([%w_%-]+)$")
         if del then
-            if mailrail.store_get(PREFIX .. del) then
-                mailrail.store_delete(PREFIX .. del)
-                mailrail.notify("Deleted snippet “" .. del .. "”", 2)
+            if buzon.store_get(PREFIX .. del) then
+                buzon.store_delete(PREFIX .. del)
+                buzon.notify("Deleted snippet “" .. del .. "”", 2)
             else
-                mailrail.notify("No snippet named “" .. del .. "”", { kind = "warning", duration = 2 })
+                buzon.notify("No snippet named “" .. del .. "”", { kind = "warning", duration = 2 })
             end
             return
         end
 
         local name, text = lookup(input)
         if not name then
-            mailrail.notify("No single snippet matches “" .. input .. "”. Type ? to list them.", { kind = "warning", duration = 3 })
+            buzon.notify("No single snippet matches “" .. input .. "”. Type ? to list them.", { kind = "warning", duration = 3 })
             return
         end
         local body = state.body or ""
         local sep = (body == "" or body:sub(-1) == "\n") and "" or "\n"
-        mailrail.set_compose_field("body", body .. sep .. expand(text, state))
+        buzon.set_compose_field("body", body .. sep .. expand(text, state))
     end)
 end)

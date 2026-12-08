@@ -1,6 +1,6 @@
 # Themes
 
-Mailrail supports color themes to personalize the look of your terminal email client. Choose from built-in themes or create your own.
+Buzón supports color themes to personalize the look of your terminal email client. Choose from built-in themes or create your own.
 
 ## Changing the Theme
 
@@ -14,7 +14,7 @@ Your selection is saved to `config.json` and persists across sessions.
 
 | Theme                | Description                                                             |
 | -------------------- | ----------------------------------------------------------------------- |
-| **Mailrail**           | The default green theme                                                 |
+| **Buzón**           | The default green theme                                                 |
 | **Native**           | Follows the system accent color on macOS                                |
 | **Rose**             | Soft pink and rose accents                                              |
 | **Lavender**         | Purple and violet tones                                                 |
@@ -24,11 +24,11 @@ Your selection is saved to `config.json` and persists across sessions.
 
 ## Custom Themes
 
-You can create your own themes by adding JSON files to `~/.config/mailrail/themes/`. Each `.json` file in that directory will appear in the theme picker.
+You can create your own themes by adding JSON files to `~/.config/buzon/themes/`. Each `.json` file in that directory will appear in the theme picker.
 
 ### Example Custom Theme
 
-Create a file like `~/.config/mailrail/themes/dracula.json`:
+Create a file like `~/.config/buzon/themes/dracula.json`:
 
 ```json
 {
@@ -69,11 +69,11 @@ Create a file like `~/.config/mailrail/themes/dracula.json`:
 
 Colors can be specified as hex values (`#BD93F9`) or ANSI 256-color codes (`42`).
 
-When `secondary` and `muted_text` would be hard to read on your terminal's background, such as on a light terminal, Mailrail uses grays that suit the background instead.
+When `secondary` and `muted_text` would be hard to read on your terminal's background, such as on a light terminal, Buzón uses grays that suit the background instead.
 
 ### Optional Colors
 
-These keys can be left out. When they are missing, empty or not a valid color, Mailrail derives them from your theme and the terminal's background color:
+These keys can be left out. When they are missing, empty or not a valid color, Buzón derives them from your theme and the terminal's background color:
 
 | Property       | Used For                                   |
 | -------------- | ------------------------------------------ |

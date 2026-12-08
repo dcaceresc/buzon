@@ -10,13 +10,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// ASCII logo for Mailrail displayed during loading screens
+// ASCII logo for Buzon displayed during loading screens
 const asciiLogo = `
-#   #  ###  ### #     ####   ###  ### #
-## ## #   #  #  #     #   # #   #  #  #
-# # # #####  #  #     ####  #####  #  #
-#   # #   #  #  #     #  #  #   #  #  #
-#   # #   # ### ##### #   # #   # ### #####
+####   #   #  #####   ###   #   #
+#   #  #   #     #   #   #  ##  #
+####   #   #    #    #   #  # # #
+#   #  #   #   #     #   #  #  ##
+####    ###   #####   ###   #   #
 `
 
 var (
@@ -88,7 +88,7 @@ func (m Status) View() tea.View {
 
 	// The size is not known yet: the logo and the spinner line as they
 	// always looked. renderLogo checks the plugin banner override (set via
-	// mailrail.ui.set_banner) and falls back to the default asciiLogo.
+	// buzon.ui.set_banner) and falls back to the default asciiLogo.
 	styledLogo := renderLogo(asciiLogo)
 
 	spinnerLine := fmt.Sprintf("   %s %s", m.spinner.View(), m.message)

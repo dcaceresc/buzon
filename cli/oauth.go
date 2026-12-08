@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // OAuthScriptPath returns the path to the bundled OAuth helper script.

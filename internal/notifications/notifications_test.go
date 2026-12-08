@@ -3,8 +3,8 @@ package notifications
 import (
 	"testing"
 
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/internal/emailstore"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/emailstore"
 )
 
 func TestCountUnreadDeduplicatesOverlappingStores(t *testing.T) {

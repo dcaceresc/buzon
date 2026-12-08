@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 func TestIdleWatcher_StopAllAndWait_TracksReplacedGoroutines(t *testing.T) {

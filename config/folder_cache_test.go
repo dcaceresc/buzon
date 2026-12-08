@@ -10,7 +10,7 @@ import (
 
 // folderCacheTestSetup redirects HOME to a per-test temp directory so
 // cacheDir() resolves under the temp tree and the cache file does not
-// collide with the user's real ~/.cache/mailrail state. USERPROFILE is set
+// collide with the user's real ~/.cache/buzon state. USERPROFILE is set
 // for the same reason on Windows, where os.UserHomeDir() reads it instead
 // of HOME.
 func folderCacheTestSetup(t *testing.T) string {

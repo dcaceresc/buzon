@@ -12,9 +12,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/i18n"
-	"github.com/dcaceresc/mailrail/internal/testhome"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/i18n"
+	"github.com/dcaceresc/buzon/internal/testhome"
 )
 
 func newTestChoice(t *testing.T, width, height int) Choice {
@@ -639,7 +639,7 @@ func TestChoiceLogoGradient(t *testing.T) {
 // banner drawn as renderLogo styles it, also after the banner changed.
 func TestLogoMeasuredUnstyledIsWhatRenderDraws(t *testing.T) {
 	banners := []string{
-		"MAILRAIL",
+		"BUZON",
 		"\n\n  wide line  \n\tTAB\nx\n\n",
 		"crlf\r\nline two\r\n",
 		"日本語のバナー\nascii",

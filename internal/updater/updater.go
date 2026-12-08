@@ -18,12 +18,12 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/internal/httpclient"
+	"github.com/dcaceresc/buzon/internal/httpclient"
 )
 
 const (
-	releasesURL    = "https://api.github.com/repos/dcaceresc/mailrail/releases/latest"
-	downloadPrefix = "https://github.com/dcaceresc/mailrail/releases/download/"
+	releasesURL    = "https://api.github.com/repos/dcaceresc/buzon/releases/latest"
+	downloadPrefix = "https://github.com/dcaceresc/buzon/releases/download/"
 	checksumsName  = "checksums.txt"
 	maxArchiveSize = 128 << 20
 )
@@ -69,7 +69,7 @@ func update(current, executable string, get func(string) (*http.Response, error)
 		return fmt.Errorf("invalid stable release tag %q", release.TagName)
 	}
 	if !isNewer(release.TagName, current) {
-		fmt.Fprintf(output, "Mailrail is already up to date (%s).\n", current)
+		fmt.Fprintf(output, "Buzón is already up to date (%s).\n", current)
 		return nil
 	}
 
@@ -87,7 +87,7 @@ func update(current, executable string, get func(string) (*http.Response, error)
 		return err
 	}
 
-	dir, err := os.MkdirTemp("", "mailrail-update-*")
+	dir, err := os.MkdirTemp("", "buzon-update-*")
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func update(current, executable string, get func(string) (*http.Response, error)
 	}); err != nil {
 		return err
 	}
-	fmt.Fprintf(output, "Updated Mailrail to %s.\n", release.TagName)
+	fmt.Fprintf(output, "Updated Buzón to %s.\n", release.TagName)
 	return nil
 }
 
@@ -119,11 +119,11 @@ func isNewer(tag, current string) bool {
 }
 
 func artifactNames(tag, system, arch string) (archive, executable string) {
-	archive = fmt.Sprintf("mailrail_%s_%s_%s", strings.TrimPrefix(tag, "v"), system, arch)
+	archive = fmt.Sprintf("buzon_%s_%s_%s", strings.TrimPrefix(tag, "v"), system, arch)
 	if system == "windows" {
-		return archive + ".zip", "mailrail.exe"
+		return archive + ".zip", "buzon.exe"
 	}
-	return archive + ".tar.gz", "mailrail"
+	return archive + ".tar.gz", "buzon"
 }
 
 func (release githubRelease) assetURL(name string) (string, error) {
@@ -253,7 +253,7 @@ func extractBinary(dst io.Writer, archivePath, binaryName string) error {
 }
 
 func replaceExecutable(executable string, write func(io.Writer) error) error {
-	stage, err := os.MkdirTemp(filepath.Dir(executable), ".mailrail-update-*")
+	stage, err := os.MkdirTemp(filepath.Dir(executable), ".buzon-update-*")
 	if err != nil {
 		return fmt.Errorf("prepare replacement: %w", err)
 	}

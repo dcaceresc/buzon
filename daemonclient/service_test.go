@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonrpc"
 )
 
 // connPair returns a connected pair of real (kernel-buffered) sockets.

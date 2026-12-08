@@ -1,12 +1,12 @@
 -- send_logger.lua
 -- Logs every email you send for personal record-keeping.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-mailrail.on("email_send_before", function(email)
-    mailrail.log("Sending to: " .. email.to .. " | Subject: " .. email.subject)
+buzon.on("email_send_before", function(email)
+    buzon.log("Sending to: " .. email.to .. " | Subject: " .. email.subject)
 end)
 
-mailrail.on("email_send_after", function()
-    mailrail.notify("Email sent successfully!", 3)
+buzon.on("email_send_after", function()
+    buzon.notify("Email sent successfully!", 3)
 end)

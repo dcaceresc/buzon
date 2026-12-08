@@ -5,20 +5,20 @@ sidebar_position: 11
 
 # AI Agent Integration
 
-Mailrail can be used by AI coding agents (like Claude Code) to send emails on your behalf. This is powered by the [`mailrail send`](./CLI.md) CLI command and an optional Claude Code skill.
+Buzón can be used by AI coding agents (like Claude Code) to send emails on your behalf. This is powered by the [`buzon send`](./CLI.md) CLI command and an optional Claude Code skill.
 
 ## How It Works
 
 ```mermaid
 sequenceDiagram
     participant A as AI Agent / Skill
-    participant M as mailrail send CLI
+    participant M as buzon send CLI
     participant C as Config
     participant S as Sender
     participant I as SMTP/IMAP Server
 
-    A->>M: Construct mailrail send command with --to, --subject, --body, etc.
-    M->>C: Load accounts from ~/.config/mailrail/config.json
+    A->>M: Construct buzon send command with --to, --subject, --body, etc.
+    M->>C: Load accounts from ~/.config/buzon/config.json
     alt --from is provided
         M->>C: Get account by email address
     else no --from
@@ -39,10 +39,10 @@ sequenceDiagram
     M-->>A: Return success / error
 ```
 
-The `mailrail send` command provides a non-interactive interface for sending emails. AI agents can construct and execute this command to send emails without launching the TUI.
+The `buzon send` command provides a non-interactive interface for sending emails. AI agents can construct and execute this command to send emails without launching the TUI.
 
 ```bash
-mailrail send --to alice@example.com --subject "Meeting notes" --body "Here are the notes from today."
+buzon send --to alice@example.com --subject "Meeting notes" --body "Here are the notes from today."
 ```
 
 The agent can:
@@ -55,13 +55,13 @@ The agent can:
 
 See the full [CLI reference](./CLI.md) for all available flags.
 
-Mailrail ships with a built-in skill at `SKILLS/send-email/`.
+Buzón ships with a built-in skill at `SKILLS/send-email/`.
 
 ### What the Skill Does
 
 When you ask an AI agent to send an email, the skill provides it with:
 
-- The correct `mailrail send` command syntax
+- The correct `buzon send` command syntax
 - All available flags and their usage
 - Instructions to confirm with you before sending
 - Examples for common scenarios
@@ -76,46 +76,46 @@ Just ask the agent naturally:
 
 > "Send bob the meeting notes with the slides attached"
 
-The agent will compose the appropriate `mailrail send` command, show it to you for confirmation, and execute it.
+The agent will compose the appropriate `buzon send` command, show it to you for confirmation, and execute it.
 
 ### Installing the Skill Globally for Claude Code
 
-The skill is included in the mailrail repository at `./SKILLS/send-email/SKILL.md`. To make it available in all your projects, symlink it to your global Claude Code skills directory:
+The skill is included in the buzon repository at `./SKILLS/send-email/SKILL.md`. To make it available in all your projects, symlink it to your global Claude Code skills directory:
 
 ```bash
 mkdir -p ~/.claude/skills
-ln -s /path/to/mailrail/.claude/skills/send-email ~/.claude/skills/send-email
+ln -s /path/to/buzon/.claude/skills/send-email ~/.claude/skills/send-email
 ```
 
 After linking, the `send-email` skill will be available in any project where you use Claude Code.
 
 ## Scripting and Automation
 
-Beyond AI agents, `mailrail send` works in any automation context:
+Beyond AI agents, `buzon send` works in any automation context:
 
 **Cron job for daily reports:**
 
 ```bash
 # Send a daily digest at 9am
-0 9 * * * cat /tmp/daily-report.md | mailrail send --to team@company.com --subject "Daily Report" --body -
+0 9 * * * cat /tmp/daily-report.md | buzon send --to team@company.com --subject "Daily Report" --body -
 ```
 
 **Git hook for notifications:**
 
 ```bash
 #!/bin/sh
-mailrail send --to reviewer@company.com --subject "New commit pushed" \
+buzon send --to reviewer@company.com --subject "New commit pushed" \
   --body "A new commit was pushed to the repository."
 ```
 
 **CI/CD pipeline notifications:**
 
 ```bash
-mailrail send --to devops@company.com --subject "Deploy complete" \
+buzon send --to devops@company.com --subject "Deploy complete" \
   --body "Version $VERSION deployed to production." --signature=false
 ```
 
 ## Prerequisites
 
-- At least one email account must be configured in mailrail. Run `mailrail` (the TUI) to set up an account if you haven't already.
+- At least one email account must be configured in buzon. Run `buzon` (the TUI) to set up an account if you haven't already.
 - The account's password or OAuth2 tokens must be stored in the system keyring.
