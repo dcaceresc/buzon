@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/plugins"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/plugins"
 )
 
 func mpEntries(n int, installedName string) []plugins.PluginEntry {
@@ -30,7 +30,7 @@ func TestMarketplaceDeleteFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(home, ".config", "mailrail", "plugins")
+	dir := filepath.Join(home, ".config", "buzon", "plugins")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}

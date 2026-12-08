@@ -4,7 +4,7 @@ C implementations of performance-critical operations, integrated via [cgo](https
 
 ## Why C?
 
-Some operations in Mailrail benefit from dropping into C for speed and lower memory usage. The biggest wins are in image dimension queries (30,000x faster than Go's stdlib) and base64 wrapping for large attachments (3-4x faster).
+Some operations in Buzón benefit from dropping into C for speed and lower memory usage. The biggest wins are in image dimension queries (30,000x faster than Go's stdlib) and base64 wrapping for large attachments (3-4x faster).
 
 ## Components
 

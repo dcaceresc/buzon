@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 	overlay "github.com/floatpane/bubble-overlay"
 )
 

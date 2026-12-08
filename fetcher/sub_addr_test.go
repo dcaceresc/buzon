@@ -3,7 +3,7 @@ package fetcher
 import (
 	"testing"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 func TestAddressMatches(t *testing.T) {

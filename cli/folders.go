@@ -12,7 +12,7 @@ type FolderJSON struct {
 	Name string `json:"name"`
 }
 
-// RunFolders implements the non-interactive CLI subcommand `mailrail folders`.
+// RunFolders implements the non-interactive CLI subcommand `buzon folders`.
 func RunFolders(args []string) error {
 	fs := flag.NewFlagSet("folders", flag.ContinueOnError)
 	fs.SetOutput(ErrOut)
@@ -21,7 +21,7 @@ func RunFolders(args []string) error {
 	jsonOut := fs.Bool("json", false, "Output in JSON format")
 
 	fs.Usage = func() {
-		fprintln(ErrOut, "Usage: mailrail folders [flags]")
+		fprintln(ErrOut, "Usage: buzon folders [flags]")
 		fprintln(ErrOut, "")
 		fprintln(ErrOut, "List all folders for a configured email account.")
 		fprintln(ErrOut, "")

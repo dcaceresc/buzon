@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // HasSMIMESetup reports whether the account has S/MIME signing configured.

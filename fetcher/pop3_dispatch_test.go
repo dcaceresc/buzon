@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // POP3 accounts used to fall through to the IMAP code path and fail with

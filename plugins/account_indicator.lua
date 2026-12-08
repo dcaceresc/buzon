@@ -1,8 +1,8 @@
 -- account_indicator.lua
 -- Shows which account received the email you're currently viewing.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-mailrail.on("email_viewed", function(email)
-    mailrail.set_status("email_view", "Account: " .. email.account_id)
+buzon.on("email_viewed", function(email)
+    buzon.set_status("email_view", "Account: " .. email.account_id)
 end)

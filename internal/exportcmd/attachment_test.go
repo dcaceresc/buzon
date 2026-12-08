@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 // Folder views always pass MailboxInbox; the download used to fetch the part

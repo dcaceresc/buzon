@@ -2,11 +2,11 @@
 
 ## Supported Versions
 
-Only the latest release of Mailrail is supported with security updates.
+Only the latest release of Buzón is supported with security updates.
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Mailrail, please report it responsibly. **Do not open a public issue.**
+If you discover a security vulnerability in Buzón, please report it responsibly. **Do not open a public issue.**
 
 Email us at [us@floatpane.com](mailto:us@floatpane.com) with:
 
@@ -19,7 +19,7 @@ We will acknowledge your report within 48 hours and aim to provide a fix or miti
 
 ## Scope
 
-This policy covers the Mailrail codebase and its official releases. Third-party dependencies are outside our direct control, but we will work to address reported issues in dependencies as quickly as possible.
+This policy covers the Buzón codebase and its official releases. Third-party dependencies are outside our direct control, but we will work to address reported issues in dependencies as quickly as possible.
 
 ## Disclosure
 

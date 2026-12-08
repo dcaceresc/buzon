@@ -6,10 +6,10 @@ import (
 	"io"
 	"os"
 
-	"github.com/dcaceresc/mailrail/gitmail"
+	"github.com/dcaceresc/buzon/gitmail"
 )
 
-// RunApply handles the "mailrail apply" subcommand: apply a format-patch email
+// RunApply handles the "buzon apply" subcommand: apply a format-patch email
 // (from a file or stdin) to a local git working tree.
 func RunApply(args []string) error {
 	fs := flag.NewFlagSet("apply", flag.ExitOnError)
@@ -24,7 +24,7 @@ func RunApply(args []string) error {
 	}
 
 	if *help {
-		fmt.Println("Usage: mailrail apply [flags] [patch-file]")
+		fmt.Println("Usage: buzon apply [flags] [patch-file]")
 		fmt.Println("")
 		fmt.Println("Apply a patch received by email (git format-patch / send-email)")
 		fmt.Println("to a local working tree. Reads the patch from the given file, or")
@@ -34,10 +34,10 @@ func RunApply(args []string) error {
 		fs.PrintDefaults()
 		fmt.Println("")
 		fmt.Println("Examples:")
-		fmt.Println("  mailrail apply fix.patch --repo ~/src/proj")
-		fmt.Println("  git format-patch -1 --stdout | mailrail apply --repo .")
-		fmt.Println("  mailrail apply --check series.mbox --series   # dry-run a series")
-		fmt.Println("  mailrail apply --reverse fix.patch            # undo it")
+		fmt.Println("  buzon apply fix.patch --repo ~/src/proj")
+		fmt.Println("  git format-patch -1 --stdout | buzon apply --repo .")
+		fmt.Println("  buzon apply --check series.mbox --series   # dry-run a series")
+		fmt.Println("  buzon apply --reverse fix.patch            # undo it")
 		return nil
 	}
 

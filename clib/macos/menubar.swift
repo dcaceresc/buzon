@@ -1,15 +1,15 @@
 import Cocoa
 
 // Compilation: swiftc menubar.swift -o menubar
-// Usage: ./menubar <mailrailPath>
+// Usage: ./menubar <buzonPath>
 
 class MenubarController: NSObject {
     private var statusItem: NSStatusItem
-    private var mailrailPath: String
+    private var buzonPath: String
     private var unreadCount: Int = 0
     
-    init(mailrailPath: String) {
-        self.mailrailPath = mailrailPath
+    init(buzonPath: String) {
+        self.buzonPath = buzonPath
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
         
@@ -21,7 +21,7 @@ class MenubarController: NSObject {
     private func setupMenu() {
         let menu = NSMenu()
         
-        let openItem = NSMenuItem(title: "Open Mailrail", action: #selector(openMailrail), keyEquivalent: "o")
+        let openItem = NSMenuItem(title: "Open Buzón", action: #selector(openBuzon), keyEquivalent: "o")
         openItem.target = self
         menu.addItem(openItem)
         
@@ -53,11 +53,11 @@ class MenubarController: NSObject {
     }
     
     private func setupNotifications() {
-        // Listen for updates from the main Mailrail Go process
+        // Listen for updates from the main Buzon Go process
         DistributedNotificationCenter.default().addObserver(
             self,
             selector: #selector(handleUpdateNotification(_:)),
-            name: NSNotification.Name("io.github.dcaceresc.mailrail.UpdateUnread"),
+            name: NSNotification.Name("io.github.dcaceresc.buzon.UpdateUnread"),
             object: nil
         )
     }
@@ -71,18 +71,18 @@ class MenubarController: NSObject {
         }
     }
     
-    @objc private func openMailrail() {
-        runTerminalCommand(command: "'\(mailrailPath)'")
+    @objc private func openBuzon() {
+        runTerminalCommand(command: "'\(buzonPath)'")
     }
     
     @objc private func openCompose() {
-        runTerminalCommand(command: "'\(mailrailPath)' send")
+        runTerminalCommand(command: "'\(buzonPath)' send")
     }
     
     @objc private func refreshMail() {
         // Trigger a notification that the Go app can listen for, or just run a command
         DistributedNotificationCenter.default().postNotificationName(
-            NSNotification.Name("io.github.dcaceresc.mailrail.RefreshRequest"),
+            NSNotification.Name("io.github.dcaceresc.buzon.RefreshRequest"),
             object: nil,
             userInfo: nil,
             deliverImmediately: true
@@ -114,13 +114,13 @@ class MenubarController: NSObject {
 
 let args = ProcessInfo.processInfo.arguments
 guard args.count > 1 else {
-    print("Usage: ./menubar <mailrailPath>")
+    print("Usage: ./menubar <buzonPath>")
     exit(1)
 }
 
-let mailrailPath = args[1]
+let buzonPath = args[1]
 
 let app = NSApplication.shared
-let controller = MenubarController(mailrailPath: mailrailPath)
+let controller = MenubarController(buzonPath: buzonPath)
 app.setActivationPolicy(.prohibited) // Run as a background agent
 app.run()

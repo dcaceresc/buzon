@@ -1,6 +1,6 @@
 # Background Daemon
 
-Mailrail includes an optional background daemon that keeps email connections alive, syncs mail, and sends desktop notifications — even when the TUI is closed.
+Buzón includes an optional background daemon that keeps email connections alive, syncs mail, and sends desktop notifications — even when the TUI is closed.
 
 ## Features
 
@@ -13,10 +13,10 @@ Mailrail includes an optional background daemon that keeps email connections ali
 ## Commands
 
 ```bash
-mailrail daemon start    # Start the daemon in the background
-mailrail daemon stop     # Stop the running daemon
-mailrail daemon status   # Show daemon status (PID, uptime, accounts)
-mailrail daemon run      # Run the daemon in the foreground (for systemd/launchd)
+buzon daemon start    # Start the daemon in the background
+buzon daemon stop     # Stop the running daemon
+buzon daemon status   # Show daemon status (PID, uptime, accounts)
+buzon daemon run      # Run the daemon in the foreground (for systemd/launchd)
 ```
 
 ## How It Works
@@ -26,7 +26,7 @@ The daemon runs as a separate background process. It communicates with the TUI o
 ```
 ┌─────────────┐     Unix Socket      ┌──────────────────┐
 │  TUI Client  │◄──── JSON-RPC ─────►│     Daemon        │
-│  (mailrail)    │     bidirectional    │  (mailrail daemon)  │
+│  (buzon)    │     bidirectional    │  (buzon daemon)  │
 └─────────────┘                      └──────────────────┘
 ```
 
@@ -38,7 +38,7 @@ When you open the TUI:
 ## Status
 
 ```bash
-$ mailrail daemon status
+$ buzon daemon status
 Daemon running (PID 12345)
 Uptime: 2h 15m
 Accounts: 2
@@ -50,15 +50,15 @@ Accounts: 2
 
 ### systemd (Linux)
 
-Create `~/.config/systemd/user/mailrail-daemon.service`:
+Create `~/.config/systemd/user/buzon-daemon.service`:
 
 ```ini
 [Unit]
-Description=Mailrail Email Daemon
+Description=Buzón Email Daemon
 After=network-online.target
 
 [Service]
-ExecStart=/usr/bin/mailrail daemon run
+ExecStart=/usr/bin/buzon daemon run
 Restart=on-failure
 RestartSec=5
 
@@ -67,13 +67,13 @@ WantedBy=default.target
 ```
 
 ```bash
-systemctl --user enable mailrail-daemon
-systemctl --user start mailrail-daemon
+systemctl --user enable buzon-daemon
+systemctl --user start buzon-daemon
 ```
 
 ### launchd (macOS)
 
-Create `~/Library/LaunchAgents/io.github.dcaceresc.mailrail.daemon.plist`:
+Create `~/Library/LaunchAgents/io.github.dcaceresc.buzon.daemon.plist`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -82,10 +82,10 @@ Create `~/Library/LaunchAgents/io.github.dcaceresc.mailrail.daemon.plist`:
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>io.github.dcaceresc.mailrail.daemon</string>
+    <string>io.github.dcaceresc.buzon.daemon</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/local/bin/mailrail</string>
+        <string>/usr/local/bin/buzon</string>
         <string>daemon</string>
         <string>run</string>
     </array>
@@ -98,28 +98,28 @@ Create `~/Library/LaunchAgents/io.github.dcaceresc.mailrail.daemon.plist`:
 ```
 
 ```bash
-launchctl load ~/Library/LaunchAgents/io.github.dcaceresc.mailrail.daemon.plist
+launchctl load ~/Library/LaunchAgents/io.github.dcaceresc.buzon.daemon.plist
 ```
 
 ## File Paths
 
 | File | Platform | Purpose |
 |------|----------|---------|
-| `$XDG_RUNTIME_DIR/mailrail/daemon.sock` | Linux | Unix domain socket |
-| `$XDG_RUNTIME_DIR/mailrail/daemon.pid` | Linux | PID file |
-| `~/Library/Caches/mailrail/daemon.sock` | macOS | Unix domain socket |
-| `~/Library/Caches/mailrail/daemon.pid` | macOS | PID file |
+| `$XDG_RUNTIME_DIR/buzon/daemon.sock` | Linux | Unix domain socket |
+| `$XDG_RUNTIME_DIR/buzon/daemon.pid` | Linux | PID file |
+| `~/Library/Caches/buzon/daemon.sock` | macOS | Unix domain socket |
+| `~/Library/Caches/buzon/daemon.pid` | macOS | PID file |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph TUI["TUI Process (mailrail)"]
+    subgraph TUI["TUI Process (buzon)"]
         T["Bubble Tea UI"]
         DC["daemonclient.Service"]
     end
 
-    subgraph DAE["Daemon Process (mailrail daemon)"]
+    subgraph DAE["Daemon Process (buzon daemon)"]
         RPC["RPC Handler"]
         IDLE["IMAP IDLE Watchers"]
         SYNC["Periodic Sync"]

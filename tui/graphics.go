@@ -5,7 +5,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/view"
+	"github.com/dcaceresc/buzon/view"
 )
 
 // ScreenImage is an out-of-band (Kitty or Sixel) image placement expressed in
@@ -321,7 +321,7 @@ func (g *GraphicsPainter) Retry() {
 	}
 }
 
-// Shutdown removes mailrail's images before the program exits: the visible
+// Shutdown removes buzon's images before the program exits: the visible
 // placements, and the images uploaded for placeholders, which tmux panes
 // would otherwise keep in the terminal (they are freed by id, as other
 // panes may show images of their own).

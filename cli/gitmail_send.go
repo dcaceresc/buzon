@@ -6,13 +6,13 @@ import (
 	"log"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/gitmail"
-	"github.com/dcaceresc/mailrail/sender"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/gitmail"
+	"github.com/dcaceresc/buzon/sender"
 )
 
-// RunSendPatch handles the "mailrail send-patch" subcommand: generate a patch
+// RunSendPatch handles the "buzon send-patch" subcommand: generate a patch
 // from a local git repository and send it via email.
 func RunSendPatch(args []string) error {
 	fs := flag.NewFlagSet("send-patch", flag.ExitOnError)
@@ -30,7 +30,7 @@ func RunSendPatch(args []string) error {
 	}
 
 	if *help {
-		fmt.Println("Usage: mailrail send-patch [flags]")
+		fmt.Println("Usage: buzon send-patch [flags]")
 		fmt.Println("")
 		fmt.Println("Generate a patch from a local git repository and send it via email.")
 		fmt.Println("Uses `git format-patch --stdout` to generate the patch, then sends")
@@ -40,8 +40,8 @@ func RunSendPatch(args []string) error {
 		fs.PrintDefaults()
 		fmt.Println("")
 		fmt.Println("Examples:")
-		fmt.Println("  mailrail send-patch --to reviewer@example.com --repo ~/src/proj --range HEAD~1..HEAD")
-		fmt.Println("  mailrail send-patch --to list@example.org --repo . --range origin/main..HEAD --version 2")
+		fmt.Println("  buzon send-patch --to reviewer@example.com --repo ~/src/proj --range HEAD~1..HEAD")
+		fmt.Println("  buzon send-patch --to list@example.org --repo . --range origin/main..HEAD --version 2")
 		return nil
 	}
 
@@ -67,7 +67,7 @@ func RunSendPatch(args []string) error {
 		return fmt.Errorf("failed to load config: %w", err)
 	}
 	if !cfg.HasAccounts() {
-		return fmt.Errorf("no accounts configured. Run mailrail to set up an account first")
+		return fmt.Errorf("no accounts configured. Run buzon to set up an account first")
 	}
 
 	account := cfg.GetAccountByEmail(*from)

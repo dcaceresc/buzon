@@ -1,15 +1,15 @@
 -- folder_favorites.lua
 -- Tracks your most visited folders and logs the top 3 on shutdown.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
 local visits = {}
 
-mailrail.on("folder_changed", function(folder)
+buzon.on("folder_changed", function(folder)
     visits[folder] = (visits[folder] or 0) + 1
 end)
 
-mailrail.on("shutdown", function()
+buzon.on("shutdown", function()
     -- Sort folders by visit count.
     local sorted = {}
     for folder, count in pairs(visits) do
@@ -22,6 +22,6 @@ mailrail.on("shutdown", function()
         table.insert(top, sorted[i].name .. "(" .. sorted[i].count .. ")")
     end
     if #top > 0 then
-        mailrail.log("Top folders: " .. table.concat(top, ", "))
+        buzon.log("Top folders: " .. table.concat(top, ", "))
     end
 end)

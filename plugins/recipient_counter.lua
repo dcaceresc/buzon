@@ -1,9 +1,9 @@
 -- recipient_counter.lua
 -- Shows the number of recipients in the composer status bar.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-mailrail.on("composer_updated", function(state)
+buzon.on("composer_updated", function(state)
     if state.to == "" then
         return
     end
@@ -12,6 +12,6 @@ mailrail.on("composer_updated", function(state)
         count = count + 1
     end
     if count > 1 then
-        mailrail.set_status("composer", count .. " recipients")
+        buzon.set_status("composer", count .. " recipients")
     end
 end)

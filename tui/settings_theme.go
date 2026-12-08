@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/theme"
 )
 
 const (
@@ -69,7 +69,7 @@ func (m *Settings) themePage(width int) settingsPage {
 		page.extra = "\n" + renderThemePreview(previewTheme, previewWidth)
 	}
 	if !m.cfg.HideTips {
-		page.note = lsStyles.tip.Render("Tip: Custom themes can be added as JSON files in ~/.config/mailrail/themes/")
+		page.note = lsStyles.tip.Render("Tip: Custom themes can be added as JSON files in ~/.config/buzon/themes/")
 	}
 	return page
 }

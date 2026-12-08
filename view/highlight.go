@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/theme"
 )
 
 // TokenKind classifies a lexical span in a source code listing.

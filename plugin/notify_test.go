@@ -9,7 +9,7 @@ func TestLuaNotify_BackwardCompat_Number(t *testing.T) {
 	defer m.Close()
 
 	L := m.LuaState()
-	if err := L.DoString(`require("mailrail").notify("hello", 5)`); err != nil {
+	if err := L.DoString(`require("buzon").notify("hello", 5)`); err != nil {
 		t.Fatalf("lua error: %v", err)
 	}
 
@@ -39,7 +39,7 @@ func TestLuaNotify_BackwardCompat_NoDuration(t *testing.T) {
 	defer m.Close()
 
 	L := m.LuaState()
-	if err := L.DoString(`require("mailrail").notify("just a message")`); err != nil {
+	if err := L.DoString(`require("buzon").notify("just a message")`); err != nil {
 		t.Fatalf("lua error: %v", err)
 	}
 
@@ -57,7 +57,7 @@ func TestLuaNotify_OptionsTable(t *testing.T) {
 	defer m.Close()
 
 	L := m.LuaState()
-	script := `require("mailrail").notify("disk full", {
+	script := `require("buzon").notify("disk full", {
 	    duration = 10,
 	    kind = "error",
 	    title = "Storage Alert",
@@ -93,7 +93,7 @@ func TestLuaNotify_OptionsTable_Partial(t *testing.T) {
 	defer m.Close()
 
 	L := m.LuaState()
-	script := `require("mailrail").notify("warning!", {
+	script := `require("buzon").notify("warning!", {
 	    kind = "warning",
 	})`
 	if err := L.DoString(script); err != nil {
@@ -121,7 +121,7 @@ func TestLuaNotify_InvalidKind(t *testing.T) {
 	defer m.Close()
 
 	L := m.LuaState()
-	err := L.DoString(`require("mailrail").notify("msg", {kind = "invalid"})`)
+	err := L.DoString(`require("buzon").notify("msg", {kind = "invalid"})`)
 	if err == nil {
 		t.Fatal("expected error for invalid kind")
 	}

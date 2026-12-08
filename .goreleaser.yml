@@ -2,7 +2,7 @@
 # It defines how your project should be built, packaged, and released.
 # For more information, see: https://goreleaser.com/customization/
 version: 2
-project_name: mailrail
+project_name: buzon
 
 git:
   ignore_tags:
@@ -14,7 +14,7 @@ git:
 # Cross-compilation uses zig cc for Linux/Windows and native clang for macOS.
 # The release workflow runs on macos-latest (see .github/workflows/release.yml).
 builds:
-  - id: mailrail
+  - id: buzon
     main: .
     goos:
       - linux
@@ -58,7 +58,7 @@ archives:
     formats: [tar.gz]
 
     # A template for the archive file names.
-    # e.g., mailrail_1.2.3_darwin_amd64.tar.gz
+    # e.g., buzon_1.2.3_darwin_amd64.tar.gz
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     # Files to include in the archive.
     format_overrides:
@@ -94,4 +94,4 @@ release:
   # Add a footer to the release notes featuring full changelog.
   footer: |
     ---
-    View the [installation instructions](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/installation.md) for more details.
+    View the [installation instructions](https://github.com/dcaceresc/buzon/blob/master/docs/docs/installation.md) for more details.

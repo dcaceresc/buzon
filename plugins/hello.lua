@@ -1,12 +1,12 @@
 -- hello.lua
 -- A minimal example plugin that logs lifecycle events.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-mailrail.on("startup", function()
-  mailrail.log("hello plugin loaded")
+buzon.on("startup", function()
+  buzon.log("hello plugin loaded")
 end)
 
-mailrail.on("shutdown", function()
-  mailrail.log("hello plugin shutting down, goodbye!")
+buzon.on("shutdown", function()
+  buzon.log("hello plugin shutting down, goodbye!")
 end)

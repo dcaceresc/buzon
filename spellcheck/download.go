@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/internal/httpclient"
+	"github.com/dcaceresc/buzon/internal/httpclient"
 )
 
 // DefaultLanguage is the language code installed automatically the first

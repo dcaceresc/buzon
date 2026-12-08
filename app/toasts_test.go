@@ -10,13 +10,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonclient"
-	"github.com/dcaceresc/mailrail/internal/emailstore"
-	"github.com/dcaceresc/mailrail/internal/palette"
-	"github.com/dcaceresc/mailrail/theme"
-	"github.com/dcaceresc/mailrail/tui"
-	"github.com/dcaceresc/mailrail/view"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonclient"
+	"github.com/dcaceresc/buzon/internal/emailstore"
+	"github.com/dcaceresc/buzon/internal/palette"
+	"github.com/dcaceresc/buzon/theme"
+	"github.com/dcaceresc/buzon/tui"
+	"github.com/dcaceresc/buzon/view"
 )
 
 // toastFrame renders m and returns the rows of the screen, styling

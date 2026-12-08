@@ -1,8 +1,8 @@
 package fetchcmd
 
 import (
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // ProviderResolver resolves a backend provider for a given account.

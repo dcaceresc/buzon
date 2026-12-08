@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/internal/httpclient"
-	"github.com/dcaceresc/mailrail/plugins"
+	"github.com/dcaceresc/buzon/internal/httpclient"
+	"github.com/dcaceresc/buzon/plugins"
 )
 
 const (
@@ -20,10 +20,10 @@ const (
 	installKindTheme  = "theme"
 )
 
-// RunInstall handles `mailrail install [plugin|theme] <name_or_url_or_file>`.
+// RunInstall handles `buzon install [plugin|theme] <name_or_url_or_file>`.
 func RunInstall(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: mailrail install [plugin|theme] <name_or_url_or_file>")
+		return fmt.Errorf("usage: buzon install [plugin|theme] <name_or_url_or_file>")
 	}
 
 	kind, source := detectKind(args)
@@ -339,7 +339,7 @@ func pluginsDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("cannot find home directory: %w", err)
 	}
-	dir := filepath.Join(home, ".config", "mailrail", "plugins")
+	dir := filepath.Join(home, ".config", "buzon", "plugins")
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return "", fmt.Errorf("cannot create plugins directory: %w", err)
 	}
@@ -351,7 +351,7 @@ func themesDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("cannot find home directory: %w", err)
 	}
-	dir := filepath.Join(home, ".config", "mailrail", "themes")
+	dir := filepath.Join(home, ".config", "buzon", "themes")
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return "", fmt.Errorf("cannot create themes directory: %w", err)
 	}

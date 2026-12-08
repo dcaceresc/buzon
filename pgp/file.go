@@ -14,7 +14,7 @@ import (
 	textproto "github.com/emersion/go-message/textproto"
 	pgpmail "github.com/emersion/go-pgpmail"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // FileBasedProvider implements PGPProvider using PGP keys stored on disk.

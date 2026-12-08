@@ -1,19 +1,19 @@
 -- sender_frequency.lua
 -- Tracks how many emails each sender sends you and shows repeat senders.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
 local senders = {}
 
-mailrail.on("email_received", function(email)
+buzon.on("email_received", function(email)
     local from = email.from
     senders[from] = (senders[from] or 0) + 1
     if senders[from] == 3 then
-        mailrail.notify("Frequent sender: " .. from .. " (3+ emails)", 2)
+        buzon.notify("Frequent sender: " .. from .. " (3+ emails)", 2)
     end
 end)
 
-mailrail.on("shutdown", function()
+buzon.on("shutdown", function()
     local sorted = {}
     for sender, count in pairs(senders) do
         if count > 1 then
@@ -23,6 +23,6 @@ mailrail.on("shutdown", function()
     table.sort(sorted, function(a, b) return a.count > b.count end)
 
     for i = 1, math.min(5, #sorted) do
-        mailrail.log("Top sender: " .. sorted[i].addr .. " (" .. sorted[i].count .. " emails)")
+        buzon.log("Top sender: " .. sorted[i].addr .. " (" .. sorted[i].count .. " emails)")
     end
 end)

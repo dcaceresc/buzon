@@ -9,8 +9,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 func main() {

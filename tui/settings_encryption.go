@@ -2,8 +2,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/internal/passwordstrength"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/internal/passwordstrength"
 )
 
 func (m *Settings) updateEncryption(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {

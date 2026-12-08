@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	"github.com/dcaceresc/mailrail/theme"
-	"github.com/dcaceresc/mailrail/view/diffview"
+	"github.com/dcaceresc/buzon/theme"
+	"github.com/dcaceresc/buzon/view/diffview"
 	mailpatch "github.com/floatpane/go-mailpatch"
 )
 

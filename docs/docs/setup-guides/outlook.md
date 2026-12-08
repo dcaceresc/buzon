@@ -5,7 +5,7 @@ sidebar_position: 3
 
 # Microsoft Email
 
-If you have a personal Outlook or legacy Hotmail account, you won't be able to authenticate with Mailrail normally using OAuth without some special configuration. In this guide, we will create a [Microsoft Entra][1] App, give that app the required scopes and permissions, and then authenticate to that app with Mailrail's OAuth tool.
+If you have a personal Outlook or legacy Hotmail account, you won't be able to authenticate with Buzón normally using OAuth without some special configuration. In this guide, we will create a [Microsoft Entra][1] App, give that app the required scopes and permissions, and then authenticate to that app with Buzón's OAuth tool.
 
 [1]: https://www.microsoft.com/en-us/security/business/microsoft-entra
 
@@ -32,7 +32,7 @@ Now, we will [register an app][3] with the Microsoft Identity platform.
 1. Sign in to the **Microsoft Entra admin center** as at least a *Cloud Application Administrator*.
 2. If you have access to multiple tenants, use the Settings icon in the top menu to switch to the tenant in which you want to register the application from the Directories + subscriptions menu.
 3. Browse to **Identity > Applications > App registrations** and select **New registration**.
-4. Enter a display Name for your application -- call it something like `Mailrail{YourUsername}`.
+4. Enter a display Name for your application -- call it something like `Buzón{YourUsername}`.
 5. Under **Who can use this application or access this API?**, select **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant) and personal Microsoft accounts (e.g. Skype, Xbox)** -- this will allow your application to use the `common` tenant when authenticating later.
 
 ### Giving the App Scopes
@@ -73,13 +73,13 @@ Record the value of your client secret and keep it safe, because it won't be sho
 
 Finally, go to **Overview** and record the value of your **Application (client) ID**.
 
-# Using Mailrail
+# Using Buzón
 
 We are now ready to authenticate to our newly-created App.
 
 ### 1. Save your client credentials
 
-Create the file `~/.config/mailrail/oauth_client_outlook.json`:
+Create the file `~/.config/buzon/oauth_client_outlook.json`:
 
 ```json
 {
@@ -90,19 +90,19 @@ Create the file `~/.config/mailrail/oauth_client_outlook.json`:
 
 ### 2. Authentication
 
-Run `mailrail oauth auth yourname@email.com` and go to the `http://localhost:8189` as prompted. Authenticate with your personal Outlook account, and authorize your Entra app to access your account.
+Run `buzon oauth auth yourname@email.com` and go to the `http://localhost:8189` as prompted. Authenticate with your personal Outlook account, and authorize your Entra app to access your account.
 
 Once authorized, you'll see "Authorization complete!" in your terminal. A token will be stored that lets you authenticate via XOauth2.
 
 Or, if you don't want to create the JSON file, run with inline credentials:
 
 ```bash
-mailrail oauth auth your@outlook.com --provider outlook --client-id YOUR_ID --client-secret YOUR_SECRET
+buzon oauth auth your@outlook.com --provider outlook --client-id YOUR_ID --client-secret YOUR_SECRET
 ```
 
 ### Enabling IMAP in Outlook
 
-We are almost ready to connect with Mailrail. First, we must enable IMAP access in Outlook if you have not done so already.
+We are almost ready to connect with Buzón. First, we must enable IMAP access in Outlook if you have not done so already.
 
 Go to [outlook.com](https://outlook.com) and access your personal Inbox. Then:
 
@@ -110,9 +110,9 @@ Go to [outlook.com](https://outlook.com) and access your personal Inbox. Then:
 2. Under POP and IMAP, toggle the slider for **Let devices and apps use IMAP**.
 3. Select Save.
 
-### 3. Add your account in Mailrail
+### 3. Add your account in Buzón
 
-From Mailrail, open settings and choose to add a new account. Enter:
+From Buzón, open settings and choose to add a new account. Enter:
 
 - **Provider**: outlook
 - **Display name**: The name that will appear on emails you send
@@ -120,19 +120,19 @@ From Mailrail, open settings and choose to add a new account. Enter:
 - **Email Address**: The email address to fetch messages from (usually the same)
 - **Auth Method**: oauth2
 
-No password is needed — Mailrail will use the tokens from the authorization step.
+No password is needed — Buzón will use the tokens from the authorization step.
 
 ### Managing OAuth tokens
 
 ```bash
 # Get a fresh access token (auto-refreshes if expired)
-mailrail oauth token your@outlook.com
+buzon oauth token your@outlook.com
 
 # Revoke and delete stored tokens
-mailrail oauth revoke your@outlook.com
+buzon oauth revoke your@outlook.com
 
 # Re-authorize
-mailrail oauth auth your@outlook.com
+buzon oauth auth your@outlook.com
 ```
 
 ---
@@ -152,9 +152,9 @@ If you prefer not to set up OAuth2, you can use an app password. App passwords a
 2. Under **App passwords**, click **Create a new app password**.
 3. Copy the generated password.
 
-### 3. Add your account in Mailrail
+### 3. Add your account in Buzón
 
-From Mailrail, open settings and choose to add a new account. Enter:
+From Buzón, open settings and choose to add a new account. Enter:
 
 - **Provider**: outlook
 - **Display name**: The name that will appear on emails you send
@@ -170,7 +170,7 @@ From Mailrail, open settings and choose to add a new account. Enter:
 |-------|----------|
 | **Authentication error with parser message** | Outlook's IMAP error responses can trip up some IMAP parsers. Use OAuth2 instead of app passwords if you see wire-parsing errors. |
 | **OAuth2: consent screen not showing permissions** | Ensure you added the correct API permissions (IMAP.AccessAsUser.All, SMTP.Send, offline_access) in Azure. |
-| **OAuth2: token expired** | Run `mailrail oauth auth your@outlook.com` to re-authorize. |
+| **OAuth2: token expired** | Run `buzon oauth auth your@outlook.com` to re-authorize. |
 | **OAuth2: refresh failed** | Your client secret may have expired. Create a new one in Azure and update `oauth_client_outlook.json`. |
 | **"python3 not found"** | OAuth2 requires Python 3. Install it via your package manager. |
 | **App password not available** | App passwords require two-step verification to be enabled on your Microsoft account. |

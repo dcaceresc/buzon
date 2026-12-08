@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
         with:
@@ -121,9 +121,9 @@ jobs:
           for platform in linux darwin windows; do
             for arch in amd64 arm64; do
               if [[ "$platform" == windows ]]; then
-                unzip -Z -1 mailrail_*_"${platform}_${arch}.zip" | grep -Fx mailrail.exe
+                unzip -Z -1 buzon_*_"${platform}_${arch}.zip" | grep -Fx buzon.exe
               else
-                tar -tzf mailrail_*_"${platform}_${arch}.tar.gz" | grep -Fx mailrail
+                tar -tzf buzon_*_"${platform}_${arch}.tar.gz" | grep -Fx buzon
               fi
             done
           done

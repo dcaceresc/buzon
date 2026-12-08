@@ -7,7 +7,7 @@ sidebar_position: 3
 
 ## First Launch
 
-On first launch, Mailrail will prompt you to configure an email account. You'll need:
+On first launch, Buzón will prompt you to configure an email account. You'll need:
 
 - Your email address
 - Your password (or app-specific password for Gmail/iCloud)
@@ -86,14 +86,14 @@ Visual mode allows you to select multiple emails and perform batch operations, s
 
 ## CLI Commands
 
-Mailrail includes several CLI subcommands that work without launching the TUI.
+Buzón includes several CLI subcommands that work without launching the TUI.
 
 ### Send Email
 
 Send an email directly from the command line:
 
 ```bash
-mailrail send --to user@example.com --subject "Hello" --body "Hi there"
+buzon send --to user@example.com --subject "Hello" --body "Hi there"
 ```
 
 This is useful for scripts, automation, and [AI agent integration](./Features/AI_AGENTS.md). See the full [CLI reference](./Features/CLI.md) for all options.
@@ -103,17 +103,17 @@ This is useful for scripts, automation, and [AI agent integration](./Features/AI
 Check for updates and install the latest version:
 
 ```bash
-mailrail update
+buzon update
 ```
 
-Mailrail downloads the latest stable binary for your platform from GitHub Releases and verifies its checksum before replacing the executable.
+Buzón downloads the latest stable binary for your platform from GitHub Releases and verifies its checksum before replacing the executable.
 
 ### Gmail OAuth2
 
 Manage Gmail OAuth2 authorization:
 
 ```bash
-mailrail gmail auth <email>     # Authorize a Gmail account
-mailrail gmail token <email>    # Print a fresh access token
-mailrail gmail revoke <email>   # Revoke stored tokens
+buzon gmail auth <email>     # Authorize a Gmail account
+buzon gmail token <email>    # Print a fresh access token
+buzon gmail revoke <email>   # Revoke stored tokens
 ```

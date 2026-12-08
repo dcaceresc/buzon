@@ -1,14 +1,14 @@
 # Keybinds
 
-Mailrail lets you remap every keyboard shortcut. Bindings live in plain JSON at `~/.config/mailrail/keybinds.json` and are written automatically the first time you launch the app.
+Buzón lets you remap every keyboard shortcut. Bindings live in plain JSON at `~/.config/buzon/keybinds.json` and are written automatically the first time you launch the app.
 
 ## File location
 
 ```
-~/.config/mailrail/keybinds.json
+~/.config/buzon/keybinds.json
 ```
 
-Plain text, not encrypted. Edit with any text editor. Restart mailrail to apply changes.
+Plain text, not encrypted. Edit with any text editor. Restart buzon to apply changes.
 
 ## Default bindings
 
@@ -158,7 +158,7 @@ With [mouse support](UI.md#mouse-support) turned on, a key hint in a help bar ca
 
 ## Conflict warning
 
-If two actions inside the same area share a key, mailrail shows a warning on the main menu, between the logo and the menu:
+If two actions inside the same area share a key, buzon shows a warning on the main menu, between the logo and the menu:
 
 ```
 ⚠ keybind conflict in inbox: key "d" used for both "delete" and "archive"
@@ -181,7 +181,7 @@ This means even an empty or broken `keybinds.json` still leaves the app navigabl
 Delete the file:
 
 ```bash
-rm ~/.config/mailrail/keybinds.json
+rm ~/.config/buzon/keybinds.json
 ```
 
 Next launch writes a fresh default file.

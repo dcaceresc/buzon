@@ -1,10 +1,10 @@
 package tui
 
 import (
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonrpc"
-	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonrpc"
+	"github.com/dcaceresc/buzon/fetcher"
 	calendar "github.com/floatpane/go-icalendar"
 )
 

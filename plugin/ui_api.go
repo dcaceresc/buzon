@@ -6,7 +6,7 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// luaUISetText implements mailrail.ui.set_text(key, value).
+// luaUISetText implements buzon.ui.set_text(key, value).
 //
 // It stores a plugin-provided override for a UI string identified by its i18n
 // key (e.g. "folder_inbox.folders_title"). When the TUI renders a label, it
@@ -32,7 +32,7 @@ func (m *Manager) luaUISetText(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// luaUISetVisible implements mailrail.ui.set_visible(component_name, boolean).
+// luaUISetVisible implements buzon.ui.set_visible(component_name, boolean).
 //
 // It toggles the visibility of a major UI pane. Valid component names are
 // "sidebar", "status_bar", and "header". When a component is hidden, the main
@@ -58,12 +58,12 @@ func (m *Manager) luaUISetVisible(L *lua.LState) int { //nolint:gocritic
 	return 1
 }
 
-// luaUIAddComponent implements mailrail.ui.add_component(id, content, position).
+// luaUIAddComponent implements buzon.ui.add_component(id, content, position).
 //
 // It registers a custom component that the TUI overlays or inserts into the
 // terminal grid. id is a unique identifier (re-adding with the same id replaces
 // the previous content). content is a pre-rendered string (may include ANSI
-// styling from mailrail.style). position is one of "floating", "top_left",
+// styling from buzon.style). position is one of "floating", "top_left",
 // "top_right", "bottom_left", "bottom_right".
 //
 // Returns true on success, false if the position is invalid.
@@ -86,7 +86,7 @@ func (m *Manager) luaUIAddComponent(L *lua.LState) int { //nolint:gocritic
 	return 1
 }
 
-// luaUISetBanner implements mailrail.ui.set_banner(multiline_string).
+// luaUISetBanner implements buzon.ui.set_banner(multiline_string).
 //
 // It replaces the default ASCII logo shown on the startup / choice screen with
 // a custom multiline string. The banner is rendered with the same logo styling
@@ -96,8 +96,8 @@ func (m *Manager) luaUIAddComponent(L *lua.LState) int { //nolint:gocritic
 // This function is typically called inside a "startup" hook so the banner is
 // in place before the first frame renders:
 //
-//	mailrail.on("startup", function()
-//	    mailrail.ui.set_banner("  Welcome to My Custom Mail!")
+//	buzon.on("startup", function()
+//	    buzon.ui.set_banner("  Welcome to My Custom Mail!")
 //	end)
 func (m *Manager) luaUISetBanner(L *lua.LState) int { //nolint:gocritic
 	banner := L.CheckString(1)

@@ -8,7 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/theme"
 )
 
 // useTerminalBackground sets the detected terminal background for one test
@@ -104,9 +104,9 @@ func TestTokensDifferBetweenDarkAndLightTerminals(t *testing.T) {
 	}
 	for _, c := range cases {
 		useTerminalBackground(t, c.dark, true)
-		dark := buildTokens(theme.Mailrail)
+		dark := buildTokens(theme.Buzon)
 		useTerminalBackground(t, c.light, false)
-		light := buildTokens(theme.Mailrail)
+		light := buildTokens(theme.Buzon)
 		if rgb(dark.Border) == rgb(light.Border) {
 			t.Errorf("%s: border is %v on both dark and light terminals", c.name, rgb(dark.Border))
 		}
@@ -156,11 +156,11 @@ func TestTextTokensReadOnEveryBackground(t *testing.T) {
 // accent itself wherever that reads, so dark terminals keep the brand color.
 func TestAccentStrongKeepsAReadableAccent(t *testing.T) {
 	useTerminalBackground(t, lipgloss.Color("#000000"), true)
-	if tok := buildTokens(theme.Mailrail); tok.AccentStrong != tok.Accent {
+	if tok := buildTokens(theme.Buzon); tok.AccentStrong != tok.Accent {
 		t.Errorf("accent text on black = %v, want the accent %v", rgb(tok.AccentStrong), rgb(tok.Accent))
 	}
 	useTerminalBackground(t, lipgloss.Color("#ffffff"), false)
-	if tok := buildTokens(theme.Mailrail); lightness(tok.AccentStrong) >= lightness(tok.Accent) {
+	if tok := buildTokens(theme.Buzon); lightness(tok.AccentStrong) >= lightness(tok.Accent) {
 		t.Errorf("accent text on white = %v, want a darker shade of %v", rgb(tok.AccentStrong), rgb(tok.Accent))
 	}
 }
@@ -291,7 +291,7 @@ func TestLimitedPaletteTokens(t *testing.T) {
 func TestTruecolorTokensAreNotQuantized(t *testing.T) {
 	useTerminalBackground(t, lipgloss.Color("#1e1e2e"), true)
 	useColorProfile(t, colorprofile.TrueColor)
-	tok := buildTokens(theme.Mailrail)
+	tok := buildTokens(theme.Buzon)
 	for name, c := range map[string]color.Color{"border": tok.Border, "selection": tok.SelectionBg, "hover": tok.HoverBg} {
 		if _, indexed := c.(ansi.IndexedColor); indexed {
 			t.Errorf("%s = palette color %v on a truecolor terminal", name, c)
@@ -300,7 +300,7 @@ func TestTruecolorTokensAreNotQuantized(t *testing.T) {
 }
 
 func TestThemeOverridesWinOverDerivedTokens(t *testing.T) {
-	th := theme.Mailrail
+	th := theme.Buzon
 	th.Border = lipgloss.Color("#123456")
 	th.SelectionBg = lipgloss.Color("#654321")
 	th.HoverBg = lipgloss.Color("17")
@@ -319,7 +319,7 @@ func TestThemeOverridesWinOverDerivedTokens(t *testing.T) {
 func TestKnownBackgroundIsBlended(t *testing.T) {
 	bg := lipgloss.Color("#000000")
 	useTerminalBackground(t, bg, true)
-	tok := buildTokens(theme.Mailrail)
+	tok := buildTokens(theme.Buzon)
 	for name, c := range map[string]color.Color{"border": tok.Border, "selection": tok.SelectionBg, "hover": tok.HoverBg} {
 		if v := rgb(c); v == rgb(bg) || v == rgb(lipgloss.Color("238")) || v == rgb(lipgloss.Color("236")) {
 			t.Errorf("%s = %v: not blended with the known background", name, v)
@@ -328,7 +328,7 @@ func TestKnownBackgroundIsBlended(t *testing.T) {
 }
 
 // TestColorMathWorksWithANSIColors guards the derivations for themes that
-// use ANSI codes (Mailrail's accent is "42"): lipgloss must convert them to
+// use ANSI codes (Buzon's accent is "42"): lipgloss must convert them to
 // their palette RGB instead of treating them as black.
 func TestColorMathWorksWithANSIColors(t *testing.T) {
 	accent := lipgloss.Color("42") // #00d787

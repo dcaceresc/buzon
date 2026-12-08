@@ -3,10 +3,10 @@ package fetcher
 import (
 	"testing"
 
-	"github.com/dcaceresc/mailrail/internal/testhome"
+	"github.com/dcaceresc/buzon/internal/testhome"
 )
 
-// TestMain keeps the tests away from the developer's real mailrail config and
+// TestMain keeps the tests away from the developer's real buzon config and
 // caches.
 func TestMain(m *testing.M) {
 	testhome.Main(m)

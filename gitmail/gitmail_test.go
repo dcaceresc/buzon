@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/dcaceresc/mailrail/gitmail"
+	"github.com/dcaceresc/buzon/gitmail"
 )
 
 const patchEmail = `From 9f8e7d6c Mon Sep 17 00:00:00 2001

@@ -5,8 +5,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/i18n"
 )
 
 // emailNarrowWidth is the width below which the view gives up its left

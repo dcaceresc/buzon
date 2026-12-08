@@ -7,7 +7,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/dcaceresc/mailrail/internal/httpclient"
+	"github.com/dcaceresc/buzon/internal/httpclient"
 )
 
 //go:embed registry.json *.lua

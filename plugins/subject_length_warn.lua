@@ -4,9 +4,9 @@
 --
 -- Thresholds are configurable in Settings → Plugins.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-local cfg = mailrail.settings({
+local cfg = buzon.settings({
     enabled = {
         type = "boolean",
         default = true,
@@ -26,14 +26,14 @@ local cfg = mailrail.settings({
     },
 })
 
-mailrail.on("composer_updated", function(state)
+buzon.on("composer_updated", function(state)
     if not cfg.enabled then
         return
     end
     local len = #state.subject
     if len > cfg.hard_limit then
-        mailrail.set_status("composer", "Subject too long (" .. len .. " chars)")
+        buzon.set_status("composer", "Subject too long (" .. len .. " chars)")
     elseif len > cfg.soft_limit then
-        mailrail.set_status("composer", "Subject may truncate (" .. len .. " chars)")
+        buzon.set_status("composer", "Subject may truncate (" .. len .. " chars)")
     end
 end)

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/buzon/daemonrpc"
 )
 
 func mockDaemon(t *testing.T) (*Client, *daemonrpc.Conn) {

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/buzon/backend"
 	"github.com/emersion/go-message"
 	pop3client "github.com/knadh/go-pop3"
 )

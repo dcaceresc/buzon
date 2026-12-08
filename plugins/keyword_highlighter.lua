@@ -2,7 +2,7 @@
 -- Notifies you when incoming emails contain specific keywords.
 -- Useful for tracking topics across your inbox.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
 local keywords = {
     "urgent",
@@ -13,11 +13,11 @@ local keywords = {
     "review",
 }
 
-mailrail.on("email_received", function(email)
+buzon.on("email_received", function(email)
     local subj = email.subject:lower()
     for _, keyword in ipairs(keywords) do
         if subj:find(keyword, 1, true) then
-            mailrail.notify("[" .. keyword .. "] " .. email.subject, 3)
+            buzon.notify("[" .. keyword .. "] " .. email.subject, 3)
             return
         end
     end

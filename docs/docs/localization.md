@@ -1,16 +1,16 @@
 # Localization Guide
 
-Mailrail uses a custom i18n (internationalization) system to support multiple languages. This guide explains how to add new translations or edit existing ones.
+Buzón uses a custom i18n (internationalization) system to support multiple languages. This guide explains how to add new translations or edit existing ones.
 
 ## Changing Language
 
-Set your preferred language in the config file (`~/.config/mailrail/config.json`):
+Set your preferred language in the config file (`~/.config/buzon/config.json`):
 
 ```toml
 language = "uk"  # or "es", "de", "fr", etc.
 ```
 
-Or in Mailrail Settings menu → General → Language.
+Or in Buzón Settings menu → General → Language.
 
 ## File Structure
 
@@ -71,7 +71,7 @@ Translate all message values while preserving:
 
 ### 4. Handle Plural Forms
 
-Different languages have different plural rules. Mailrail supports:
+Different languages have different plural rules. Buzón supports:
 
 - `one` - Singular (1)
 - `few` - Few items (2-4 in some languages)
@@ -115,7 +115,7 @@ If adding a completely new language not in `i18n/languages/`, create the plural 
 ```go
 package languages
 
-import "github.com/dcaceresc/mailrail/i18n"
+import "github.com/dcaceresc/buzon/i18n"
 
 func init() {
 	i18n.RegisterLanguage(&i18n.Locale{
@@ -132,9 +132,9 @@ Plural function already exists in `i18n/plural_rules.go` for common languages.
 
 ### 6. Test Translation
 
-1. Build mailrail: `go build`
+1. Build buzon: `go build`
 2. Set language in config: `language = "es"`
-3. Restart mailrail
+3. Restart buzon
 4. Verify all UI elements display translated text
 
 ## Editing Existing Translations
@@ -178,7 +178,7 @@ Edit the string value:
 
 ```bash
 go build
-./mailrail
+./buzon
 ```
 
 ## Translation Guidelines
@@ -197,7 +197,7 @@ go build
 ❌ Protocol names (IMAP, SMTP, PGP, S/MIME)  
 ❌ File paths  
 ❌ Environment variables  
-❌ Command names (`mailrail update`)
+❌ Command names (`buzon update`)
 ❌ Code/technical identifiers  
 
 ### Placeholder Variables
@@ -363,8 +363,8 @@ Full dynamic switching requires rebuilding all TUI models with new translations.
 1. Check language code matches file name (`uk.json` → `language = "uk"`)
 2. Verify JSON syntax is valid
 3. Rebuild: `go build`
-4. Clear cache: `rm -rf ~/.cache/mailrail`
-5. Restart mailrail
+4. Clear cache: `rm -rf ~/.cache/buzon`
+5. Restart buzon
 
 ### Missing Translations
 

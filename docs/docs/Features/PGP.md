@@ -1,6 +1,6 @@
 # PGP Email Security
 
-Mailrail supports PGP (Pretty Good Privacy) for signing and encrypting your emails. PGP is widely used in open-source communities, journalism, and privacy-focused environments.
+Buzón supports PGP (Pretty Good Privacy) for signing and encrypting your emails. PGP is widely used in open-source communities, journalism, and privacy-focused environments.
 
 ## Features
 
@@ -36,40 +36,40 @@ Export your public and private keys to files:
 
 ```bash
 # Create a directory for your keys
-mkdir -p ~/.config/mailrail/pgp
-chmod 700 ~/.config/mailrail/pgp
+mkdir -p ~/.config/buzon/pgp
+chmod 700 ~/.config/buzon/pgp
 
 # Export your public key
-gpg --export --armor your@email.com > ~/.config/mailrail/pgp/public.asc
+gpg --export --armor your@email.com > ~/.config/buzon/pgp/public.asc
 
 # Export your private key
-gpg --export-secret-keys --armor your@email.com > ~/.config/mailrail/pgp/private.asc
+gpg --export-secret-keys --armor your@email.com > ~/.config/buzon/pgp/private.asc
 
 # Protect the private key
-chmod 600 ~/.config/mailrail/pgp/private.asc
+chmod 600 ~/.config/buzon/pgp/private.asc
 ```
 
-### 3. Configure in Mailrail
+### 3. Configure in Buzón
 
 Open **Settings**, select an account, and configure the PGP section:
 
 | Field | Description |
 |-------|-------------|
-| **Public Key Path** | Path to your public key file (e.g. `~/.config/mailrail/pgp/public.asc`) |
-| **Private Key Path** | Path to your private key file (e.g. `~/.config/mailrail/pgp/private.asc`) |
+| **Public Key Path** | Path to your public key file (e.g. `~/.config/buzon/pgp/public.asc`) |
+| **Private Key Path** | Path to your private key file (e.g. `~/.config/buzon/pgp/private.asc`) |
 | **Key Source** | `File` for file-based keys, `YubiKey` for hardware keys |
 | **Sign by Default** | Toggle to automatically sign all outgoing emails |
 | **Encrypt by Default** | Toggle to encrypt when recipient keys are available |
 
-Your configuration is stored per-account in `~/.config/mailrail/config.json`:
+Your configuration is stored per-account in `~/.config/buzon/config.json`:
 
 ```json
 {
   "accounts": [
     {
       "email": "you@example.com",
-      "pgp_public_key": "/home/you/.config/mailrail/pgp/public.asc",
-      "pgp_private_key": "/home/you/.config/mailrail/pgp/private.asc",
+      "pgp_public_key": "/home/you/.config/buzon/pgp/public.asc",
+      "pgp_private_key": "/home/you/.config/buzon/pgp/private.asc",
       "pgp_sign_by_default": true,
       "pgp_encrypt_by_default": false
     }
@@ -83,41 +83,41 @@ When **Sign by Default** is enabled, all outgoing emails are automatically signe
 
 ### 5. Sending Encrypted Emails
 
-To encrypt an email, turn on the **Encrypt PGP** toggle in the composer's attachments row, under the body (`✓` means on). Move to it with `tab` and press `space` or `enter`, or click it. It shows once Mailrail finds a public key for one of the recipients. For encryption to work, you need the recipient's public key stored in:
+To encrypt an email, turn on the **Encrypt PGP** toggle in the composer's attachments row, under the body (`✓` means on). Move to it with `tab` and press `space` or `enter`, or click it. It shows once Buzón finds a public key for one of the recipients. For encryption to work, you need the recipient's public key stored in:
 
 ```
-~/.config/mailrail/pgp/<recipient-email>.asc
+~/.config/buzon/pgp/<recipient-email>.asc
 ```
 
 For example, to encrypt an email to `alice@example.com`, place her public key at:
 
 ```
-~/.config/mailrail/pgp/alice@example.com.asc
+~/.config/buzon/pgp/alice@example.com.asc
 ```
 
 You can obtain someone's public key from:
-- **WKD (automatic)**: Mailrail looks up keys via the Web Key Directory when encrypting or verifying (see below)
-- A keyserver: `gpg --recv-keys <key-id> && gpg --export --armor alice@example.com > ~/.config/mailrail/pgp/alice@example.com.asc`
+- **WKD (automatic)**: Buzón looks up keys via the Web Key Directory when encrypting or verifying (see below)
+- A keyserver: `gpg --recv-keys <key-id> && gpg --export --armor alice@example.com > ~/.config/buzon/pgp/alice@example.com.asc`
 - Their website or email signature
 - Direct exchange
 
-Mailrail automatically includes your own public key when encrypting, so you can still read the email in your Sent folder.
+Buzón automatically includes your own public key when encrypting, so you can still read the email in your Sent folder.
 
 ### Automatic Key Discovery (WKD)
 
-Mailrail supports the [Web Key Directory (WKD)](https://datatracker.ietf.org/doc/draft-koch-openpgp-webkey-service/) protocol for automatic PGP public key discovery. WKD allows domains to publish their users' public keys at a well-known HTTPS endpoint.
+Buzón supports the [Web Key Directory (WKD)](https://datatracker.ietf.org/doc/draft-koch-openpgp-webkey-service/) protocol for automatic PGP public key discovery. WKD allows domains to publish their users' public keys at a well-known HTTPS endpoint.
 
 #### How It Works
 
-When Mailrail needs a recipient's or sender's public key and no local key file exists, it:
+When Buzón needs a recipient's or sender's public key and no local key file exists, it:
 
 1. Constructs the WKD URL from the email address (e.g., `https://example.com/.well-known/openpgpkey/hu/<hash>?l=alice`)
 2. Fetches the public key over HTTPS
-3. Caches the key locally in `~/.config/mailrail/pgp/<email>.asc` for future use
+3. Caches the key locally in `~/.config/buzon/pgp/<email>.asc` for future use
 
 #### Encryption
 
-When you enable PGP encryption in the composer, Mailrail checks whether all recipient keys are available locally. If any are missing, a confirmation dialog lists the recipients and asks whether to download their keys via WKD:
+When you enable PGP encryption in the composer, Buzón checks whether all recipient keys are available locally. If any are missing, a confirmation dialog lists the recipients and asks whether to download their keys via WKD:
 
 ```
 Missing PGP keys for:
@@ -131,7 +131,7 @@ The dialog has **Yes** and **No** buttons. Press `y` (or click **Yes**) to downl
 
 #### Signature Verification
 
-When viewing an incoming email with a PGP signature that could not be verified (the sender's key is not in your local keyring), Mailrail automatically attempts a WKD lookup for the sender's domain. If the key is found, the signature is re-verified and the key is cached for future emails from that sender.
+When viewing an incoming email with a PGP signature that could not be verified (the sender's key is not in your local keyring), Buzón automatically attempts a WKD lookup for the sender's domain. If the key is found, the signature is re-verified and the key is cached for future emails from that sender.
 
 This means the first time you open a signed email from a WKD-enabled domain, it may briefly show as "PGP unverified" before updating to "PGP verified" on subsequent views.
 
@@ -155,7 +155,7 @@ You can check if a domain supports WKD by visiting `https://<domain>/.well-known
 
 ### Supported Key Formats
 
-Mailrail supports both common OpenPGP key formats:
+Buzón supports both common OpenPGP key formats:
 
 | Format | Extension | Description |
 |--------|-----------|-------------|
@@ -164,7 +164,7 @@ Mailrail supports both common OpenPGP key formats:
 
 ## Setting Up PGP with YubiKey
 
-Mailrail supports signing emails directly on a YubiKey or other OpenPGP-compatible smartcard. The private key never leaves the hardware device.
+Buzón supports signing emails directly on a YubiKey or other OpenPGP-compatible smartcard. The private key never leaves the hardware device.
 
 ### Prerequisites
 
@@ -199,7 +199,7 @@ sudo systemctl enable --now pcscd.socket
 
 PC/SC is built into macOS. No additional installation needed.
 
-### Configure in Mailrail
+### Configure in Buzón
 
 1. Open **Settings** and select your account.
 2. In the PGP section, set **Key Source** to `YubiKey`.
@@ -256,34 +256,34 @@ gpg/card> generate
 
 ### Decrypting Email with a YubiKey
 
-Mailrail can also decrypt incoming PGP email using the decryption key on your
+Buzón can also decrypt incoming PGP email using the decryption key on your
 YubiKey — the private key never leaves the device. No extra configuration is
 needed beyond the YubiKey setup above; decryption uses the same PIN.
 
 How it works under the hood:
 
-- **RSA keys** are decrypted over a direct PC/SC session. Mailrail first runs
+- **RSA keys** are decrypted over a direct PC/SC session. Buzón first runs
   `gpgconf --kill scdaemon` to release the card, because GnuPG's `scdaemon`
   otherwise holds it inside a PC/SC transaction and any direct access would
   block indefinitely (the YubiKey LED glows steadily rather than flashing).
 - **ECDH / Curve25519 keys** are not supported over the direct PC/SC path, so
-  Mailrail falls back to the local `gpg` binary (which talks to `gpg-agent`). If
+  Buzón falls back to the local `gpg` binary (which talks to `gpg-agent`). If
   the direct session hangs for more than 20 seconds it also falls back to this
   path automatically.
 
 To suppress the `gpg-agent` PIN prompt — a `pinentry` dialog clashes with the
-TUI — Mailrail pre-caches your PIN with the agent via `PRESET_PASSPHRASE`. This
-requires `allow-preset-passphrase` in `~/.gnupg/gpg-agent.conf`, so Mailrail adds
+TUI — Buzón pre-caches your PIN with the agent via `PRESET_PASSPHRASE`. This
+requires `allow-preset-passphrase` in `~/.gnupg/gpg-agent.conf`, so Buzón adds
 that line automatically (and reloads the agent) the first time it decrypts. No
 manual edit is needed.
 
 > [!NOTE]
 > Decryption debug output (card open, fallback decisions, PIN caching) is only
-> emitted when Mailrail runs at debug log level — start it with `--debug --logs`.
+> emitted when Buzón runs at debug log level — start it with `--debug --logs`.
 
 ## Status Indicators
 
-When viewing an email, Mailrail shows the PGP status as a badge after the date in the email's header. On narrow screens only the icon shows.
+When viewing an email, Buzón shows the PGP status as a badge after the date in the email's header. On narrow screens only the icon shows.
 
 | Badge | Meaning |
 |-------|---------|
@@ -293,7 +293,7 @@ When viewing an email, Mailrail shows the PGP status as a badge after the date i
 
 ## PGP vs S/MIME
 
-Mailrail supports both PGP and S/MIME. They are mutually exclusive per message: you cannot sign the same email with both. Choose based on your needs:
+Buzón supports both PGP and S/MIME. They are mutually exclusive per message: you cannot sign the same email with both. Choose based on your needs:
 
 | | PGP | S/MIME |
 |---|-----|--------|
@@ -373,15 +373,15 @@ echo -e "disable-ccid\npcsc-shared" >> ~/.gnupg/scdaemon.conf
 gpgconf --kill scdaemon
 ```
 
-This tells `scdaemon` to use `pcscd` as its backend instead of grabbing the USB device directly, allowing both GnuPG and Mailrail to share the YubiKey.
+This tells `scdaemon` to use `pcscd` as its backend instead of grabbing the USB device directly, allowing both GnuPG and Buzón to share the YubiKey.
 
 ### Decryption hangs and the YubiKey LED glows steadily
 
 A steady (non-flashing) LED means the card is held in a session, not waiting for
 a touch. GnuPG's `scdaemon` is holding the card in a PC/SC transaction, so
-Mailrail's direct decryption session blocks.
+Buzón's direct decryption session blocks.
 
-Mailrail now runs `gpgconf --kill scdaemon` before each decryption to release the
+Buzón now runs `gpgconf --kill scdaemon` before each decryption to release the
 card, and times out after 20 seconds to fall back to the `gpg-agent` path. If it
 still hangs, free the card manually:
 
@@ -389,7 +389,7 @@ still hangs, free the card manually:
 gpgconf --kill scdaemon
 ```
 
-You can also let GnuPG and Mailrail share the reader via `pcscd` (see
+You can also let GnuPG and Buzón share the reader via `pcscd` (see
 [LIBUSB_ERROR_BUSY](#libusb_error_busy-in-pcscd-logs) above).
 
 ### A pinentry dialog appears and breaks the TUI
@@ -397,8 +397,8 @@ You can also let GnuPG and Mailrail share the reader via `pcscd` (see
 When decrypting via the `gpg-agent` fallback, the agent asks for the card PIN
 with a `pinentry` program, whose dialog corrupts the terminal UI.
 
-Mailrail avoids this by pre-caching your PIN in `gpg-agent`, which requires
-`allow-preset-passphrase` in `~/.gnupg/gpg-agent.conf`. Mailrail adds this line
+Buzón avoids this by pre-caching your PIN in `gpg-agent`, which requires
+`allow-preset-passphrase` in `~/.gnupg/gpg-agent.conf`. Buzón adds this line
 automatically, but if you have a restricted or read-only GnuPG home, add it
 yourself and reload the agent:
 
@@ -418,16 +418,16 @@ Your exported key file may be empty or corrupted. Verify it:
 
 ```bash
 # Check the public key
-gpg --show-keys ~/.config/mailrail/pgp/public.asc
+gpg --show-keys ~/.config/buzon/pgp/public.asc
 
 # Check the private key
-gpg --show-keys ~/.config/mailrail/pgp/private.asc
+gpg --show-keys ~/.config/buzon/pgp/private.asc
 ```
 
 ### Signature shows as "Unverified"
 
-This happens when the sender's public key is not available to verify the signature. Mailrail will automatically attempt to fetch the key via WKD on first view. If the sender's domain does not support WKD, you can manually store their public key at:
+This happens when the sender's public key is not available to verify the signature. Buzón will automatically attempt to fetch the key via WKD on first view. If the sender's domain does not support WKD, you can manually store their public key at:
 
 ```
-~/.config/mailrail/pgp/<sender-email>.asc
+~/.config/buzon/pgp/<sender-email>.asc
 ```

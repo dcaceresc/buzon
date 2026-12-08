@@ -5,15 +5,15 @@ sidebar_position: 3
 
 # Setting up the AI Rewrite Plugin
 
-Mailrail includes an `ai_rewrite.lua` plugin that allows you to rewrite email drafts using an AI model. By default, it works with any OpenAI-compatible API.
+Buzón includes an `ai_rewrite.lua` plugin that allows you to rewrite email drafts using an AI model. By default, it works with any OpenAI-compatible API.
 
 To get started, install the plugin:
 
 ```bash
-mailrail install https://raw.githubusercontent.com/dcaceresc/mailrail/master/plugins/ai_rewrite.lua
+buzon install https://raw.githubusercontent.com/dcaceresc/buzon/master/plugins/ai_rewrite.lua
 ```
 
-You can then edit `~/.config/mailrail/plugins/ai_rewrite.lua` to configure it for your preferred AI provider (`mailrail config ai_rewrite`). Since the plugin relies on the OpenAI chat completions format, it seamlessly integrates with OpenAI, local providers like Ollama, and other services that offer an OpenAI-compatible endpoint (like Gemini). For providers without native OpenAI compatibility (like Claude), you can use a local proxy like [LiteLLM](https://github.com/BerriAI/litellm).
+You can then edit `~/.config/buzon/plugins/ai_rewrite.lua` to configure it for your preferred AI provider (`buzon config ai_rewrite`). Since the plugin relies on the OpenAI chat completions format, it seamlessly integrates with OpenAI, local providers like Ollama, and other services that offer an OpenAI-compatible endpoint (like Gemini). For providers without native OpenAI compatibility (like Claude), you can use a local proxy like [LiteLLM](https://github.com/BerriAI/litellm).
 
 Here are the configuration snippets for various popular AI providers. Update the variables at the top of your `ai_rewrite.lua` file.
 
@@ -83,7 +83,7 @@ local MODEL         = "claude-3-5-sonnet-20241022" -- Must match the LiteLLM mod
 ## Usage
 
 Once configured:
-1. Restart Mailrail to load the plugin.
+1. Restart Buzón to load the plugin.
 2. Open the composer.
 3. Draft your email.
 4. Press `ctrl+r` to trigger the AI Rewrite prompt.

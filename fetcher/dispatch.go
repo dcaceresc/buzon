@@ -1,11 +1,11 @@
 package fetcher
 
 import (
-	"github.com/dcaceresc/mailrail/backend"
-	_ "github.com/dcaceresc/mailrail/backend/jmap"    // register jmap backend
-	_ "github.com/dcaceresc/mailrail/backend/maildir" // register maildir backend
-	_ "github.com/dcaceresc/mailrail/backend/pop3"    // register pop3 backend
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/backend"
+	_ "github.com/dcaceresc/buzon/backend/jmap"    // register jmap backend
+	_ "github.com/dcaceresc/buzon/backend/maildir" // register maildir backend
+	_ "github.com/dcaceresc/buzon/backend/pop3"    // register pop3 backend
+	"github.com/dcaceresc/buzon/config"
 )
 
 // hasBackendProvider reports whether the account is served by a non-IMAP

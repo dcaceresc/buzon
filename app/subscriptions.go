@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/buzon/daemonclient"
 )
 
 // folderSubscriptions keeps the daemon's new-mail subscriptions in line with

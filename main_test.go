@@ -11,8 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 // plainScreen is a standalone screen without hover, like the marketplace.

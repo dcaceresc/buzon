@@ -3,7 +3,7 @@ package pgp
 import (
 	"fmt"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // PGPStatus is the cryptographic verification state of a received message.

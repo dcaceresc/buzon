@@ -3,10 +3,10 @@ package notifications
 import (
 	"fmt"
 
-	"github.com/dcaceresc/mailrail/clib/macos"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/notify"
+	"github.com/dcaceresc/buzon/clib/macos"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/notify"
 )
 
 // SendNewMail sends a desktop notification for new mail in a folder.
@@ -20,7 +20,7 @@ func SendNewMail(cfg *config.Config, accountID, folderName string) {
 			accountName = acc.Email
 		}
 	}
-	go notify.Send("Mailrail", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
+	go notify.Send("Buzón", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
 }
 
 // SyncUnreadBadge sets the macOS dock badge to the unread count, if enabled.

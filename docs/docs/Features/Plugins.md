@@ -1,6 +1,6 @@
 # Plugins
 
-Mailrail supports Lua plugins for extending functionality. Plugins can react to events like receiving emails, sending messages, switching folders, and more.
+Buzón supports Lua plugins for extending functionality. Plugins can react to events like receiving emails, sending messages, switching folders, and more.
 
 ## Architecture
 
@@ -8,17 +8,17 @@ Mailrail supports Lua plugins for extending functionality. Plugins can react to 
 flowchart TD
     subgraph PM["Plugin Manager"]
         L["gopher-lua VM"]
-        API["mailrail.* API bindings"]
+        API["buzon.* API bindings"]
         REG["registeredHook registry"]
     end
 
-    subgraph PLUGS["~/.config/mailrail/plugins/"]
+    subgraph PLUGS["~/.config/buzon/plugins/"]
         P1["hello.lua"]
         P2["notify_github.lua"]
         P3["my_plugin/init.lua"]
     end
 
-    subgraph TUI["Mailrail Core"]
+    subgraph TUI["Buzón Core"]
         E["Event Bus"]
         C["Composer"]
         I["Inbox"]
@@ -42,7 +42,7 @@ flowchart TD
 
 ### Plugin Location
 
-Place your plugins in `~/.config/mailrail/plugins/`. Mailrail loads them automatically on startup.
+Place your plugins in `~/.config/buzon/plugins/`. Buzón loads them automatically on startup.
 
 A plugin can be either:
 
@@ -50,7 +50,7 @@ A plugin can be either:
 - A directory with an `init.lua` entry point (e.g. `my_plugin/init.lua`)
 
 ```
-~/.config/mailrail/plugins/
+~/.config/buzon/plugins/
 ├── hello.lua
 ├── notify_github.lua
 └── my_plugin/
@@ -59,45 +59,45 @@ A plugin can be either:
 
 ### Your First Plugin
 
-Create `~/.config/mailrail/plugins/hello.lua`:
+Create `~/.config/buzon/plugins/hello.lua`:
 
 ```lua
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-mailrail.on("startup", function()
-  mailrail.log("hello plugin loaded")
+buzon.on("startup", function()
+  buzon.log("hello plugin loaded")
 end)
 ```
 
-Restart Mailrail and check the log output. You should see `hello plugin loaded`.
+Restart Buzón and check the log output. You should see `hello plugin loaded`.
 
 ## API Reference
 
-All plugin functions are accessed through the `mailrail` module:
+All plugin functions are accessed through the `buzon` module:
 
 ```lua
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 ```
 
-### mailrail.on(event, callback)
+### buzon.on(event, callback)
 
 Register a function to be called when an event occurs.
 
 ```lua
-mailrail.on("email_received", function(email)
-  mailrail.log("New email from: " .. email.from)
+buzon.on("email_received", function(email)
+  buzon.log("New email from: " .. email.from)
 end)
 ```
 
-### mailrail.log(message)
+### buzon.log(message)
 
-Write a message to Mailrail's log output (stderr). Useful for debugging.
+Write a message to Buzón's log output (stderr). Useful for debugging.
 
 ```lua
-mailrail.log("something happened")
+buzon.log("something happened")
 ```
 
-### mailrail.set_status(area, text)
+### buzon.set_status(area, text)
 
 Set a persistent status string displayed in a specific part of the UI. Pass an empty string to clear it.
 
@@ -110,12 +110,12 @@ Set a persistent status string displayed in a specific part of the UI. Pass an e
 | `"email_view"` | Email viewer help bar at the bottom       |
 
 ```lua
-mailrail.set_status("inbox", "5 unread")      -- shows at the right of the inbox help bar
-mailrail.set_status("composer", "420 chars")  -- shows in composer help bar
-mailrail.set_status("inbox", "")              -- clears the inbox status
+buzon.set_status("inbox", "5 unread")      -- shows at the right of the inbox help bar
+buzon.set_status("composer", "420 chars")  -- shows in composer help bar
+buzon.set_status("inbox", "")              -- clears the inbox status
 ```
 
-### mailrail.set_compose_field(field, value)
+### buzon.set_compose_field(field, value)
 
 Set a compose field value from a plugin. Only works when the composer is active (e.g. inside a `composer_updated` callback). The change is applied after the hook returns.
 
@@ -131,14 +131,14 @@ Set a compose field value from a plugin. Only works when the composer is active 
 
 ```lua
 -- Auto-add a BCC on every new email
-mailrail.on("composer_updated", function(state)
+buzon.on("composer_updated", function(state)
   if state.bcc == "" then
-    mailrail.set_compose_field("bcc", "archive@example.com")
+    buzon.set_compose_field("bcc", "archive@example.com")
   end
 end)
 ```
 
-### mailrail.bind_key(key, area, description, callback)
+### buzon.bind_key(key, area, description, callback)
 
 Register a custom keyboard shortcut. The shortcut is scoped to a specific view area and shows up in the help bar. The callback receives a context table when the key is pressed.
 
@@ -158,19 +158,19 @@ Register a custom keyboard shortcut. The shortcut is scoped to a specific view a
 
 ```lua
 -- Add a shortcut to show email subject in inbox
-mailrail.bind_key("ctrl+i", "inbox", "info", function(email)
+buzon.bind_key("ctrl+i", "inbox", "info", function(email)
   if email then
-    mailrail.notify("Subject: " .. email.subject, 3)
+    buzon.notify("Subject: " .. email.subject, 3)
   end
 end)
 
 -- Add a shortcut to insert a greeting in the composer
-mailrail.bind_key("ctrl+g", "composer", "greeting", function(state)
-  mailrail.set_compose_field("body", "Hi there,\n\n" .. state.body)
+buzon.bind_key("ctrl+g", "composer", "greeting", function(state)
+  buzon.set_compose_field("body", "Hi there,\n\n" .. state.body)
 end)
 ```
 
-### mailrail.http(options)
+### buzon.http(options)
 
 Make an HTTP request. Takes a single options table and returns two values: a response table on success, or `nil` plus an error string on failure.
 
@@ -195,15 +195,15 @@ Make an HTTP request. Takes a single options table and returns two values: a res
 
 ```lua
 -- GET request
-local res, err = mailrail.http({ url = "https://api.example.com/status" })
+local res, err = buzon.http({ url = "https://api.example.com/status" })
 if err then
-  mailrail.log("error: " .. err)
+  buzon.log("error: " .. err)
   return
 end
-mailrail.log("status: " .. res.status)
+buzon.log("status: " .. res.status)
 
 -- POST request with headers and body
-local res, err = mailrail.http({
+local res, err = buzon.http({
   url     = "https://hooks.slack.com/services/xxx",
   method  = "POST",
   headers = { ["Content-Type"] = "application/json" },
@@ -211,103 +211,103 @@ local res, err = mailrail.http({
 })
 ```
 
-### mailrail.prompt(placeholder, callback)
+### buzon.prompt(placeholder, callback)
 
 Open a text input overlay in the composer. When the user presses Enter, the callback is called with their input string. If the user presses Esc, the prompt is cancelled and the callback is not called.
 
 This function only works inside a `bind_key` callback for the `"composer"` area.
 
 ```lua
-mailrail.bind_key("ctrl+r", "composer", "rewrite", function(state)
-  mailrail.prompt("Enter instruction:", function(input)
-    mailrail.log("User typed: " .. input)
-    -- Use mailrail.http() + mailrail.set_compose_field() to process and update the body
+buzon.bind_key("ctrl+r", "composer", "rewrite", function(state)
+  buzon.prompt("Enter instruction:", function(input)
+    buzon.log("User typed: " .. input)
+    -- Use buzon.http() + buzon.set_compose_field() to process and update the body
   end)
 end)
 ```
 
-### mailrail.mark_read(uid, account_id, folder)
+### buzon.mark_read(uid, account_id, folder)
 
 Mark an email as read. The change is applied after the hook or keybinding callback returns — both the local UI and the server (IMAP/JMAP/Maildir) are updated.
 
 ```lua
-mailrail.bind_key("r", "inbox", "Mark read", function(email)
+buzon.bind_key("r", "inbox", "Mark read", function(email)
     if email then
-        mailrail.mark_read(email.uid, email.account_id, email.folder)
+        buzon.mark_read(email.uid, email.account_id, email.folder)
     end
 end)
 ```
 
-### mailrail.mark_unread(uid, account_id, folder)
+### buzon.mark_unread(uid, account_id, folder)
 
 Mark an email as unread. Same dispatch behaviour as `mark_read`.
 
 ```lua
-mailrail.bind_key("U", "inbox", "Mark unread", function(email)
+buzon.bind_key("U", "inbox", "Mark unread", function(email)
     if email then
-        mailrail.mark_unread(email.uid, email.account_id, email.folder)
+        buzon.mark_unread(email.uid, email.account_id, email.folder)
     end
 end)
 ```
 
-### mailrail.suppress_auto_read()
+### buzon.suppress_auto_read()
 
 Prevent the currently viewed email from being automatically marked as read. Must be called inside an `email_viewed` callback; calling it elsewhere is a no-op.
 
 ```lua
 -- Keep newsletter emails unread after opening them
-mailrail.on("email_viewed", function(email)
+buzon.on("email_viewed", function(email)
     if email.from:find("newsletter@") then
-        mailrail.suppress_auto_read()
+        buzon.suppress_auto_read()
     end
 end)
 ```
 
-### mailrail.notify(message [, seconds])
+### buzon.notify(message [, seconds])
 
-Show a notification box in the top-right corner of Mailrail (see [Notifications](UI.md#notifications)). The optional second argument sets how long it stays (default 2 seconds).
+Show a notification box in the top-right corner of Buzón (see [Notifications](UI.md#notifications)). The optional second argument sets how long it stays (default 2 seconds).
 
 ```lua
-mailrail.notify("You have new mail!")       -- shows for 2 seconds
-mailrail.notify("Important!", 5)            -- shows for 5 seconds
-mailrail.notify("Quick flash", 0.5)         -- shows for half a second
+buzon.notify("You have new mail!")       -- shows for 2 seconds
+buzon.notify("Important!", 5)            -- shows for 5 seconds
+buzon.notify("Quick flash", 0.5)         -- shows for half a second
 ```
 
-### mailrail.store_set(key, value)
+### buzon.store_set(key, value)
 
 Store a string value persistently for this plugin. Each plugin has its own isolated key/value space, so different plugins cannot read or overwrite each other's keys.
 
 ```lua
-mailrail.store_set("api_key", "sk-...")
-mailrail.store_set("last_seen_uid", "12345")
+buzon.store_set("api_key", "sk-...")
+buzon.store_set("last_seen_uid", "12345")
 ```
 
-### mailrail.store_get(key)
+### buzon.store_get(key)
 
 Retrieve a previously stored string value, or `nil` if the key does not exist.
 
 ```lua
-local key = mailrail.store_get("api_key")
+local key = buzon.store_get("api_key")
 if key then
-  mailrail.log("found api key")
+  buzon.log("found api key")
 end
 ```
 
-### mailrail.store_delete(key)
+### buzon.store_delete(key)
 
 Remove a key from this plugin's storage. Calling `store_delete` on a key that does not exist is a no-op. When called from outside a plugin context (matching `store_get`'s behavior), it is also a silent no-op — only `store_set` raises an error in that case, so missing-context writes are surfaced loudly.
 
 ```lua
-mailrail.store_delete("api_key")
+buzon.store_delete("api_key")
 ```
 
-### mailrail.store_keys()
+### buzon.store_keys()
 
 Return a 1-indexed table of all keys currently stored by this plugin, sorted lexicographically. Useful for iterating over plugin state on startup with a stable order.
 
 ```lua
-for _, key in ipairs(mailrail.store_keys()) do
-  mailrail.log("stored key: " .. key)
+for _, key in ipairs(buzon.store_keys()) do
+  buzon.log("stored key: " .. key)
 end
 ```
 
@@ -315,21 +315,21 @@ end
 
 ### startup
 
-Fired once when Mailrail starts, after all plugins are loaded.
+Fired once when Buzón starts, after all plugins are loaded.
 
 ```lua
-mailrail.on("startup", function()
-  mailrail.log("plugin ready")
+buzon.on("startup", function()
+  buzon.log("plugin ready")
 end)
 ```
 
 ### shutdown
 
-Fired when Mailrail exits.
+Fired when Buzón exits.
 
 ```lua
-mailrail.on("shutdown", function()
-  mailrail.log("goodbye")
+buzon.on("shutdown", function()
+  buzon.log("goodbye")
 end)
 ```
 
@@ -338,8 +338,8 @@ end)
 Fired for each email when a folder's email list is fetched. Receives an email table.
 
 ```lua
-mailrail.on("email_received", function(email)
-  mailrail.log(email.from .. ": " .. email.subject)
+buzon.on("email_received", function(email)
+  buzon.log(email.from .. ": " .. email.subject)
 end)
 ```
 
@@ -360,16 +360,16 @@ end)
 
 Fired when you open an email to read it. Receives the same email table as `email_received`.
 
-Call `mailrail.suppress_auto_read()` inside this callback to prevent Mailrail from automatically marking the email as read.
+Call `buzon.suppress_auto_read()` inside this callback to prevent Buzón from automatically marking the email as read.
 
 ```lua
-mailrail.on("email_viewed", function(email)
-  mailrail.log("Reading: " .. email.subject)
+buzon.on("email_viewed", function(email)
+  buzon.log("Reading: " .. email.subject)
 end)
 
 -- Keep all emails unread after viewing
-mailrail.on("email_viewed", function(email)
-  mailrail.suppress_auto_read()
+buzon.on("email_viewed", function(email)
+  buzon.suppress_auto_read()
 end)
 ```
 
@@ -378,8 +378,8 @@ end)
 Fired just before an email is sent. Receives a send table.
 
 ```lua
-mailrail.on("email_send_before", function(email)
-  mailrail.log("Sending to: " .. email.to)
+buzon.on("email_send_before", function(email)
+  buzon.log("Sending to: " .. email.to)
 end)
 ```
 
@@ -397,8 +397,8 @@ end)
 Fired after an email is sent successfully. No arguments.
 
 ```lua
-mailrail.on("email_send_after", function()
-  mailrail.notify("Email sent!")
+buzon.on("email_send_after", function()
+  buzon.notify("Email sent!")
 end)
 ```
 
@@ -407,8 +407,8 @@ end)
 Fired when you switch to a different folder. Receives the folder name as a string.
 
 ```lua
-mailrail.on("folder_changed", function(folder)
-  mailrail.log("Now viewing: " .. folder)
+buzon.on("folder_changed", function(folder)
+  buzon.log("Now viewing: " .. folder)
 end)
 ```
 
@@ -417,8 +417,8 @@ end)
 Fired on every keystroke while the composer is active. Receives a state table with the current composer content.
 
 ```lua
-mailrail.on("composer_updated", function(state)
-  mailrail.set_status("composer", state.body_len .. " chars")
+buzon.on("composer_updated", function(state)
+  buzon.set_status("composer", state.body_len .. " chars")
 end)
 ```
 
@@ -444,14 +444,14 @@ Fired right before an email body is displayed in the email view. Receives `(emai
 Return a new string to replace the rendered body, or `nil` to leave it unchanged. You can recolor, bold/italicize, remove parts, or fully replace the displayed body with parsed output.
 
 ```lua
-mailrail.on("email_body_render", function(email, rendered, raw)
+buzon.on("email_body_render", function(email, rendered, raw)
   -- highlight TODO red bold
   rendered = rendered:gsub("TODO", function(m)
-    return mailrail.style(m, { color = "#ff0000", bold = true })
+    return buzon.style(m, { color = "#ff0000", bold = true })
   end)
   -- italicize *asterisked* spans
   rendered = rendered:gsub("%*([^%*]+)%*", function(m)
-    return mailrail.style(m, { italic = true })
+    return buzon.style(m, { italic = true })
   end)
   -- strip a tracking footer entirely
   rendered = rendered:gsub("%-%-%-%s*Sent via Tracker.*$", "")
@@ -459,18 +459,18 @@ mailrail.on("email_body_render", function(email, rendered, raw)
 end)
 
 -- Full replacement: parse raw source, prepend a URL summary.
-mailrail.on("email_body_render", function(email, rendered, raw)
+buzon.on("email_body_render", function(email, rendered, raw)
   local urls = {}
   for url in raw:gmatch("https?://[%w%-_%.~%?=&/%%#:]+") do
     urls[#urls + 1] = url
   end
   if #urls == 0 then return rendered end
-  local header = mailrail.style("URLs: " .. #urls, { bold = true })
+  local header = buzon.style("URLs: " .. #urls, { bold = true })
   return header .. "\n\n" .. rendered
 end)
 ```
 
-`mailrail.style(text, opts)` wraps `text` in lipgloss styling. `opts` is a table with optional keys:
+`buzon.style(text, opts)` wraps `text` in lipgloss styling. `opts` is a table with optional keys:
 
 | Key                                                                  | Type   | Description                                                  |
 | -------------------------------------------------------------------- | ------ | ------------------------------------------------------------ |
@@ -481,50 +481,50 @@ Caveat: the body string already contains ANSI escape sequences from the HTML→t
 
 ## Marketplace
 
-Mailrail bundles a [plugin catalog](../marketplace.md) that you can browse and install from the terminal.
+Buzón bundles a [plugin catalog](../marketplace.md) that you can browse and install from the terminal.
 
 ### Browse Plugins
 
 Open the interactive TUI marketplace:
 
 ```bash
-mailrail marketplace
+buzon marketplace
 ```
 
-Use `j/k` or arrow keys to navigate, `Enter` to install a plugin, and `q` to quit. You can also access it from Mailrail's main menu.
+Use `j/k` or arrow keys to navigate, `Enter` to install a plugin, and `q` to quit. You can also access it from Buzón's main menu.
 
 ### Install a Plugin
 
 Install a bundled plugin by name:
 
 ```bash
-mailrail install plugin hello
+buzon install plugin hello
 ```
 
 Install from a local file:
 
 ```bash
-mailrail install path/to/my_plugin.lua
+buzon install path/to/my_plugin.lua
 ```
 
-Plugins are saved to `~/.config/mailrail/plugins/` and loaded on next startup.
+Plugins are saved to `~/.config/buzon/plugins/` and loaded on next startup.
 
 ### Configure a Plugin
 
 Open an installed plugin in your editor to change its settings:
 
 ```bash
-mailrail config hello          # opens ~/.config/mailrail/plugins/hello.lua
-mailrail config                # opens ~/.config/mailrail/config.json
+buzon config hello          # opens ~/.config/buzon/plugins/hello.lua
+buzon config                # opens ~/.config/buzon/config.json
 ```
 
 ### Submit Your Plugin
 
-Anyone can add their plugin to the Mailrail marketplace by submitting a pull request to the [mailrail repository](https://github.com/dcaceresc/mailrail).
+Anyone can add their plugin to the Buzón marketplace by submitting a pull request to the [buzon repository](https://github.com/dcaceresc/buzon).
 
 1. Write your plugin as a `.lua` file following the API documented on this page.
 
-2. Add an entry to [`plugins/registry.json`](https://github.com/dcaceresc/mailrail/blob/master/plugins/registry.json):
+2. Add an entry to [`plugins/registry.json`](https://github.com/dcaceresc/buzon/blob/master/plugins/registry.json):
 
    ```json
    {
@@ -536,14 +536,14 @@ Anyone can add their plugin to the Mailrail marketplace by submitting a pull req
    }
    ```
 
-   The `url` field points to where your plugin file is hosted. If you include the `.lua` file directly in the Mailrail repo, you can omit `url` and it will default to the `plugins/` directory.
+   The `url` field points to where your plugin file is hosted. If you include the `.lua` file directly in the Buzón repo, you can omit `url` and it will default to the `plugins/` directory.
 
 3. Submit your pull request. Once merged, your plugin will appear in the TUI marketplace and CLI in the next release.
 
 **Guidelines:**
 - Keep plugins focused — one plugin, one purpose.
 - Include a comment header in your `.lua` file with a description.
-- Test your plugin with the latest version of Mailrail before submitting.
+- Test your plugin with the latest version of Buzón before submitting.
 - Plugins run in a sandboxed environment — no external dependencies are available.
 
 ## Example Plugins
@@ -564,7 +564,7 @@ The repository includes 35+ example plugins. Here are a few to get started:
 | `toggle_read.lua`  | Toggle read/unread on the selected email (configurable keybind) |
 | `prevent_auto_read.lua` | Prevent emails from being auto-marked as read when opened |
 
-See how to browse plugins in the [Plugin Marketplace guide](../marketplace.md) or run `mailrail marketplace`.
+See how to browse plugins in the [Plugin Marketplace guide](../marketplace.md) or run `buzon marketplace`.
 
 ## Security
 
@@ -578,4 +578,4 @@ Plugins run in a sandboxed Lua 5.1 environment. The following standard libraries
 
 The `os`, `io`, and `debug` libraries are **not** available. Plugins cannot access the filesystem or execute system commands.
 
-Plugins can make HTTP requests via `mailrail.http()`, with built-in safety limits: 10-second timeout, 1 MB response cap, and only `http`/`https` schemes.
+Plugins can make HTTP requests via `buzon.http()`, with built-in safety limits: 10-second timeout, 1 MB response cap, and only `http`/`https` schemes.

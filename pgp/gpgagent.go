@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/buzon/internal/loglevel"
 )
 
 // gpgAgentDecryptMIME decrypts a multipart/encrypted MIME message (RFC 3156)

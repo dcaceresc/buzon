@@ -2,7 +2,7 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 func (m *Settings) updateContacts(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {

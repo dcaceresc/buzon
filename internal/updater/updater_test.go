@@ -20,9 +20,9 @@ import (
 
 func TestArtifactNames(t *testing.T) {
 	for _, tc := range []struct{ system, arch, archive, exe string }{
-		{"linux", "amd64", "mailrail_0.1.0_linux_amd64.tar.gz", "mailrail"},
-		{"darwin", "arm64", "mailrail_0.1.0_darwin_arm64.tar.gz", "mailrail"},
-		{"windows", "amd64", "mailrail_0.1.0_windows_amd64.zip", "mailrail.exe"},
+		{"linux", "amd64", "buzon_0.1.0_linux_amd64.tar.gz", "buzon"},
+		{"darwin", "arm64", "buzon_0.1.0_darwin_arm64.tar.gz", "buzon"},
+		{"windows", "amd64", "buzon_0.1.0_windows_amd64.zip", "buzon.exe"},
 	} {
 		t.Run(tc.system, func(t *testing.T) {
 			name, binary := artifactNames("v0.1.0", tc.system, tc.arch)
@@ -56,7 +56,7 @@ func TestUpdate(t *testing.T) {
 			}
 			name := archiveName
 			if tc.missingAsset {
-				name = "mailrail_0.2.0_other_arch.zip"
+				name = "buzon_0.2.0_other_arch.zip"
 			}
 			release := githubRelease{TagName: tag, Assets: []asset{
 				{Name: name, URL: releaseURL + name},
@@ -101,7 +101,7 @@ func TestUpdate(t *testing.T) {
 
 func TestReplaceWindowsRestoresOldExecutable(t *testing.T) {
 	dir := t.TempDir()
-	executable := filepath.Join(dir, "mailrail.exe")
+	executable := filepath.Join(dir, "buzon.exe")
 	replacement := filepath.Join(dir, "new.exe")
 	if err := os.WriteFile(executable, []byte("old"), 0600); err != nil {
 		t.Fatal(err)

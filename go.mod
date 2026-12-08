@@ -1,4 +1,4 @@
-module github.com/dcaceresc/mailrail
+module github.com/dcaceresc/buzon
 
 go 1.26.11
 

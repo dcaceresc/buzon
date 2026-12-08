@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // End-to-end coverage for the maildir dispatch path in the fetcher package.

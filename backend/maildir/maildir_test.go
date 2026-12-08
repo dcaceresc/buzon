@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // seenSuffix returns the on-disk suffix go-maildir appends for a message that

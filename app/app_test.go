@@ -12,19 +12,19 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonclient"
-	"github.com/dcaceresc/mailrail/daemonrpc"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/internal/palette"
-	"github.com/dcaceresc/mailrail/internal/testhome"
-	"github.com/dcaceresc/mailrail/plugin"
-	"github.com/dcaceresc/mailrail/tui"
-	"github.com/dcaceresc/mailrail/view"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonclient"
+	"github.com/dcaceresc/buzon/daemonrpc"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/palette"
+	"github.com/dcaceresc/buzon/internal/testhome"
+	"github.com/dcaceresc/buzon/plugin"
+	"github.com/dcaceresc/buzon/tui"
+	"github.com/dcaceresc/buzon/view"
 	"github.com/zalando/go-keyring"
 )
 
-// TestMain keeps the tests away from the developer's real mailrail config and
+// TestMain keeps the tests away from the developer's real buzon config and
 // caches.
 func TestMain(m *testing.M) {
 	// Image protocol detection changes inside tmux.
@@ -1043,7 +1043,7 @@ func TestFailedSendDuringQuitWaitCancelsTheQuit(t *testing.T) {
 	done := awaitMsg[sendFinishedMsg](t, msgs, nil)
 	_, cmd := m.Update(done)
 	if m.quitting || hasQuit(cmd) {
-		t.Fatal("mailrail quit over a failed send, so the user never saw the error")
+		t.Fatal("buzon quit over a failed send, so the user never saw the error")
 	}
 	if _, ok := m.current.(*tui.Composer); !ok || !m.showErrorNotif {
 		t.Fatalf("after the failed send current is %T (error shown: %v); want the composer back with the error", m.current, m.showErrorNotif)

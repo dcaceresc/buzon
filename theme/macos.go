@@ -4,7 +4,7 @@ import (
 	"runtime"
 
 	"charm.land/lipgloss/v2"
-	"github.com/dcaceresc/mailrail/clib/macos"
+	"github.com/dcaceresc/buzon/clib/macos"
 )
 
 // MacOSNativeTheme returns the 'Native' theme updated with the current macOS

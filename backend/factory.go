@@ -3,7 +3,7 @@ package backend
 import (
 	"fmt"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // NewFunc is the constructor signature for backend providers.

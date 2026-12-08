@@ -6,7 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/theme"
 	overlay "github.com/floatpane/bubble-overlay"
 )
 

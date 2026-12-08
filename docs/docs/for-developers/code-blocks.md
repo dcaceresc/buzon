@@ -1,10 +1,10 @@
 # Code Blocks in Email View
 
-Mailrail renders fenced code blocks inside emails as styled terminal boxes with a language label and syntax highlighting. This works for both Markdown-formatted plain-text emails and HTML emails containing `<pre><code>` blocks.
+Buzón renders fenced code blocks inside emails as styled terminal boxes with a language label and syntax highlighting. This works for both Markdown-formatted plain-text emails and HTML emails containing `<pre><code>` blocks.
 
 ## How It Looks
 
-When you open an email containing a fenced code block, Mailrail renders it in a rounded box. The language is shown as a highlighted label above the code, and the code itself is colorized:
+When you open an email containing a fenced code block, Buzón renders it in a rounded box. The language is shown as a highlighted label above the code, and the code itself is colorized:
 
 ```
  ╭──────────────────────────────────╮

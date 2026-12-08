@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/internal/testhome"
+	"github.com/dcaceresc/buzon/internal/testhome"
 )
 
 func newTestMarketplace() Marketplace {

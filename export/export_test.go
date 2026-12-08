@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/buzon/fetcher"
 )
 
 func sampleRawEmail() []byte {

@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
-	"github.com/dcaceresc/mailrail/clib"
+	"github.com/dcaceresc/buzon/clib"
 )
 
 func TestRemoteImagesRequireOptInWhileInlineImagesRender(t *testing.T) {

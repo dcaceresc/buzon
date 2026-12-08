@@ -11,10 +11,10 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/clib"
-	"github.com/dcaceresc/mailrail/internal/htmlsanitizer"
-	"github.com/dcaceresc/mailrail/internal/loglevel"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/clib"
+	"github.com/dcaceresc/buzon/internal/htmlsanitizer"
+	"github.com/dcaceresc/buzon/internal/loglevel"
+	"github.com/dcaceresc/buzon/theme"
 	"golang.org/x/term"
 )
 
@@ -380,7 +380,7 @@ func dataURIBase64(uri string) string {
 // imageRowPlaceholderPrefix is used to mark where image row spacing should be inserted.
 // This prevents the newline-collapsing regex from removing intentional spacing.
 // Uses brackets instead of angle brackets to avoid being interpreted as HTML tags.
-const imageRowPlaceholderPrefix = "[[MAILRAIL_IMG_ROWS:"
+const imageRowPlaceholderPrefix = "[[BUZON_IMG_ROWS:"
 const imageRowPlaceholderSuffix = "]]"
 
 // maxImageCellHeight returns the default maximum number of terminal rows an
@@ -671,9 +671,9 @@ func processBody(rawBody, mimeType string, inline map[string]string, h1Style, h2
 
 // imageMarkerPrefix starts the marker line that records where an inline
 // image begins. Markers survive wrapping and are removed by Finalize.
-const imageMarkerPrefix = "[[MAILRAIL_IMG:"
+const imageMarkerPrefix = "[[BUZON_IMG:"
 
-var imageMarkerRegex = regexp.MustCompile(`\[\[MAILRAIL_IMG:(\d+)\]\]`)
+var imageMarkerRegex = regexp.MustCompile(`\[\[BUZON_IMG:(\d+)\]\]`)
 
 // remoteImageSet holds the remote images of one render: the downloaded
 // payloads and the URLs that were wanted but could not be shown.

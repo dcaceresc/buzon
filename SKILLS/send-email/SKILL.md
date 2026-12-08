@@ -8,14 +8,14 @@ description: >
 
 # Send Email Skill
 
-Send emails from the terminal using mailrail's configured accounts.
+Send emails from the terminal using buzon's configured accounts.
 
 ## How It Works
 
-Mailrail has a `send` CLI subcommand that sends emails non-interactively:
+Buzón has a `send` CLI subcommand that sends emails non-interactively:
 
 ```
-mailrail send --to <recipients> --subject <subject> --body <body> [flags]
+buzon send --to <recipients> --subject <subject> --body <body> [flags]
 ```
 
 ## Available Flags
@@ -47,36 +47,36 @@ mailrail send --to <recipients> --subject <subject> --body <body> [flags]
 
 Simple email:
 ```bash
-mailrail send --to alice@example.com --subject "Meeting tomorrow" --body "Hi Alice, can we meet at 2pm?"
+buzon send --to alice@example.com --subject "Meeting tomorrow" --body "Hi Alice, can we meet at 2pm?"
 ```
 
 From a specific account:
 ```bash
-mailrail send --from work@company.com --to client@example.com --subject "Invoice" --body "Please find the invoice attached." --attach ~/Documents/invoice.pdf
+buzon send --from work@company.com --to client@example.com --subject "Invoice" --body "Please find the invoice attached." --attach ~/Documents/invoice.pdf
 ```
 
 Multiple recipients with CC:
 ```bash
-mailrail send --to alice@example.com,bob@example.com --cc manager@example.com --subject "Project update" --body "The project is on track."
+buzon send --to alice@example.com,bob@example.com --cc manager@example.com --subject "Project update" --body "The project is on track."
 ```
 
 Long body from stdin:
 ```bash
-cat ~/notes/report.md | mailrail send --to team@example.com --subject "Weekly Report" --body -
+cat ~/notes/report.md | buzon send --to team@example.com --subject "Weekly Report" --body -
 ```
 
 Multiple attachments:
 ```bash
-mailrail send --to alice@example.com --subject "Files" --body "Here are the files." --attach report.pdf --attach data.csv
+buzon send --to alice@example.com --subject "Files" --body "Here are the files." --attach report.pdf --attach data.csv
 ```
 
 No signature:
 ```bash
-mailrail send --to alice@example.com --subject "Quick note" --body "Thanks!" --signature=false
+buzon send --to alice@example.com --subject "Quick note" --body "Thanks!" --signature=false
 ```
 
 ## Account Configuration
 
-Accounts are configured in `~/.config/mailrail/config.json`. The `--from` flag matches against both the login email and fetch email fields. If omitted, the first configured account is used.
+Accounts are configured in `~/.config/buzon/config.json`. The `--from` flag matches against both the login email and fetch email fields. If omitted, the first configured account is used.
 
-To list configured accounts, the user can check their mailrail settings in the TUI.
+To list configured accounts, the user can check their buzon settings in the TUI.

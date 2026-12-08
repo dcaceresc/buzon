@@ -14,7 +14,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/buzon/theme"
 	mailpatch "github.com/floatpane/go-mailpatch"
 	"golang.org/x/term"
 )

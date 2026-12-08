@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/i18n"
 )
 
 type generalOption struct {

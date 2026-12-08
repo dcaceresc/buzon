@@ -1,7 +1,7 @@
 -- greeting.lua
 -- Shows a random motivational greeting on startup.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
 local greetings = {
     "Ready to tackle your inbox!",
@@ -12,7 +12,7 @@ local greetings = {
     "Email: the original social network.",
 }
 
-mailrail.on("startup", function()
+buzon.on("startup", function()
     local pick = greetings[math.random(#greetings)]
-    mailrail.notify(pick, 3)
+    buzon.notify(pick, 3)
 end)

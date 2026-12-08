@@ -1,6 +1,6 @@
-# Contributing to Mailrail
+# Contributing to Buzón
 
-Thank you for your interest in contributing to Mailrail! This guide will help you get started.
+Thank you for your interest in contributing to Buzón! This guide will help you get started.
 
 ## Getting Started
 
@@ -11,15 +11,15 @@ Thank you for your interest in contributing to Mailrail! This guide will help yo
 ### Setup
 
 ```bash
-git clone https://github.com/dcaceresc/mailrail.git
-cd mailrail
+git clone https://github.com/dcaceresc/buzon.git
+cd buzon
 go mod tidy
 ```
 
 ### Build & Run
 
 ```bash
-make build     # builds to bin/mailrail
+make build     # builds to bin/buzon
 make run       # builds and runs in one step
 ```
 

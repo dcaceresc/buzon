@@ -6,8 +6,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/tui"
 	overlay "github.com/floatpane/bubble-overlay"
 )
 
@@ -33,7 +33,7 @@ const (
 	toastSlotAction
 	// toastSlotSend is the send notice ("Sending email...").
 	toastSlotSend
-	// toastSlotPlugin is a plugin's notification (mailrail.notify).
+	// toastSlotPlugin is a plugin's notification (buzon.notify).
 	toastSlotPlugin
 )
 
@@ -355,7 +355,7 @@ func (m *Model) armErrorNotif(d time.Duration) tea.Cmd {
 	return tea.Tick(d, func(time.Time) tea.Msg { return clearErrorNotifMsg{gen: gen} })
 }
 
-// pluginToast is the toast a plugin asked for (mailrail.notify): its kind
+// pluginToast is the toast a plugin asked for (buzon.notify): its kind
 // ("info" unless "warning" or "error"), title and message, closable with
 // the dismiss key unless the plugin made it close only by itself.
 func pluginToast(msg tui.PluginNotifyMsg) tui.Toast {

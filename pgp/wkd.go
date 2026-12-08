@@ -14,7 +14,7 @@ import (
 
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
-	"github.com/dcaceresc/mailrail/internal/httpclient"
+	"github.com/dcaceresc/buzon/internal/httpclient"
 )
 
 // wkdDirectURL builds the "direct" WKD URL for an email address.

@@ -2,9 +2,9 @@
 -- Estimates reading time based on word count while composing.
 -- Assumes ~200 words per minute average reading speed.
 
-local mailrail = require("mailrail")
+local buzon = require("buzon")
 
-mailrail.on("composer_updated", function(state)
+buzon.on("composer_updated", function(state)
     local words = 0
     for _ in state.body:gmatch("%S+") do
         words = words + 1
@@ -12,9 +12,9 @@ mailrail.on("composer_updated", function(state)
     if words > 0 then
         local minutes = math.ceil(words / 200)
         if minutes <= 1 then
-            mailrail.set_status("composer", "~1 min read")
+            buzon.set_status("composer", "~1 min read")
         else
-            mailrail.set_status("composer", "~" .. minutes .. " min read")
+            buzon.set_status("composer", "~" .. minutes .. " min read")
         end
     end
 end)

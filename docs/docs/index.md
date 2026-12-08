@@ -1,21 +1,19 @@
-# Welcome to Mailrail
+# Welcome to Buzón
 
-**Mailrail** is a modern, beautiful, and feature-rich email client for the terminal, designed for speed and efficiency.
-
-![Mailrail UI](assets/overview/mailrailui.png)
+**Buzón** is a modern, beautiful, and feature-rich email client for the terminal, designed for speed and efficiency.
 
 ## Getting Started
 
 Ready to dive in? Here are a few places to start:
 
-- [Installation Guide](installation.md) - Get Mailrail running on your machine
+- [Installation Guide](installation.md) - Get Buzón running on your machine
 - [Usage & Shortcuts](usage.md) - Learn how to navigate the interface
 - [Configuration](Configuration.md) - Set up your accounts and preferences
 - [Localization](localization.md) - Add or edit translations for your language
 
 ## Core Features
 
-Mailrail is packed with features to make email management in the terminal a breeze:
+Buzón is packed with features to make email management in the terminal a breeze:
 
 - [Email Management](Features/EMAIL_MANAGEMENT.md) - Read, reply, delete, and archive emails.
 - [Composing](Features/COMPOSING.md) - Write emails in Markdown with rich formatting support.
@@ -25,9 +23,9 @@ Mailrail is packed with features to make email management in the terminal a bree
 - [UI](Features/UI.md) - A responsive, tabbed interface with color-coding and clear focus management.
 - [Advanced](Features/ADVANCED.md) - GitHub release updates and smart image rendering.
 - [CLI](Features/CLI.md) - Send emails and manage accounts from the command line.
-- [AI Agents](Features/AI_AGENTS.md) - Let AI coding agents send emails through Mailrail.
+- [AI Agents](Features/AI_AGENTS.md) - Let AI coding agents send emails through Buzón.
 - [AI Rewrite](setup-guides/ai-rewrite.md) - Rewrite email drafts using your favorite AI models.
-- [Plugins](Features/Plugins.md) - Extend Mailrail with Lua plugins.
+- [Plugins](Features/Plugins.md) - Extend Buzón with Lua plugins.
 
 ### Image & Hyperlink Support
 
@@ -36,4 +34,4 @@ Mailrail is packed with features to make email management in the terminal a bree
 
 ---
 
-Join the community and contribute on [GitHub](https://github.com/dcaceresc/mailrail)!
+Join the community and contribute on [GitHub](https://github.com/dcaceresc/buzon)!

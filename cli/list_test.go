@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dcaceresc/mailrail/backend"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/buzon/backend"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonclient"
 )
 
 // mockListService is a mock implementation of the daemonclient.Service for testing.

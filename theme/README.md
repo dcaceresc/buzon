@@ -1,13 +1,13 @@
 # theme
 
-The `theme` package defines the color palette system for Mailrail's terminal UI. It provides built-in themes and supports user-created custom themes.
+The `theme` package defines the color palette system for Buzón's terminal UI. It provides built-in themes and supports user-created custom themes.
 
 ## Architecture
 
 Each theme is a set of named colors (accent, danger, warning, link, etc.) used consistently across all UI components. The package:
 
-- Defines 7 built-in themes: Mailrail, Native, Rose, Lavender, Ocean, Peach, and Catppuccin Mocha
-- Supports custom themes loaded from `~/.config/mailrail/themes/*.json`
+- Defines 7 built-in themes: Buzón, Native, Rose, Lavender, Ocean, Peach, and Catppuccin Mocha
+- Supports custom themes loaded from `~/.config/buzon/themes/*.json`
 - Maintains a global `ActiveTheme` variable that all UI components reference
 - Uses Lip Gloss color values for terminal-compatible color rendering
 

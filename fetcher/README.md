@@ -4,7 +4,7 @@ The `fetcher` package handles all email retrieval operations over IMAP. It conne
 
 ## Architecture
 
-This package is the IMAP client layer for Mailrail. It:
+This package is the IMAP client layer for Buzón. It:
 
 - Establishes TLS/STARTTLS connections to IMAP servers based on account configuration
 - Fetches email lists with pagination and per-account filtering (using `FetchEmail` to match relevant messages)

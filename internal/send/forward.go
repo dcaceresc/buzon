@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 // fetchAttachment loads one MIME part from the server. It is a variable so
@@ -135,7 +135,7 @@ func NewForwardedMessage(email fetcher.Email, atts []config.ForwardedAttachment)
 	}
 	var textHdr, htmlHdr strings.Builder
 	textHdr.WriteString("\n\n---------- Forwarded message ----------\n")
-	htmlHdr.WriteString("<div class=\"mailrail-forward-header\" style=\"padding-left:1ex;border-left:2px solid #ccc;margin:1em 0\">---------- Forwarded message ----------<br>")
+	htmlHdr.WriteString("<div class=\"buzon-forward-header\" style=\"padding-left:1ex;border-left:2px solid #ccc;margin:1em 0\">---------- Forwarded message ----------<br>")
 	for _, l := range lines {
 		if l[1] == "" {
 			continue

@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/spellcheck"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/spellcheck"
 )
 
 // newTestSpellChecker returns a spelling checker that knows only words.

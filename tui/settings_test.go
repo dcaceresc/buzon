@@ -12,10 +12,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/i18n"
-	"github.com/dcaceresc/mailrail/internal/testhome"
-	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/i18n"
+	"github.com/dcaceresc/buzon/internal/testhome"
+	"github.com/dcaceresc/buzon/plugin"
 )
 
 func settingsKey(s string) tea.KeyPressMsg {
@@ -582,11 +582,11 @@ func TestSettingsSwitchClicksFlipAtOnce(t *testing.T) {
 	t.Run("plugin", func(t *testing.T) {
 		home := t.TempDir()
 		testhome.Use(t, home)
-		dir := filepath.Join(home, ".config", "mailrail", "plugins")
+		dir := filepath.Join(home, ".config", "buzon", "plugins")
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			t.Fatal(err)
 		}
-		src := `require("mailrail").settings({flag = {type = "boolean", default = false, label = "Flag"}})`
+		src := `require("buzon").settings({flag = {type = "boolean", default = false, label = "Flag"}})`
 		if err := os.WriteFile(filepath.Join(dir, "demo.lua"), []byte(src), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -708,7 +708,7 @@ func TestSettingsCachesRefreshOnPageEntry(t *testing.T) {
 	s.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shown := func(text string) bool { return strings.Contains(ansi.Strip(s.View().Content), text) }
 
-	dir := filepath.Join(home, ".config", "mailrail", "themes")
+	dir := filepath.Join(home, ".config", "buzon", "themes")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}

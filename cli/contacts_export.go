@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/buzon/config"
 	"golang.org/x/term"
 )
 
@@ -25,7 +25,7 @@ func RunContactsExport(args []string) error {
 	}
 
 	if *help {
-		fmt.Println("Usage: mailrail contacts export [flags]")
+		fmt.Println("Usage: buzon contacts export [flags]")
 		fmt.Println("")
 		fmt.Println("Export contacts from cache to JSON or CSV format.")
 		fmt.Println("")
@@ -33,10 +33,10 @@ func RunContactsExport(args []string) error {
 		fs.PrintDefaults()
 		fmt.Println("")
 		fmt.Println("Examples:")
-		fmt.Println("  mailrail contacts export              # JSON to stdout")
-		fmt.Println("  mailrail contacts export -f csv       # CSV to stdout")
-		fmt.Println("  mailrail contacts export -o out.json  # JSON to file")
-		fmt.Println("  mailrail contacts export -f csv --no-header  # CSV without headers")
+		fmt.Println("  buzon contacts export              # JSON to stdout")
+		fmt.Println("  buzon contacts export -f csv       # CSV to stdout")
+		fmt.Println("  buzon contacts export -o out.json  # JSON to file")
+		fmt.Println("  buzon contacts export -f csv --no-header  # CSV without headers")
 		return nil
 	}
 

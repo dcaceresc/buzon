@@ -6,10 +6,10 @@ import (
 	udsrpc "github.com/floatpane/go-uds-jsonrpc"
 )
 
-// appName is the per-user runtime directory namespace for mailrail's daemon
-// files. It matches the historical layout: $XDG_RUNTIME_DIR/mailrail/ on Linux,
-// ~/Library/Caches/mailrail/ on macOS.
-const appName = "mailrail"
+// appName is the per-user runtime directory namespace for buzon's daemon
+// files. It matches the historical layout: $XDG_RUNTIME_DIR/buzon/ on Linux,
+// ~/Library/Caches/buzon/ on macOS.
+const appName = "buzon"
 
 // SocketPath returns the path to the daemon's Unix domain socket.
 func SocketPath() string {

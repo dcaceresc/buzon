@@ -23,8 +23,8 @@ func TestPluginSettingsSchemaAndProxy(t *testing.T) {
 	defer m.Close()
 
 	src := `
-		local mailrail = require("mailrail")
-		cfg = mailrail.settings({
+		local buzon = require("buzon")
+		cfg = buzon.settings({
 			enabled = {type = "boolean", default = true, label = "Enabled"},
 			limit   = {type = "number",  default = 5,    label = "Limit"},
 			suffix  = {type = "string",  default = "!"},
@@ -82,8 +82,8 @@ func TestPluginSettingsLoadValues(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local mailrail = require("mailrail")
-		cfg = mailrail.settings({
+		local buzon = require("buzon")
+		cfg = buzon.settings({
 			enabled = {type = "boolean", default = true},
 			limit   = {type = "number",  default = 5},
 		})
@@ -119,8 +119,8 @@ func TestPluginSettingsProxyReadOnly(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local mailrail = require("mailrail")
-		cfg = mailrail.settings({enabled = {type = "boolean", default = true}})
+		local buzon = require("buzon")
+		cfg = buzon.settings({enabled = {type = "boolean", default = true}})
 	`)
 
 	err := m.state.DoString(`cfg.enabled = false`)
@@ -134,9 +134,9 @@ func TestPluginSettingsRequiresLoadingPlugin(t *testing.T) {
 	defer m.Close()
 
 	// currentPlugin is empty (no loadPlugin in flight)
-	err := m.state.DoString(`require("mailrail").settings({foo = {type = "boolean", default = false}})`)
+	err := m.state.DoString(`require("buzon").settings({foo = {type = "boolean", default = false}})`)
 	if err == nil {
-		t.Fatal("expected error when calling mailrail.settings outside plugin load")
+		t.Fatal("expected error when calling buzon.settings outside plugin load")
 	}
 }
 
@@ -145,8 +145,8 @@ func TestPluginSettingsCoercion(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local mailrail = require("mailrail")
-		mailrail.settings({
+		local buzon = require("buzon")
+		buzon.settings({
 			flag = {type = "boolean", default = false},
 			n    = {type = "number",  default = 0},
 		})
@@ -177,10 +177,10 @@ func TestPluginSettingsAccessibleFromHook(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local mailrail = require("mailrail")
-		local cfg = mailrail.settings({n = {type = "number", default = 1}})
+		local buzon = require("buzon")
+		local cfg = buzon.settings({n = {type = "number", default = 1}})
 		seen = nil
-		mailrail.on("custom", function() seen = cfg.n end)
+		buzon.on("custom", function() seen = cfg.n end)
 	`)
 
 	// Fire hook before any override

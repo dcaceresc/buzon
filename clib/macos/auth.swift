@@ -66,7 +66,7 @@ func sendResponse(status: AuthResult, message: String?) {
 }
 
 let args = ProcessInfo.processInfo.arguments
-let reason = args.count > 1 ? args[1] : "Authenticate to unlock Mailrail"
+let reason = args.count > 1 ? args[1] : "Authenticate to unlock Buzón"
 
 authenticate(reason: reason)
 

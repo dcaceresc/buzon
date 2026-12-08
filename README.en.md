@@ -1,31 +1,33 @@
-# Mailrail
+# Buzón
 
-<img src="assets/logo.png" width="96" height="96" alt="Mailrail">
+<p align="center">
+  <img src="assets/banner.png" alt="Buzón. A postal box with a letter slot.">
+</p>
 
 [Leer en español](README.md)
 
-Mailrail is a terminal email client built in Go with Bubble Tea. It is a fork of [Matcha](https://github.com/floatpane/matcha) with its own command and settings. Its first planned feature is **Google Chat inside the terminal interface**, with background notifications for supported desktops.
+Buzón is a terminal email client built in Go with Bubble Tea. It is a fork of [Matcha](https://github.com/floatpane/matcha) with its own command and settings. Its first planned feature is **Google Chat inside the terminal interface**, with background notifications for supported desktops.
 
 ## Install
 
 Use the Go version in [go.mod](go.mod) and a C compiler. On Linux, you also need the PC/SC headers. See the [installation guide](docs/docs/installation.md) for platform prerequisites.
 
 ```sh
-go install github.com/dcaceresc/mailrail@latest
-mailrail --version
+go install github.com/dcaceresc/buzon@latest
+buzon --version
 ```
 
 If the command is missing, add the directory shown by `go env GOBIN` to your `PATH`. If that value is empty, use the `bin` directory under `go env GOPATH`.
 
-You can also download a binary for your platform from [GitHub Releases](https://github.com/dcaceresc/mailrail/releases). Run `mailrail update` to update it.
+You can also download a binary for your platform from [GitHub Releases](https://github.com/dcaceresc/buzon/releases). Run `buzon update` to update it.
 
 ## Email workflow
 
 - Add an account from **Settings** to read, compose and send email.
-- Run `./mailrail daemon start` to keep mail syncing when the terminal interface is closed. Use `./mailrail daemon status` to check the service.
+- Run `./buzon daemon start` to keep mail syncing when the terminal interface is closed. Use `./buzon daemon status` to check the service.
 - Desktop mail notifications are available on Linux and macOS. On Linux, the notifier uses `notify-send`.
 
-Mailrail uses its own configuration and credential identifiers. Set up your accounts in Mailrail on first launch.
+Buzón uses its own configuration and credential identifiers. Set up your accounts in Buzón on first launch.
 
 ## Google Chat
 

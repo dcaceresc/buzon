@@ -12,16 +12,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/dcaceresc/mailrail/backend"
-	_ "github.com/dcaceresc/mailrail/backend/imap"    // register imap backend for directService
-	_ "github.com/dcaceresc/mailrail/backend/jmap"    // register jmap backend for directService
-	_ "github.com/dcaceresc/mailrail/backend/maildir" // register maildir backend for directService
-	_ "github.com/dcaceresc/mailrail/backend/pop3"    // register pop3 backend for directService
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonrpc"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/internal/loglevel"
-	"github.com/dcaceresc/mailrail/sender"
+	"github.com/dcaceresc/buzon/backend"
+	_ "github.com/dcaceresc/buzon/backend/imap"    // register imap backend for directService
+	_ "github.com/dcaceresc/buzon/backend/jmap"    // register jmap backend for directService
+	_ "github.com/dcaceresc/buzon/backend/maildir" // register maildir backend for directService
+	_ "github.com/dcaceresc/buzon/backend/pop3"    // register pop3 backend for directService
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonrpc"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/loglevel"
+	"github.com/dcaceresc/buzon/sender"
 )
 
 // Service abstracts daemon-backed vs direct email operations.

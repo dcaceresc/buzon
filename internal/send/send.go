@@ -15,13 +15,13 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/dcaceresc/mailrail/clib"
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/daemonclient"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/gitmail"
-	"github.com/dcaceresc/mailrail/sender"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/clib"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/daemonclient"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/gitmail"
+	"github.com/dcaceresc/buzon/sender"
+	"github.com/dcaceresc/buzon/tui"
 	calendar "github.com/floatpane/go-icalendar"
 	mailpatch "github.com/floatpane/go-mailpatch"
 	patchapply "github.com/floatpane/go-patchapply"
@@ -123,7 +123,7 @@ func ExtractInlineImages(body string) (string, InlineImages) {
 			log.Printf("Could not read image file %s: %v", imgPath, err)
 			continue
 		}
-		cid := fmt.Sprintf("%s%s@%s", uuid.NewString(), filepath.Ext(imgPath), "mailrail")
+		cid := fmt.Sprintf("%s%s@%s", uuid.NewString(), filepath.Ext(imgPath), "buzon")
 		images[cid] = imgData
 		body = strings.Replace(body, imgPath, "cid:"+cid, 1)
 	}
@@ -268,7 +268,7 @@ func ResolveAccount(cfg *config.Config, from string) *config.Account {
 	return account
 }
 
-// RunSendCLI implements the CLI entrypoint for `mailrail send`.
+// RunSendCLI implements the CLI entrypoint for `buzon send`.
 // It sends an email non-interactively using a configured account.
 func RunSendCLI(args []string, exitFn func(int)) {
 	fs := flag.NewFlagSet("send", flag.ExitOnError)
@@ -288,7 +288,7 @@ func RunSendCLI(args []string, exitFn func(int)) {
 	fs.Var(&attachments, "attach", "Attachment file path (can be repeated)")
 
 	fs.Usage = func() {
-		log.Println("Usage: mailrail send [flags]")
+		log.Println("Usage: buzon send [flags]")
 		log.Println()
 		log.Println("Send an email non-interactively using a configured account.")
 		log.Println()
@@ -296,9 +296,9 @@ func RunSendCLI(args []string, exitFn func(int)) {
 		fs.PrintDefaults()
 		log.Println()
 		log.Println("Examples:")
-		log.Println(`  mailrail send --to user@example.com --subject "Hello" --body "Hi there"`)
-		log.Println(`  echo "Body text" | mailrail send --to user@example.com --subject "Hello" --body -`)
-		log.Println(`  mailrail send --to user@example.com --subject "Report" --body "See attached" --attach report.pdf`)
+		log.Println(`  buzon send --to user@example.com --subject "Hello" --body "Hi there"`)
+		log.Println(`  echo "Body text" | buzon send --to user@example.com --subject "Hello" --body -`)
+		log.Println(`  buzon send --to user@example.com --subject "Report" --body "See attached" --attach report.pdf`)
 	}
 
 	if err := fs.Parse(args); err != nil {
@@ -331,7 +331,7 @@ func RunSendCLI(args []string, exitFn func(int)) {
 		return
 	}
 	if !cfg.HasAccounts() {
-		log.Println("Error: no accounts configured. Run mailrail to set up an account first.")
+		log.Println("Error: no accounts configured. Run buzon to set up an account first.")
 		exitFn(1)
 		return
 	}

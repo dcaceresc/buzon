@@ -3,10 +3,10 @@ package emailactions
 import (
 	"testing"
 
-	"github.com/dcaceresc/mailrail/config"
-	"github.com/dcaceresc/mailrail/fetcher"
-	"github.com/dcaceresc/mailrail/internal/emailstore"
-	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/emailstore"
+	"github.com/dcaceresc/buzon/tui"
 )
 
 type fakeFolderInbox struct {

@@ -5,7 +5,7 @@
 -- Configuration: Set the API_URL, API_KEY, and MODEL variables below.
 -- Works with any OpenAI-compatible API (OpenAI, Ollama, llama.cpp, etc).
 
-local mailrail        = require("mailrail")
+local buzon        = require("buzon")
 
 -- Configuration
 local API_URL       = "http://localhost:11434/v1/chat/completions" -- Ollama default
@@ -29,11 +29,11 @@ Critical rules:
 - Match the tone and style requested by the user.
 - Keep similar length unless the user asks to shorten or expand.]]
 
-mailrail.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
-    mailrail.prompt("Rewrite instruction (e.g. 'make it more formal'):", function(instruction)
+buzon.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
+    buzon.prompt("Rewrite instruction (e.g. 'make it more formal'):", function(instruction)
         local body = state.body
         if body == "" then
-            mailrail.notify("Nothing to rewrite", 2)
+            buzon.notify("Nothing to rewrite", 2)
             return
         end
 
@@ -54,9 +54,9 @@ mailrail.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
             headers["Authorization"] = "Bearer " .. API_KEY
         end
 
-        mailrail.notify("Rewriting...", 10)
+        buzon.notify("Rewriting...", 10)
 
-        local res, err = mailrail.http({
+        local res, err = buzon.http({
             url = API_URL,
             method = "POST",
             headers = headers,
@@ -64,12 +64,12 @@ mailrail.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
         })
 
         if err then
-            mailrail.notify("AI error: " .. err, 3)
+            buzon.notify("AI error: " .. err, 3)
             return
         end
 
         if res.status ~= 200 then
-            mailrail.notify("AI returned status " .. res.status, 3)
+            buzon.notify("AI returned status " .. res.status, 3)
             return
         end
 
@@ -77,7 +77,7 @@ mailrail.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
         -- Response format: {"choices":[{"message":{"content":"..."}}]}
         local content = res.body:match('"content"%s*:%s*"(.-)"')
         if not content then
-            mailrail.notify("Could not parse AI response", 3)
+            buzon.notify("Could not parse AI response", 3)
             return
         end
 
@@ -86,7 +86,7 @@ mailrail.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
         content = content:gsub('\\"', '"')
         content = content:gsub('\\\\', '\\')
 
-        mailrail.set_compose_field("body", content)
-        mailrail.notify("Email rewritten", 2)
+        buzon.set_compose_field("body", content)
+        buzon.notify("Email rewritten", 2)
     end)
 end)
