@@ -1,4 +1,4 @@
-name: Flotpane Activity Monitor
+name: Mailrail Activity Monitor
 
 on:
   push:
@@ -20,9 +20,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Parse Event and Send Webhook
+        shell: bash
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL_AUDIT_LOG }}
         run: |
+          if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "Discord audit webhook is not configured. Skipping notification."
+            exit 0
+          fi
+
           EVENT_NAME="${{ github.event_name }}"
           ACTOR="${{ github.actor }}"
           REPO="${{ github.repository }}"
@@ -35,7 +41,7 @@ jobs:
           if [ "$EVENT_NAME" == "issues" ]; then
             TITLE="🐛 Issue $ACTION in $REPO"
             URL="${{ github.event.issue.html_url }}"
-          elif [ "$EVENT_NAME" == "pull_request" ]; then
+          elif [ "$EVENT_NAME" == "pull_request_target" ]; then
             TITLE="🔄 Pull Request $ACTION in $REPO"
             URL="${{ github.event.pull_request.html_url }}"
           elif [ "$EVENT_NAME" == "push" ]; then
@@ -56,13 +62,12 @@ jobs:
           fi
 
           # Use jq to safely build the JSON payload (prevents special characters from breaking the script)
-          # Color is set to 0 (Pitch Black) to match the Flotpane branding
           jq -n \
             --arg title "$TITLE" \
             --arg url "$URL" \
-            --arg desc "**User:** \`$ACTOR\` triggered \`$EVENT_NAME\`.\n\n[**View this activity on GitHub**]($url)" \
+            --arg desc "**User:** \`$ACTOR\` triggered \`$EVENT_NAME\`.\n\n[**View this activity on GitHub**]($URL)" \
             '{
-              username: "Flotpane Monitor",
+              username: "Mailrail Monitor",
               avatar_url: "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
               embeds: [{
                 title: $title,
@@ -70,4 +75,4 @@ jobs:
                 description: $desc,
                 color: 0
               }]
-            }' | curl -H "Content-Type: application/json" -d @- $DISCORD_WEBHOOK_URL
+            }' | curl --fail --silent --show-error -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"
