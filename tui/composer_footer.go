@@ -52,11 +52,15 @@ func (m *Composer) footerRow(l composerLayout) (string, []composerHit) {
 // sendButton draws the Send button: accent text, shaded under the pointer,
 // a solid accent pill while it has focus.
 func (m *Composer) sendButton() string {
-	label := " " + t("composer.send") + " "
+	return renderComposerButton(t("composer.send"), m.focusIndex == focusSend, m.hovered(hitButton, focusSend, -1))
+}
+
+func renderComposerButton(text string, focused, hovered bool) string {
+	label := " " + text + " "
 	switch {
-	case m.focusIndex == focusSend:
+	case focused:
 		return composerStyles.sendFocused.Render(label)
-	case m.hovered(hitButton, focusSend, -1):
+	case hovered:
 		return composerStyles.sendHover.Render(label)
 	}
 	return composerStyles.send.Render(label)

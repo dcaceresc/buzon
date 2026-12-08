@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/dcaceresc/buzon/backend/googlechat"
 )
@@ -81,7 +82,9 @@ func TestChatDraftSurvivesExitingEditorAndKeepsRetryID(t *testing.T) {
 	}
 	first := m.drafts[m.room.Name].requestID
 	m.sending = false // simulate the result of an unsuccessful send
+	room := *m.room
 	m.Back()
+	m.room = &room
 	m.beginCompose()
 	if m.editor.Value() != "Hola!" || m.sendMessage() == nil {
 		t.Fatal("expected to recover and retry the draft")
@@ -136,5 +139,169 @@ func TestNewChatMessagesPreserveReadingPosition(t *testing.T) {
 	m.applyMessages([]googlechat.Message{{Text: "Latest", CreateTime: start.Add(2 * time.Hour)}}, false, false)
 	if !m.body.AtBottom() {
 		t.Fatal("the viewport should follow new replies at the bottom")
+	}
+}
+
+func TestChatComposerTabThenEnterSends(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(96, 22)
+	m.room = &googlechat.Space{Name: "spaces/test"}
+	m.beginCompose()
+	if !strings.Contains(ansi.Strip(m.View().Content), "Write your message") {
+		t.Fatal("opening a room should show its editor")
+	}
+	m.editor.SetValue("Hello")
+	m.handleCompose(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.sending {
+		t.Fatal("Enter in the editor should insert a line break")
+	}
+	m.handleCompose(tea.KeyPressMsg{Code: tea.KeyTab})
+	if m.composeFocus != chatSendButton || !strings.Contains(ansi.Strip(m.View().Content), "Send") {
+		t.Fatal("Tab should focus the visible Send button")
+	}
+	if cmd := m.handleCompose(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd == nil || !m.sending {
+		t.Fatal("Enter on Send should start sending")
+	}
+}
+
+func TestChatEmojiButtonSearchesAndInserts(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(96, 22)
+	m.room = &googlechat.Space{Name: "spaces/test"}
+	m.service = &googlechat.Service{}
+	m.beginCompose()
+	m.editor.SetValue("Hello ")
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyTab})
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyTab})
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.emoji == nil || !strings.Contains(ansi.Strip(m.View().Content), "Find an emoji") {
+		t.Fatal("Emojis should open a searchable picker")
+	}
+	m.Handle(tea.PasteMsg{Content: "smile"})
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.emoji != nil || m.composeFocus != chatEditor || m.editor.Value() != "Hello 😄" {
+		t.Fatalf("picker did not insert the matching emoji: %q", m.editor.Value())
+	}
+}
+
+func TestChatEmojiPickerOpensAboveButtonAndGroupsEmoji(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(100, 25)
+	m.room = &googlechat.Space{Name: "spaces/test"}
+	m.spaces.Items = []googlechat.Space{*m.room}
+	m.service = &googlechat.Service{}
+	m.beginCompose()
+
+	panel := m.composePanel()
+	left, top, width, rows := panel.Inner()
+	_, buttons := m.composeButtons(width)
+	var buttonX int
+	buttonY := m.historyPanel().Height + top + rows - 1
+	for _, button := range buttons {
+		if button.focus == chatEmojiButton {
+			buttonX = m.width - panel.Width + left + (button.x0+button.x1)/2
+		}
+	}
+	m.Handle(tea.MouseClickMsg{X: buttonX, Y: buttonY, Button: tea.MouseLeft})
+	if m.emoji == nil {
+		t.Fatal("clicking Emojis should open the picker")
+	}
+	got := m.emojiLayout()
+	if got.top+got.panel.Height != buttonY || buttonX < got.left || buttonX >= got.left+got.panel.Width {
+		t.Fatalf("picker bounds do not meet the emoji button: %+v", got)
+	}
+	if !strings.Contains(ansi.Strip(m.View().Content), "Smileys and emotions") {
+		t.Fatal("initial category should be shown by name")
+	}
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyTab})
+	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "People and gestures") || !strings.Contains(view, "👋") {
+		t.Fatal("Tab should reveal the next category and its emojis")
+	}
+}
+
+func TestChatEmojiRecentsStayInTheirCategory(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(100, 25)
+	m.room = &googlechat.Space{Name: "spaces/test"}
+	m.emojiRecent = []emojiChoice{{Emoji: "🚀"}, {Emoji: "🚂"}, {Emoji: "🚙"}}
+	m.beginCompose()
+	m.openEmojiPicker()
+
+	for _, step := range []struct {
+		key  rune
+		want string
+	}{{tea.KeyDown, "›🚂"}, {tea.KeyRight, "›🚙"}, {tea.KeyUp, "›🚂"}, {tea.KeyLeft, "›🚀"}} {
+		m.Handle(tea.KeyPressMsg{Code: step.key})
+		if screen := ansi.Strip(m.View().Content); !strings.Contains(screen, step.want) {
+			t.Fatalf("key %v did not show selection %q", step.key, step.want)
+		}
+	}
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyTab})
+	screen := ansi.Strip(m.View().Content)
+	if !strings.Contains(screen, "Smileys and emotions") || strings.Contains(screen, "🚀") || strings.Contains(screen, "🚂") || strings.Contains(screen, "🚙") {
+		t.Fatal("the smileys grid should contain only smileys, without the recent travel emojis")
+	}
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyRight})
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.emoji != nil || m.editor.Value() != "🚂" {
+		t.Fatalf("selecting a recent emoji inserted %q", m.editor.Value())
+	}
+}
+
+func TestChatEmojiArrowsMoveThroughSearchResults(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(100, 25)
+	m.room = &googlechat.Space{Name: "spaces/test"}
+	m.beginCompose()
+	m.openEmojiPicker()
+	m.Handle(tea.PasteMsg{Content: "smile"})
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyRight})
+	if m.emoji.selected != 1 || m.emoji.query.Focused() || m.emoji.query.Value() != "smile" {
+		t.Fatal("Right should move the grid selection and leave the query intact")
+	}
+}
+
+func TestChatEmojiCategoriesAndSingleRecentAreKeyboardAccessible(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(100, 25)
+	m.room = &googlechat.Space{Name: "spaces/test"}
+	m.beginCompose()
+	m.openEmojiPicker()
+	press := func(code rune) { m.Handle(tea.KeyPressMsg{Code: code}) }
+	contains := func(want string) {
+		t.Helper()
+		if view := ansi.Strip(m.View().Content); !strings.Contains(view, want) {
+			t.Fatalf("emoji picker did not show %q", want)
+		}
+	}
+	contains("🕒")
+	press(tea.KeyUp)
+	press(tea.KeyLeft)
+	contains("›🕒")
+	contains("No recent emojis yet.")
+	press(tea.KeyRight)
+	contains("›😀")
+	press(tea.KeyDown)
+	press(tea.KeyEnter)
+	if m.emoji != nil || m.editor.Value() != "😀" {
+		t.Fatalf("keyboard selection inserted %q", m.editor.Value())
+	}
+
+	m.openEmojiPicker()
+	contains("Recent")
+	contains("›😀")
+	press(tea.KeyUp)
+	contains("›🕒")
+	press(tea.KeyDown)
+	press(tea.KeyEnter)
+	if m.emoji != nil || m.editor.Value() != "😀😀" {
+		t.Fatalf("the sole recent emoji was not reinserted: %q", m.editor.Value())
 	}
 }

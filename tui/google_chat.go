@@ -54,6 +54,9 @@ type GoogleChat struct {
 	openedAt         time.Time
 	body             viewport.Model
 	editor           textarea.Model
+	composeFocus     chatComposeFocus
+	emoji            *chatEmojiPicker
+	emojiRecent      []emojiChoice
 	drafts           map[string]chatDraft
 	sending          bool
 	sendError        error
@@ -99,18 +102,21 @@ func (m *GoogleChat) Init(autoAuthorize, useDaemon bool) tea.Cmd {
 
 func (m *GoogleChat) Close() { m.cancel() }
 
-func (m *GoogleChat) IsComposing() bool { return m.editor.Focused() }
+func (m *GoogleChat) IsComposing() bool { return m.room != nil }
 
 func (m *GoogleChat) Back() bool {
-	if m.editor.Focused() {
-		if !m.sending {
-			m.leaveEditor()
-		}
+	if m.emoji != nil {
+		m.emoji = nil
+		m.focusCompose(chatEmojiButton)
+		return true
+	}
+	if m.sending {
 		return true
 	}
 	if m.room == nil || m.loading {
 		return false
 	}
+	m.leaveEditor()
 	m.stopWatch()
 	m.room = nil
 	m.err = nil
@@ -275,7 +281,7 @@ func mergeChatMessages(existing, incoming []googlechat.Message) []googlechat.Mes
 
 func (m *GoogleChat) authorize() tea.Cmd {
 	m.stopWatch()
-	if m.editor.Focused() {
+	if m.room != nil {
 		m.leaveEditor()
 	}
 	m.loading, m.waitingForGoogle, m.err = true, true, nil
@@ -292,6 +298,9 @@ func (m *GoogleChat) authorize() tea.Cmd {
 			}
 			if m.service.Connected() && len(m.spaces.Items) == 0 {
 				return m.loadSpaces("")
+			}
+			if m.room != nil {
+				m.focusCompose(m.composeFocus)
 			}
 			return m.startWatch()
 		}}
@@ -328,6 +337,9 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 	if m.sending {
 		return nil
 	}
+	if m.emoji != nil {
+		return m.handleEmojiPicker(msg)
+	}
 	if click, ok := msg.(tea.MouseClickMsg); ok && click.Button == tea.MouseLeft {
 		if click.Y == m.height-1 && m.footerRows() > 0 {
 			_, hits := m.footer()
@@ -348,19 +360,6 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 	if m.loading || m.service == nil {
 		return nil
 	}
-	if m.editor.Focused() {
-		if key, ok := msg.(tea.KeyPressMsg); ok {
-			switch key.String() {
-			case "ctrl+s":
-				return m.sendMessage()
-			case "ctrl+o":
-				return m.authorize()
-			}
-		}
-		var cmd tea.Cmd
-		m.editor, cmd = m.editor.Update(msg)
-		return cmd
-	}
 	if wheel, ok := msg.(tea.MouseWheelMsg); ok && m.listVisible() && (m.room == nil || wheel.X < m.listPanel().Width) {
 		switch wheel.Button {
 		case tea.MouseWheelUp:
@@ -370,14 +369,13 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 		}
 		return nil
 	}
+	if m.room != nil {
+		return m.handleCompose(msg)
+	}
 	if key, ok := msg.(tea.KeyPressMsg); ok {
 		switch key.String() {
 		case "c":
 			return m.authorize()
-		case "i":
-			if m.room != nil && m.service.Connected() {
-				return m.beginCompose()
-			}
 		case "d":
 			if m.service.Connected() {
 				return m.disconnect()
@@ -386,43 +384,29 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 			if !m.service.Connected() {
 				return nil
 			}
-			if m.room == nil {
-				return m.loadSpaces("")
-			}
-			return m.loadMessages("")
+			return m.loadSpaces("")
 		case "n":
-			if m.room == nil && m.spaces.Next != "" {
+			if m.spaces.Next != "" {
 				return m.loadSpaces(m.spaces.Next)
 			}
-			if m.room != nil && m.messages.Next != "" {
-				return m.loadMessages(m.messages.Next)
-			}
 		case "enter":
-			if m.room == nil && len(m.spaces.Items) != 0 {
+			if len(m.spaces.Items) != 0 {
 				return m.openSpace()
 			}
 		}
-		if m.room == nil {
-			switch key.String() {
-			case "up", "k":
-				m.moveSelection(-1)
-			case "down", "j":
-				m.moveSelection(1)
-			}
-			return nil
+		switch key.String() {
+		case "up", "k":
+			m.moveSelection(-1)
+		case "down", "j":
+			m.moveSelection(1)
 		}
-	}
-	if m.room != nil {
-		var cmd tea.Cmd
-		m.body, cmd = m.body.Update(msg)
-		return cmd
 	}
 	return nil
 }
 
 func (m *GoogleChat) openSpace() tea.Cmd {
 	m.stopWatch()
-	if m.editor.Focused() {
+	if m.room != nil {
 		m.leaveEditor()
 	}
 	space := m.spaces.Items[m.selected]
@@ -430,14 +414,14 @@ func (m *GoogleChat) openSpace() tea.Cmd {
 	m.openedAt = time.Now()
 	m.messages = googlechat.Page[googlechat.Message]{}
 	m.body.SetContent("")
+	m.beginCompose()
 	return m.loadMessages("")
 }
 
-func (m *GoogleChat) beginCompose() tea.Cmd {
+func (m *GoogleChat) beginCompose() {
 	m.sendError = nil
 	m.editor.SetValue(m.drafts[m.room.Name].text)
-	m.editor.Focus()
-	return nil
+	m.focusCompose(chatEditor)
 }
 
 func (m *GoogleChat) leaveEditor() {
@@ -446,6 +430,7 @@ func (m *GoogleChat) leaveEditor() {
 	draft.text = m.editor.Value()
 	m.drafts[room] = draft
 	m.editor.Blur()
+	m.emoji = nil
 }
 
 func (m *GoogleChat) sendMessage() tea.Cmd {
@@ -474,6 +459,7 @@ func (m *GoogleChat) sendMessage() tea.Cmd {
 			}
 			delete(m.drafts, room)
 			m.editor.Reset()
+			m.focusCompose(chatEditor)
 			if message.Text == "" {
 				message.Text = submitted
 			}
@@ -515,6 +501,9 @@ func (m *GoogleChat) View() tea.View {
 		content += "\n" + footer
 	}
 	screen := tea.NewView(fitBox(content, m.width, m.height))
+	if m.emoji != nil {
+		return m.renderEmojiPicker(screen)
+	}
 	if cursor := m.editor.Cursor(); cursor != nil && m.composeHeight() > 0 && !m.sending {
 		panel := m.composePanel()
 		x, y, width, height := panel.Inner()
@@ -539,8 +528,11 @@ func (m *GoogleChat) footer() (string, []hintHit) {
 	switch {
 	case m.sending:
 		hints = nil
-	case m.editor.Focused():
-		hints = append(hints, helpItem("", "ctrl+s", t("google_chat.send")))
+	case m.room != nil:
+		hints = append(hints, helpItem("", "tab", t("google_chat.controls")))
+		if m.messages.Next != "" {
+			hints = append(hints, helpItem("", "pgup", t("google_chat.more")))
+		}
 		if errors.Is(m.sendError, googlechat.ErrScope) || errors.Is(m.sendError, googlechat.ErrAccess) {
 			hints = append(hints, helpItem("", "ctrl+o", t("google_chat.authorize")))
 		}
@@ -549,13 +541,10 @@ func (m *GoogleChat) footer() (string, []hintHit) {
 			hints = append(hints, helpItem("", "c", t("google_chat.connect")))
 		} else {
 			hints = append(hints, helpItem("", "c", t("google_chat.authorize")))
-			if m.room != nil {
-				hints = append(hints, helpItem("", "i", t("google_chat.compose")))
-			}
 			if m.room == nil && len(m.spaces.Items) > 0 {
 				hints = append(hints, helpItem("", "enter", t("google_chat.open")))
 			}
-			if m.room == nil && m.spaces.Next != "" || m.room != nil && m.messages.Next != "" {
+			if m.spaces.Next != "" {
 				hints = append(hints, helpItem("", "n", t("google_chat.more")))
 			}
 			hints = append(hints,
@@ -630,10 +619,10 @@ func (m *GoogleChat) resizeHistory() {
 }
 
 func (m *GoogleChat) composeHeight() int {
-	if !m.editor.Focused() {
+	if m.room == nil {
 		return 0
 	}
-	return min(6, max(0, m.height-m.footerRows()-2))
+	return min(7, max(0, m.height-m.footerRows()-1))
 }
 
 func (m *GoogleChat) composePanel() Panel {
@@ -651,13 +640,21 @@ func (m *GoogleChat) renderConversation() string {
 		}
 		_, _, width, rows := panel.Inner()
 		var status []string
-		if m.sendError != nil && rows > 1 {
+		if m.sendError != nil && rows > 2 {
 			status = strings.Split(ansi.Wrap(m.sendErrorText(), max(1, width), ""), "\n")
-			status = status[:min(len(status), rows-1)]
+			status = status[:min(len(status), rows-2)]
 		}
 		m.editor.SetWidth(max(1, width))
-		m.editor.SetHeight(max(1, rows-len(status)))
-		panel.Lines = append(strings.Split(m.editor.View(), "\n"), status...)
+		if rows > 0 {
+			m.editor.SetHeight(max(1, rows-len(status)-1))
+			if rows > 1 {
+				editorLines := append(strings.Split(m.editor.View(), "\n"), status...)
+				buttons, _ := m.composeButtons(width)
+				panel.Lines = append(fitLines(editorLines, width, rows-1), buttons)
+			} else {
+				panel.Lines = []string{m.editor.View()}
+			}
+		}
 		history = lipgloss.JoinVertical(lipgloss.Left, history, panel.Render())
 	}
 	return history
