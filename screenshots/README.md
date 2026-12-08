@@ -6,7 +6,7 @@ This directory contains tooling for automated terminal UI screenshot generation 
 
 Screenshots are generated through a two-layer system:
 
-1. **Go helper programs** (`cmd/`) that render realistic mock UI views using real Matcha components with fake data
+1. **Go helper programs** (`cmd/`) that render realistic mock UI views using real Mailrail components with fake data
 2. **VHS tape scripts** (`.tape` files) that launch these programs and capture terminal output as images
 
 This pipeline runs in CI via the `.github/workflows/screenshots.yml` workflow to keep documentation screenshots up-to-date automatically.

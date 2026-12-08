@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // The password prompt's card: wide enough for the title and a long

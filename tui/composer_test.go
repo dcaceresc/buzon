@@ -11,8 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/spellcheck"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/spellcheck"
 )
 
 func TestMailingListSuggestionTruncates(t *testing.T) {

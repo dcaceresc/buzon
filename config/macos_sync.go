@@ -5,8 +5,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/floatpane/matcha/clib/macos"
-	"github.com/floatpane/matcha/internal/collections"
+	"github.com/dcaceresc/mailrail/clib/macos"
+	"github.com/dcaceresc/mailrail/internal/collections"
 )
 
 // SyncMacOSContacts fetches contacts from the macOS Contacts framework

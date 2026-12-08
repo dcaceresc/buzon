@@ -3,10 +3,10 @@ package notifications
 import (
 	"fmt"
 
-	"github.com/floatpane/matcha/clib/macos"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/notify"
+	"github.com/dcaceresc/mailrail/clib/macos"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/notify"
 )
 
 // SendNewMail sends a desktop notification for new mail in a folder.
@@ -20,7 +20,7 @@ func SendNewMail(cfg *config.Config, accountID, folderName string) {
 			accountName = acc.Email
 		}
 	}
-	go notify.Send("Matcha", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
+	go notify.Send("Mailrail", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
 }
 
 // SyncUnreadBadge sets the macOS dock badge to the unread count, if enabled.

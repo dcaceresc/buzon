@@ -14,7 +14,7 @@ import (
 	"github.com/emersion/go-message/textproto"
 	pgpmail "github.com/emersion/go-pgpmail"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 const pgpTestPlaintext = "Content-Type: text/plain; charset=utf-8\r\n\r\nhello from the encrypted inbox\r\n"

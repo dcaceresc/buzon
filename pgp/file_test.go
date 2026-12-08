@@ -12,8 +12,8 @@ import (
 
 	"github.com/ProtonMail/go-crypto/openpgp"
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
+	"github.com/dcaceresc/mailrail/config"
 	pgpmail "github.com/emersion/go-pgpmail"
-	"github.com/floatpane/matcha/config"
 )
 
 // armorEntity serializes entity to ASCII-armored format.

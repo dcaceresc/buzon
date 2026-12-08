@@ -15,7 +15,7 @@ let label = countString == "0" ? "" : countString
 // Note: This only works if the process has a Dock icon (is a bundled app or has activation policy set)
 // For a CLI tool, this would set the badge of the Terminal app if run directly,
 // which might not be what's intended. 
-// However, if we run this from our 'MatchaMail.app' shim, it will work for that app.
+// However, if we run this from our 'MailrailMail.app' shim, it will work for that app.
 
 // NSApp is nil until NSApplication.shared is touched; dereferencing it
 // directly crashed the helper (SIGTRAP) on every call.

@@ -5,8 +5,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/mailrail/config"
 	overlay "github.com/floatpane/bubble-overlay"
-	"github.com/floatpane/matcha/config"
 )
 
 // The composer's popups: the contact suggestions under the To field, and

@@ -8,9 +8,9 @@
 --   -name           delete a snippet
 --   ?               list your snippets
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-local cfg = matcha.settings({
+local cfg = mailrail.settings({
     key = {
         type        = "string",
         default     = "ctrl+t",
@@ -21,7 +21,7 @@ local cfg = matcha.settings({
 
 local PREFIX = "s:"
 
-if not matcha.store_get("_seeded") then
+if not mailrail.store_get("_seeded") then
     local defaults = {
         thanks  = "Thanks so much, I really appreciate it!",
         ack     = "Hi {first},\n\nGot it, thanks. I'll take a look and get back to you soon.\n",
@@ -29,14 +29,14 @@ if not matcha.store_get("_seeded") then
         signoff = "\nBest,\n",
     }
     for name, text in pairs(defaults) do
-        matcha.store_set(PREFIX .. name, text)
+        mailrail.store_set(PREFIX .. name, text)
     end
-    matcha.store_set("_seeded", "1")
+    mailrail.store_set("_seeded", "1")
 end
 
 local function names()
     local out = {}
-    for _, k in ipairs(matcha.store_keys()) do
+    for _, k in ipairs(mailrail.store_keys()) do
         if k:sub(1, #PREFIX) == PREFIX then out[#out + 1] = k:sub(#PREFIX + 1) end
     end
     return out
@@ -50,7 +50,7 @@ local function first_name(to)
 end
 
 local function lookup(query)
-    local exact = matcha.store_get(PREFIX .. query)
+    local exact = mailrail.store_get(PREFIX .. query)
     if exact then return query, exact end
     local match
     for _, n in ipairs(names()) do
@@ -59,57 +59,57 @@ local function lookup(query)
             match = n
         end
     end
-    if match then return match, matcha.store_get(PREFIX .. match) end
+    if match then return match, mailrail.store_get(PREFIX .. match) end
 end
 
 local function expand(text, state)
     local first = first_name(state.to or "")
     local vars = {
         first = first ~= "" and first or "there",
-        date  = matcha.time("Monday, January 2"),
-        time  = matcha.time("15:04"),
+        date  = mailrail.time("Monday, January 2"),
+        time  = mailrail.time("15:04"),
     }
     return (text:gsub("{(%a+)}", function(v) return vars[v] end))
 end
 
-matcha.bind_key(cfg.key, "composer", "snippets", function(state)
-    matcha.prompt("Snippet name  ·  +name text to save  ·  -name to delete  ·  ? to list", function(input)
+mailrail.bind_key(cfg.key, "composer", "snippets", function(state)
+    mailrail.prompt("Snippet name  ·  +name text to save  ·  -name to delete  ·  ? to list", function(input)
         input = input:gsub("^%s+", ""):gsub("%s+$", "")
         if input == "" then return end
 
         if input == "?" then
             local list = names()
             table.sort(list)
-            matcha.notify(#list > 0 and table.concat(list, "  ·  ") or "No snippets yet. Save one with +name text",
+            mailrail.notify(#list > 0 and table.concat(list, "  ·  ") or "No snippets yet. Save one with +name text",
                 { title = "Snippets", duration = 6 })
             return
         end
 
         local save_name, save_text = input:match("^%+([%w_%-]+)%s+(.+)$")
         if save_name then
-            matcha.store_set(PREFIX .. save_name, (save_text:gsub("\\n", "\n")))
-            matcha.notify("Saved snippet “" .. save_name .. "”", 2)
+            mailrail.store_set(PREFIX .. save_name, (save_text:gsub("\\n", "\n")))
+            mailrail.notify("Saved snippet “" .. save_name .. "”", 2)
             return
         end
 
         local del = input:match("^%-([%w_%-]+)$")
         if del then
-            if matcha.store_get(PREFIX .. del) then
-                matcha.store_delete(PREFIX .. del)
-                matcha.notify("Deleted snippet “" .. del .. "”", 2)
+            if mailrail.store_get(PREFIX .. del) then
+                mailrail.store_delete(PREFIX .. del)
+                mailrail.notify("Deleted snippet “" .. del .. "”", 2)
             else
-                matcha.notify("No snippet named “" .. del .. "”", { kind = "warning", duration = 2 })
+                mailrail.notify("No snippet named “" .. del .. "”", { kind = "warning", duration = 2 })
             end
             return
         end
 
         local name, text = lookup(input)
         if not name then
-            matcha.notify("No single snippet matches “" .. input .. "”. Type ? to list them.", { kind = "warning", duration = 3 })
+            mailrail.notify("No single snippet matches “" .. input .. "”. Type ? to list them.", { kind = "warning", duration = 3 })
             return
         end
         local body = state.body or ""
         local sep = (body == "" or body:sub(-1) == "\n") and "" or "\n"
-        matcha.set_compose_field("body", body .. sep .. expand(text, state))
+        mailrail.set_compose_field("body", body .. sep .. expand(text, state))
     end)
 end)

@@ -10,8 +10,8 @@ import (
 
 	cardhl "github.com/floatpane/go-openpgp-card-hl"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/internal/loglevel"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
 )
 
 // releaseSCDaemon asks gpg to drop its scdaemon, which otherwise holds the

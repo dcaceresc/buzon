@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 func TestIdleWatcher_StopAllAndWait_TracksReplacedGoroutines(t *testing.T) {

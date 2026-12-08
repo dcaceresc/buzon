@@ -1,12 +1,12 @@
 -- send_logger.lua
 -- Logs every email you send for personal record-keeping.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-matcha.on("email_send_before", function(email)
-    matcha.log("Sending to: " .. email.to .. " | Subject: " .. email.subject)
+mailrail.on("email_send_before", function(email)
+    mailrail.log("Sending to: " .. email.to .. " | Subject: " .. email.subject)
 end)
 
-matcha.on("email_send_after", function()
-    matcha.notify("Email sent successfully!", 3)
+mailrail.on("email_send_after", function()
+    mailrail.notify("Email sent successfully!", 3)
 end)

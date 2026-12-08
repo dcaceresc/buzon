@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 func gitInit(t *testing.T, dir string) {

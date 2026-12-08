@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 func TestFetchMailboxEmailsUsesRequestedLimitForSmallFetchChunks(t *testing.T) {
@@ -119,7 +119,7 @@ func serveFetchRecorderIMAPConn(conn net.Conn, messages uint32, fetchCommands ch
 		return writer.Flush() == nil
 	}
 
-	if !writeIMAPLine("* OK matcha test server") {
+	if !writeIMAPLine("* OK mailrail test server") {
 		return
 	}
 

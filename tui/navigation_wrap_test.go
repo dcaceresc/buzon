@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 func TestSettingsNavigationWraps(t *testing.T) {

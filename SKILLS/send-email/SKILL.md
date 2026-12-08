@@ -8,14 +8,14 @@ description: >
 
 # Send Email Skill
 
-Send emails from the terminal using matcha's configured accounts.
+Send emails from the terminal using mailrail's configured accounts.
 
 ## How It Works
 
-Matcha has a `send` CLI subcommand that sends emails non-interactively:
+Mailrail has a `send` CLI subcommand that sends emails non-interactively:
 
 ```
-matcha send --to <recipients> --subject <subject> --body <body> [flags]
+mailrail send --to <recipients> --subject <subject> --body <body> [flags]
 ```
 
 ## Available Flags
@@ -47,36 +47,36 @@ matcha send --to <recipients> --subject <subject> --body <body> [flags]
 
 Simple email:
 ```bash
-matcha send --to alice@example.com --subject "Meeting tomorrow" --body "Hi Alice, can we meet at 2pm?"
+mailrail send --to alice@example.com --subject "Meeting tomorrow" --body "Hi Alice, can we meet at 2pm?"
 ```
 
 From a specific account:
 ```bash
-matcha send --from work@company.com --to client@example.com --subject "Invoice" --body "Please find the invoice attached." --attach ~/Documents/invoice.pdf
+mailrail send --from work@company.com --to client@example.com --subject "Invoice" --body "Please find the invoice attached." --attach ~/Documents/invoice.pdf
 ```
 
 Multiple recipients with CC:
 ```bash
-matcha send --to alice@example.com,bob@example.com --cc manager@example.com --subject "Project update" --body "The project is on track."
+mailrail send --to alice@example.com,bob@example.com --cc manager@example.com --subject "Project update" --body "The project is on track."
 ```
 
 Long body from stdin:
 ```bash
-cat ~/notes/report.md | matcha send --to team@example.com --subject "Weekly Report" --body -
+cat ~/notes/report.md | mailrail send --to team@example.com --subject "Weekly Report" --body -
 ```
 
 Multiple attachments:
 ```bash
-matcha send --to alice@example.com --subject "Files" --body "Here are the files." --attach report.pdf --attach data.csv
+mailrail send --to alice@example.com --subject "Files" --body "Here are the files." --attach report.pdf --attach data.csv
 ```
 
 No signature:
 ```bash
-matcha send --to alice@example.com --subject "Quick note" --body "Thanks!" --signature=false
+mailrail send --to alice@example.com --subject "Quick note" --body "Thanks!" --signature=false
 ```
 
 ## Account Configuration
 
-Accounts are configured in `~/.config/matcha/config.json`. The `--from` flag matches against both the login email and fetch email fields. If omitted, the first configured account is used.
+Accounts are configured in `~/.config/mailrail/config.json`. The `--from` flag matches against both the login email and fetch email fields. If omitted, the first configured account is used.
 
-To list configured accounts, the user can check their matcha settings in the TUI.
+To list configured accounts, the user can check their mailrail settings in the TUI.

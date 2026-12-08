@@ -10,13 +10,13 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/floatpane/matcha/assets"
+	"github.com/dcaceresc/mailrail/assets"
 )
 
 //go:embed macos_handler.swift
 var macosHandlerSwift string
 
-// SetupMailto registers matcha as the default handler for mailto: links,
+// SetupMailto registers mailrail as the default handler for mailto: links,
 // printing progress to stdout.
 func SetupMailto() error {
 	return SetupMailtoTo(os.Stdout)
@@ -44,8 +44,8 @@ func SetupMailtoTo(w io.Writer) error {
 	}
 }
 
-// SetupProtocolHandler registers matcha as the handler for the matcha: URL scheme
-// (used for matcha:install:<slug> deep links from the marketplace website),
+// SetupProtocolHandler registers mailrail as the handler for the mailrail: URL scheme
+// (used for mailrail:install:<slug> deep links from the marketplace website),
 // printing progress to stdout.
 func SetupProtocolHandler() error {
 	return SetupProtocolHandlerTo(os.Stdout)
@@ -75,12 +75,12 @@ func SetupProtocolHandlerTo(w io.Writer) error {
 
 func setupMailtoLinux(w io.Writer, exe string) error {
 	desktopContent := fmt.Sprintf(`[Desktop Entry]
-Name=Matcha Email
+Name=Mailrail Email
 Comment=Terminal-based email client
 Exec=%s %%u
 Terminal=true
 Type=Application
-Icon=matcha
+Icon=mailrail
 Categories=Network;Email;
 MimeType=x-scheme-handler/mailto;
 `, exe)
@@ -92,7 +92,7 @@ MimeType=x-scheme-handler/mailto;
 
 	iconsDir := filepath.Join(home, ".local", "share", "icons", "hicolor", "512x512", "apps")
 	if err := os.MkdirAll(iconsDir, 0750); err == nil {
-		iconFile := filepath.Join(iconsDir, "matcha.png")
+		iconFile := filepath.Join(iconsDir, "mailrail.png")
 		_ = os.WriteFile(iconFile, assets.Logo, 0644)
 		_ = exec.Command("gtk-update-icon-cache", filepath.Join(home, ".local", "share", "icons", "hicolor")).Run() //nolint:noctx
 	}
@@ -102,7 +102,7 @@ MimeType=x-scheme-handler/mailto;
 		return err
 	}
 
-	desktopFile := filepath.Join(appsDir, "matcha.desktop")
+	desktopFile := filepath.Join(appsDir, "mailrail.desktop")
 	if err := os.WriteFile(desktopFile, []byte(desktopContent), 0644); err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ MimeType=x-scheme-handler/mailto;
 	_ = exec.Command("update-desktop-database", appsDir).Run() //nolint:noctx
 
 	// Try to set xdg-mime default
-	cmd := exec.Command("xdg-mime", "default", "matcha.desktop", "x-scheme-handler/mailto") //nolint:noctx
+	cmd := exec.Command("xdg-mime", "default", "mailrail.desktop", "x-scheme-handler/mailto") //nolint:noctx
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("failed to run xdg-mime: %w", err)
 	}
@@ -129,7 +129,7 @@ func setupMailtoDarwin(w io.Writer, exe string) error {
 		return err
 	}
 
-	appDir := filepath.Join(home, "Applications", "MatchaMail.app")
+	appDir := filepath.Join(home, "Applications", "MailrailMail.app")
 	// Cleanup old version to avoid conflicts
 	os.RemoveAll(appDir) //nolint:errcheck,gosec
 
@@ -145,9 +145,9 @@ func setupMailtoDarwin(w io.Writer, exe string) error {
 	}
 
 	// Generate .icns from embedded logo
-	tmpLogo := filepath.Join(os.TempDir(), "matcha_logo.png")
+	tmpLogo := filepath.Join(os.TempDir(), "mailrail_logo.png")
 	if err := os.WriteFile(tmpLogo, assets.Logo, 0644); err == nil {
-		icnsPath := filepath.Join(resourcesDir, "MatchaMail.icns")
+		icnsPath := filepath.Join(resourcesDir, "MailrailMail.icns")
 		_ = exec.Command("sips", "-s", "format", "icns", tmpLogo, "--out", icnsPath).Run() //nolint:noctx
 		os.Remove(tmpLogo)                                                                 //nolint:errcheck,gosec
 	}
@@ -157,13 +157,13 @@ func setupMailtoDarwin(w io.Writer, exe string) error {
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>MatchaMail</string>
+	<string>MailrailMail</string>
 	<key>CFBundleIconFile</key>
-	<string>MatchaMail.icns</string>
+	<string>MailrailMail.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.floatpane.matcha.mailto-handler</string>
+	<string>io.github.dcaceresc.mailrail.mailto-handler</string>
 	<key>CFBundleName</key>
-	<string>MatchaMail</string>
+	<string>MailrailMail</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -192,16 +192,16 @@ func setupMailtoDarwin(w io.Writer, exe string) error {
 		return err
 	}
 
-	// Swift source code to handle URL event and launch Terminal.app running matcha
-	swiftCode := strings.ReplaceAll(macosHandlerSwift, "{{MATCHA_PATH}}", exe)
+	// Swift source code to handle URL event and launch Terminal.app running mailrail
+	swiftCode := strings.ReplaceAll(macosHandlerSwift, "{{MAILRAIL_PATH}}", exe)
 
-	tmpSwiftFile := filepath.Join(os.TempDir(), "matcha_handler.swift")
+	tmpSwiftFile := filepath.Join(os.TempDir(), "mailrail_handler.swift")
 	if err := os.WriteFile(tmpSwiftFile, []byte(swiftCode), 0644); err != nil {
 		return err
 	}
 	defer os.Remove(tmpSwiftFile) //nolint:errcheck
 
-	exeDest := filepath.Join(macosDir, "MatchaMail")
+	exeDest := filepath.Join(macosDir, "MailrailMail")
 
 	// Compile the Swift file
 	cmd := exec.Command("swiftc", "-O", tmpSwiftFile, "-o", exeDest) //nolint:noctx
@@ -222,21 +222,21 @@ func setupMailtoDarwin(w io.Writer, exe string) error {
 	_, _ = fmt.Fprintln(w, "To complete the setup on macOS:")
 	_, _ = fmt.Fprintln(w, "1. Open Apple Mail.")
 	_, _ = fmt.Fprintln(w, "2. Go to Mail -> Settings (or Preferences) -> General.")
-	_, _ = fmt.Fprintln(w, "3. Select 'MatchaMail.app' from the 'Default email reader' dropdown.")
+	_, _ = fmt.Fprintln(w, "3. Select 'MailrailMail.app' from the 'Default email reader' dropdown.")
 
 	return nil
 }
 
 func setupProtocolLinux(w io.Writer, exe string) error {
 	desktopContent := fmt.Sprintf(`[Desktop Entry]
-Name=Matcha
+Name=Mailrail
 Comment=Terminal-based email client
 Exec=%s %%u
 Terminal=true
 Type=Application
-Icon=matcha
+Icon=mailrail
 Categories=Network;Email;
-MimeType=x-scheme-handler/matcha;
+MimeType=x-scheme-handler/mailrail;
 `, exe)
 
 	home, err := os.UserHomeDir()
@@ -249,19 +249,19 @@ MimeType=x-scheme-handler/matcha;
 		return err
 	}
 
-	desktopFile := filepath.Join(appsDir, "matcha-protocol.desktop")
+	desktopFile := filepath.Join(appsDir, "mailrail-protocol.desktop")
 	if err := os.WriteFile(desktopFile, []byte(desktopContent), 0644); err != nil {
 		return err
 	}
 
 	_ = exec.Command("update-desktop-database", appsDir).Run() //nolint:noctx
 
-	cmd := exec.Command("xdg-mime", "default", "matcha-protocol.desktop", "x-scheme-handler/matcha") //nolint:noctx
+	cmd := exec.Command("xdg-mime", "default", "mailrail-protocol.desktop", "x-scheme-handler/mailrail") //nolint:noctx
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("failed to run xdg-mime: %w", err)
 	}
 
-	_, _ = fmt.Fprintf(w, "Successfully registered %s as handler for matcha: URLs\n", exe)
+	_, _ = fmt.Fprintf(w, "Successfully registered %s as handler for mailrail: URLs\n", exe)
 	return nil
 }
 
@@ -271,7 +271,7 @@ func setupProtocolDarwin(w io.Writer, exe string) error {
 		return err
 	}
 
-	appDir := filepath.Join(home, "Applications", "MatchaProtocol.app")
+	appDir := filepath.Join(home, "Applications", "MailrailProtocol.app")
 	os.RemoveAll(appDir) //nolint:errcheck,gosec
 
 	contentsDir := filepath.Join(appDir, "Contents")
@@ -285,9 +285,9 @@ func setupProtocolDarwin(w io.Writer, exe string) error {
 		return err
 	}
 
-	tmpLogo := filepath.Join(os.TempDir(), "matcha_logo_protocol.png")
+	tmpLogo := filepath.Join(os.TempDir(), "mailrail_logo_protocol.png")
 	if err := os.WriteFile(tmpLogo, assets.Logo, 0644); err == nil {
-		icnsPath := filepath.Join(resourcesDir, "MatchaProtocol.icns")
+		icnsPath := filepath.Join(resourcesDir, "MailrailProtocol.icns")
 		_ = exec.Command("sips", "-s", "format", "icns", tmpLogo, "--out", icnsPath).Run() //nolint:noctx
 		os.Remove(tmpLogo)                                                                 //nolint:errcheck,gosec
 	}
@@ -297,13 +297,13 @@ func setupProtocolDarwin(w io.Writer, exe string) error {
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>MatchaProtocol</string>
+	<string>MailrailProtocol</string>
 	<key>CFBundleIconFile</key>
-	<string>MatchaProtocol.icns</string>
+	<string>MailrailProtocol.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.floatpane.matcha.protocol-handler</string>
+	<string>io.github.dcaceresc.mailrail.protocol-handler</string>
 	<key>CFBundleName</key>
-	<string>MatchaProtocol</string>
+	<string>MailrailProtocol</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -316,10 +316,10 @@ func setupProtocolDarwin(w io.Writer, exe string) error {
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>Matcha Protocol</string>
+			<string>Mailrail Protocol</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>matcha</string>
+				<string>mailrail</string>
 			</array>
 			<key>LSHandlerRank</key>
 			<string>Owner</string>
@@ -331,15 +331,15 @@ func setupProtocolDarwin(w io.Writer, exe string) error {
 		return err
 	}
 
-	swiftCode := strings.ReplaceAll(macosHandlerSwift, "{{MATCHA_PATH}}", exe)
+	swiftCode := strings.ReplaceAll(macosHandlerSwift, "{{MAILRAIL_PATH}}", exe)
 
-	tmpSwiftFile := filepath.Join(os.TempDir(), "matcha_protocol_handler.swift")
+	tmpSwiftFile := filepath.Join(os.TempDir(), "mailrail_protocol_handler.swift")
 	if err := os.WriteFile(tmpSwiftFile, []byte(swiftCode), 0644); err != nil {
 		return err
 	}
 	defer os.Remove(tmpSwiftFile) //nolint:errcheck
 
-	exeDest := filepath.Join(macosDir, "MatchaProtocol")
+	exeDest := filepath.Join(macosDir, "MailrailProtocol")
 
 	cmd := exec.Command("swiftc", "-O", tmpSwiftFile, "-o", exeDest) //nolint:noctx
 	if err := cmd.Run(); err != nil {
@@ -349,6 +349,6 @@ func setupProtocolDarwin(w io.Writer, exe string) error {
 	lsregister := "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister"
 	_ = exec.Command(lsregister, "-f", appDir).Run() //nolint:noctx
 
-	_, _ = fmt.Fprintf(w, "Successfully registered matcha: protocol handler at %s\n", appDir)
+	_, _ = fmt.Fprintf(w, "Successfully registered mailrail: protocol handler at %s\n", appDir)
 	return nil
 }

@@ -6,8 +6,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/mailrail/config"
 	overlay "github.com/floatpane/bubble-overlay"
-	"github.com/floatpane/matcha/config"
 )
 
 // overlayMinInner is the narrowest the content of a move or jump overlay

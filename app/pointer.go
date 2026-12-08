@@ -2,7 +2,7 @@ package app
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 // Pointer hover. With all-motion mouse reporting the terminal reports every

@@ -80,7 +80,7 @@ func TestLoadCustomThemeReadsOptionalColors(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
-	dir := filepath.Join(home, ".config", "matcha", "themes")
+	dir := filepath.Join(home, ".config", "mailrail", "themes")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

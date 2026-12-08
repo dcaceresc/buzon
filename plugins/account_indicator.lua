@@ -1,8 +1,8 @@
 -- account_indicator.lua
 -- Shows which account received the email you're currently viewing.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-matcha.on("email_viewed", function(email)
-    matcha.set_status("email_view", "Account: " .. email.account_id)
+mailrail.on("email_viewed", function(email)
+    mailrail.set_status("email_view", "Account: " .. email.account_id)
 end)

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-// RunConfig handles `matcha config [plugin_name]`.
+// RunConfig handles `mailrail config [plugin_name]`.
 func RunConfig(args []string) error {
 	editor := os.Getenv("EDITOR")
 	if editor == "" {
@@ -21,14 +21,14 @@ func RunConfig(args []string) error {
 
 	var target string
 	if len(args) == 0 {
-		target = filepath.Join(home, ".config", "matcha", "config.json")
+		target = filepath.Join(home, ".config", "mailrail", "config.json")
 	} else {
 		name := args[0]
 		// Add .lua extension if not present
 		if filepath.Ext(name) != ".lua" {
 			name += ".lua"
 		}
-		target = filepath.Join(home, ".config", "matcha", "plugins", name)
+		target = filepath.Join(home, ".config", "mailrail", "plugins", name)
 	}
 
 	if _, err := os.Stat(target); os.IsNotExist(err) {

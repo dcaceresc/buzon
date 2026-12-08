@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/floatpane/matcha/backend/imap" // register imap backend for provider tests
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonrpc"
+	_ "github.com/dcaceresc/mailrail/backend/imap" // register imap backend for provider tests
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
 func TestPIDFile(t *testing.T) {

@@ -5,11 +5,11 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 func TestHighlightCodeGo(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	code := "func main() {\n\tfmt.Println(\"hello\")\n\treturn 42\n}"
 	out := highlightCode(code, "go")
 	if !strings.Contains(out, "\x1b[") {
@@ -21,7 +21,7 @@ func TestHighlightCodeGo(t *testing.T) {
 }
 
 func TestHighlightCodeMultipleLanguages(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	cases := []struct {
 		lang string
 		code string
@@ -56,7 +56,7 @@ func TestHighlightCodeMultipleLanguages(t *testing.T) {
 }
 
 func TestHighlightCodeUnknownLang(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	code := "some weird text"
 	out := highlightCode(code, "klingon")
 	if out != code {
@@ -72,7 +72,7 @@ func TestHighlightCodeEmpty(t *testing.T) {
 }
 
 func TestHighlightCodeEmptyLang(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	code := "plain code without language"
 	out := highlightCode(code, "")
 	if out != code {
@@ -81,7 +81,7 @@ func TestHighlightCodeEmptyLang(t *testing.T) {
 }
 
 func TestHighlightCodeLangAlias(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	// "py" should resolve to "python" and produce highlighting
 	out := highlightCode("def foo(): pass", "py")
 	if !strings.Contains(out, "\x1b[") {
@@ -113,7 +113,7 @@ func TestNormalizeLang(t *testing.T) {
 }
 
 func TestRenderCodeBlockWithLang(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	out := renderCodeBlock("func main() {}", "go")
 	stripped := stripANSI(out)
 	if !strings.Contains(stripped, "GO") {
@@ -125,7 +125,7 @@ func TestRenderCodeBlockWithLang(t *testing.T) {
 }
 
 func TestRenderCodeBlockWithoutLang(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	out := renderCodeBlock("plain text code", "")
 	stripped := stripANSI(out)
 	if !strings.Contains(stripped, "plain text code") {
@@ -141,7 +141,7 @@ func TestRenderCodeBlockEmpty(t *testing.T) {
 }
 
 func TestProcessBodyMarkdownCodeBlock(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	body := "Intro text\n\n```go\nfunc main() {\n\treturn 42\n}\n```\n\nOutro text"
 	h1 := lipgloss.NewStyle().Bold(true).Foreground(theme.ActiveTheme.Accent)
 	h2 := lipgloss.NewStyle().Bold(true).Foreground(theme.ActiveTheme.Secondary)
@@ -171,7 +171,7 @@ func TestProcessBodyMarkdownCodeBlock(t *testing.T) {
 }
 
 func TestProcessBodyHTMLCodeBlock(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	htmlBody := `<p>Before</p><pre><code class="language-python">def hello():
     return 1</code></pre><p>After</p>`
 	h1 := lipgloss.NewStyle().Bold(true).Foreground(theme.ActiveTheme.Accent)
@@ -193,7 +193,7 @@ func TestProcessBodyHTMLCodeBlock(t *testing.T) {
 }
 
 func TestProcessBodyCodeBlockNoLanguage(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	body := "Text\n\n```\nplain code\n```\n\nMore"
 	h1 := lipgloss.NewStyle().Bold(true).Foreground(theme.ActiveTheme.Accent)
 	h2 := lipgloss.NewStyle().Bold(true).Foreground(theme.ActiveTheme.Secondary)
@@ -211,7 +211,7 @@ func TestProcessBodyCodeBlockNoLanguage(t *testing.T) {
 }
 
 func TestProcessBodyMultipleCodeBlocks(t *testing.T) {
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	body := "```go\nfunc a() {}\n```\n\nmiddle\n\n```python\ndef b(): pass\n```\n"
 	h1 := lipgloss.NewStyle().Bold(true).Foreground(theme.ActiveTheme.Accent)
 	h2 := lipgloss.NewStyle().Bold(true).Foreground(theme.ActiveTheme.Secondary)

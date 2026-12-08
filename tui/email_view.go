@@ -10,10 +10,10 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/view"
 	calendar "github.com/floatpane/go-icalendar"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/view"
 )
 
 // remoteImageRequestID numbers remote image loads, so a view only takes the

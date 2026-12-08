@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // POP3 accounts used to fall through to the IMAP code path and fail with

@@ -12,9 +12,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/internal/palette"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/internal/palette"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 // switchViewMsg makes a hoverView hand over to its next view.

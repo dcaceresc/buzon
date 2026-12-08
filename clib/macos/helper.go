@@ -13,7 +13,7 @@ import (
 // The macOS integrations are small Swift programs compiled with swiftc on
 // first use. Compiling takes hundreds of milliseconds to seconds, so each
 // helper is compiled once and the binary is reused across calls and runs. The
-// cache key includes a hash of the Swift source, so a new matcha version with
+// cache key includes a hash of the Swift source, so a new mailrail version with
 // a changed helper recompiles automatically.
 
 var (
@@ -23,14 +23,14 @@ var (
 	helperFailures = map[string]error{}
 )
 
-// helperDir is where compiled helpers are kept (~/.cache/matcha/helpers,
-// next to the rest of matcha's cache).
+// helperDir is where compiled helpers are kept (~/.cache/mailrail/helpers,
+// next to the rest of mailrail's cache).
 func helperDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".cache", "matcha", "helpers"), nil
+	return filepath.Join(home, ".cache", "mailrail", "helpers"), nil
 }
 
 // compiledHelper returns the path of the compiled helper for source, building

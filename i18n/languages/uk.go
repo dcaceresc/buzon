@@ -1,7 +1,7 @@
 package languages
 
 import (
-	"github.com/floatpane/matcha/i18n"
+	"github.com/dcaceresc/mailrail/i18n"
 	"golang.org/x/text/language"
 )
 

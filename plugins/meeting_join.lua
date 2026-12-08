@@ -3,7 +3,7 @@
 -- buried in invites and pins a "Join" card with the link and passcode at the
 -- top of the email.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
 local PROVIDERS = {
     { name = "Zoom",            match = "zoom%.us/[jwm]y?/" },
@@ -29,7 +29,7 @@ local function plain(raw)
     return (s:gsub("%s+", " "))
 end
 
-matcha.on("email_body_render", function(_, rendered, raw)
+mailrail.on("email_body_render", function(_, rendered, raw)
     local found, seen = {}, {}
     for url in raw:gmatch("https?://[^%s<>\"']+") do
         url = url:gsub("&amp;", "&"):gsub("[%.,;:!%?%)]+$", "")
@@ -47,15 +47,15 @@ matcha.on("email_body_render", function(_, rendered, raw)
 
     local lines = {}
     for _, m in ipairs(found) do
-        lines[#lines + 1] = matcha.style(" ▶ JOIN ", { bg = "42", color = "#000000", bold = true })
-            .. "  " .. matcha.style(m.name, { bold = true })
-        lines[#lines + 1] = "          " .. matcha.style(m.url, { color = "#9BC4FF" })
+        lines[#lines + 1] = mailrail.style(" ▶ JOIN ", { bg = "42", color = "#000000", bold = true })
+            .. "  " .. mailrail.style(m.name, { bold = true })
+        lines[#lines + 1] = "          " .. mailrail.style(m.url, { color = "#9BC4FF" })
     end
     local extras = {}
-    if meeting_id then extras[#extras + 1] = "Meeting ID " .. matcha.style(meeting_id, { bold = true }) end
-    if passcode then extras[#extras + 1] = "Passcode " .. matcha.style(passcode, { bold = true }) end
+    if meeting_id then extras[#extras + 1] = "Meeting ID " .. mailrail.style(meeting_id, { bold = true }) end
+    if passcode then extras[#extras + 1] = "Passcode " .. mailrail.style(passcode, { bold = true }) end
     if #extras > 0 then
-        lines[#lines + 1] = "          " .. matcha.style(table.concat(extras, "  ·  "), { color = "245" })
+        lines[#lines + 1] = "          " .. mailrail.style(table.concat(extras, "  ·  "), { color = "245" })
     end
 
     return table.concat(lines, "\n") .. "\n\n" .. rendered

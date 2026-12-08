@@ -1,12 +1,12 @@
 -- self_email_warn.lua
 -- Notifies you when you receive an email you sent to yourself.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-matcha.on("email_received", function(email)
+mailrail.on("email_received", function(email)
     for i = 1, #email.to do
         if email.to[i] == email.from then
-            matcha.notify("Self-email: " .. email.subject, 2)
+            mailrail.notify("Self-email: " .. email.subject, 2)
             return
         end
     end

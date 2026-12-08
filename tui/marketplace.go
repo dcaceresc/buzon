@@ -1,10 +1,7 @@
 package tui
 
 import (
-	"context"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,10 +10,8 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/internal/httpclient"
-	"github.com/floatpane/matcha/internal/marketplace"
-	"github.com/floatpane/matcha/plugins"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/plugins"
 )
 
 type marketplaceState int
@@ -31,12 +26,6 @@ const (
 type RegistryFetchedMsg struct {
 	Entries []plugins.PluginEntry
 	Err     error
-}
-
-// MarketplacePlugin wraps marketplace.PluginInfo for TUI display
-type MarketplacePlugin struct {
-	Info marketplace.PluginInfo
-	File string // derived filename
 }
 
 // PluginInstalledMsg signals that a plugin was installed from the marketplace.
@@ -92,7 +81,7 @@ type Marketplace struct {
 	status            string // transient status message
 	statusSeq         int    // bumped on every status change so stale clears are ignored
 	statusBusy        bool   // status describes a running install/delete
-	standalone        bool   // true when launched via `matcha marketplace` (not from main menu)
+	standalone        bool   // true when launched via `mailrail marketplace` (not from main menu)
 	clicks            clickTracker
 	confirmingInstall bool // true when prompting the user to confirm plugin installation
 	installTarget     plugins.PluginEntry
@@ -140,11 +129,10 @@ func NewMarketplace(standalone bool) Marketplace {
 
 // Init fetches the registry and starts the loading spinner.
 func (m Marketplace) Init() tea.Cmd {
-	// Try the new marketplace API first; it falls back to the old registry.
 	if m.spinning() {
-		return tea.Batch(fetchFromNewMarketplace, m.spin.Tick)
+		return tea.Batch(fetchRegistry, m.spin.Tick)
 	}
-	return fetchFromNewMarketplace
+	return fetchRegistry
 }
 
 // spinning reports whether the loading spinner runs: while the registry
@@ -219,43 +207,6 @@ func (m Marketplace) promptInstall() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func fetchFromNewMarketplace() tea.Msg {
-	plugins, err := marketplace.ListPlugins()
-	if err != nil {
-		// Fallback to old registry
-		return fetchRegistry()
-	}
-
-	marketplacePlugins := make([]MarketplacePlugin, len(plugins))
-	for i, p := range plugins {
-		marketplacePlugins[i] = MarketplacePlugin{
-			Info: p,
-			File: p.Name + ".lua",
-		}
-	}
-
-	return RegistryFetchedMsg{
-		Entries: convertToPluginEntries(marketplacePlugins),
-		Err:     nil,
-	}
-}
-
-func convertToPluginEntries(mpPlugins []MarketplacePlugin) []plugins.PluginEntry {
-	entries := make([]plugins.PluginEntry, len(mpPlugins))
-	for i, mp := range mpPlugins {
-		entries[i] = plugins.PluginEntry{
-			Name:              mp.Info.Name,
-			Title:             mp.Info.Title,
-			Description:       mp.Info.Description,
-			File:              mp.File,
-			URL:               mp.Info.RepositoryURL,
-			AuthorDisplayName: mp.Info.Author.DisplayName,
-			AuthorVerified:    mp.Info.IsTrustedAuthor(),
-		}
-	}
-	return entries
-}
-
 func fetchRegistry() tea.Msg {
 	entries, err := plugins.FetchRegistry()
 	return RegistryFetchedMsg{Entries: entries, Err: err}
@@ -317,7 +268,7 @@ func (m Marketplace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case NotifyMsg:
 		// Inside the app, the app shows notifications itself. Standalone
-		// (`matcha marketplace`) there is nobody else to show them.
+		// (`mailrail marketplace`) there is nobody else to show them.
 		if m.standalone {
 			cmd := m.setStatus(msg.Message, mpErrorTTL)
 			return m, cmd
@@ -586,29 +537,9 @@ func (f mpFrame) scrollPanel(bar *Scrollbar) Panel {
 	return panel
 }
 
-func getPluginInfo(name string) *marketplace.PluginInfo {
-	info, err := marketplace.FetchPluginInfo(name)
-	if err != nil {
-		return nil
-	}
-	return info
-}
-
 func installPlugin(entry plugins.PluginEntry) tea.Cmd {
 	return func() tea.Msg {
-		// Try to get plugin info from new marketplace
-		pluginInfo := getPluginInfo(entry.Name)
-
-		var data []byte
-		var err error
-
-		if pluginInfo != nil {
-			// Download from marketplace URL
-			data, err = downloadFromURL(pluginInfo.FileURL)
-		} else {
-			// Fallback to old registry
-			data, err = plugins.FetchPlugin(entry)
-		}
+		data, err := plugins.FetchPlugin(entry)
 
 		if err != nil {
 			return PluginInstalledMsg{Name: entry.Name, Err: err}
@@ -619,7 +550,7 @@ func installPlugin(entry plugins.PluginEntry) tea.Cmd {
 			return PluginInstalledMsg{Name: entry.Name, Err: err}
 		}
 
-		dir := filepath.Join(home, ".config", "matcha", "plugins")
+		dir := filepath.Join(home, ".config", "mailrail", "plugins")
 		if err := os.MkdirAll(dir, 0750); err != nil {
 			return PluginInstalledMsg{Name: entry.Name, Err: err}
 		}
@@ -633,30 +564,6 @@ func installPlugin(entry plugins.PluginEntry) tea.Cmd {
 	}
 }
 
-func downloadFromURL(url string) ([]byte, error) {
-	client := httpclient.New(httpclient.RegistryFetchTimeout)
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to build download request: %w", err)
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
-	}
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
-}
-
 func deletePlugin(name string) tea.Cmd {
 	return func() tea.Msg {
 		home, err := os.UserHomeDir()
@@ -664,7 +571,7 @@ func deletePlugin(name string) tea.Cmd {
 			return PluginDeletedMsg{Name: name, Err: err}
 		}
 
-		dest := filepath.Join(home, ".config", "matcha", "plugins", name+".lua")
+		dest := filepath.Join(home, ".config", "mailrail", "plugins", name+".lua")
 		if err := os.Remove(dest); err != nil {
 			return PluginDeletedMsg{Name: name, Err: err}
 		}
@@ -679,7 +586,7 @@ func installedPlugins() map[string]bool {
 	if err != nil {
 		return installed
 	}
-	dir := filepath.Join(home, ".config", "matcha", "plugins")
+	dir := filepath.Join(home, ".config", "mailrail", "plugins")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return installed

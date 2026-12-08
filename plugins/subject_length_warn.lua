@@ -4,9 +4,9 @@
 --
 -- Thresholds are configurable in Settings → Plugins.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-local cfg = matcha.settings({
+local cfg = mailrail.settings({
     enabled = {
         type = "boolean",
         default = true,
@@ -26,14 +26,14 @@ local cfg = matcha.settings({
     },
 })
 
-matcha.on("composer_updated", function(state)
+mailrail.on("composer_updated", function(state)
     if not cfg.enabled then
         return
     end
     local len = #state.subject
     if len > cfg.hard_limit then
-        matcha.set_status("composer", "Subject too long (" .. len .. " chars)")
+        mailrail.set_status("composer", "Subject too long (" .. len .. " chars)")
     elseif len > cfg.soft_limit then
-        matcha.set_status("composer", "Subject may truncate (" .. len .. " chars)")
+        mailrail.set_status("composer", "Subject may truncate (" .. len .. " chars)")
     end
 end)

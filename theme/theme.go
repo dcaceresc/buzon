@@ -99,8 +99,8 @@ func themeFromJSON(j themeJSON) Theme {
 
 // Built-in themes
 
-var Matcha = Theme{
-	Name:       "Matcha",
+var Mailrail = Theme{
+	Name:       "Mailrail",
 	Accent:     lipgloss.Color("42"),
 	AccentDark: lipgloss.Color("#25A065"),
 	AccentText: lipgloss.Color("#FFFDF5"),
@@ -220,7 +220,7 @@ var Native = Theme{
 
 // BuiltinThemes lists all built-in themes in display order.
 var BuiltinThemes = []Theme{
-	Matcha,
+	Mailrail,
 	Native,
 	Rose,
 	Lavender,
@@ -230,13 +230,13 @@ var BuiltinThemes = []Theme{
 }
 
 // ActiveTheme is the currently active theme used for styling.
-var ActiveTheme = Matcha
+var ActiveTheme = Mailrail
 
 // SetTheme sets the active theme by name. Returns true if found.
 // It searches built-in themes first, then custom themes.
 func SetTheme(name string) bool {
 	if name == "" {
-		ActiveTheme = Matcha
+		ActiveTheme = Mailrail
 		return true
 	}
 	for _, t := range BuiltinThemes {
@@ -264,13 +264,13 @@ func AllThemes() []Theme {
 	return all
 }
 
-// LoadCustomThemes loads custom themes from ~/.config/matcha/themes/*.json.
+// LoadCustomThemes loads custom themes from ~/.config/mailrail/themes/*.json.
 func LoadCustomThemes() []Theme {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil
 	}
-	themesDir := filepath.Join(home, ".config", "matcha", "themes")
+	themesDir := filepath.Join(home, ".config", "mailrail", "themes")
 	entries, err := os.ReadDir(themesDir)
 	if err != nil {
 		return nil

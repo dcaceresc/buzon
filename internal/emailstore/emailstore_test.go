@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
 )
 
 func mkEmails(n int, accounts ...string) []fetcher.Email {

@@ -1,15 +1,15 @@
 import Cocoa
 
 // Compilation: swiftc menubar.swift -o menubar
-// Usage: ./menubar <matchaPath>
+// Usage: ./menubar <mailrailPath>
 
 class MenubarController: NSObject {
     private var statusItem: NSStatusItem
-    private var matchaPath: String
+    private var mailrailPath: String
     private var unreadCount: Int = 0
     
-    init(matchaPath: String) {
-        self.matchaPath = matchaPath
+    init(mailrailPath: String) {
+        self.mailrailPath = mailrailPath
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
         
@@ -21,7 +21,7 @@ class MenubarController: NSObject {
     private func setupMenu() {
         let menu = NSMenu()
         
-        let openItem = NSMenuItem(title: "Open Matcha", action: #selector(openMatcha), keyEquivalent: "o")
+        let openItem = NSMenuItem(title: "Open Mailrail", action: #selector(openMailrail), keyEquivalent: "o")
         openItem.target = self
         menu.addItem(openItem)
         
@@ -53,11 +53,11 @@ class MenubarController: NSObject {
     }
     
     private func setupNotifications() {
-        // Listen for updates from the main Matcha Go process
+        // Listen for updates from the main Mailrail Go process
         DistributedNotificationCenter.default().addObserver(
             self,
             selector: #selector(handleUpdateNotification(_:)),
-            name: NSNotification.Name("com.floatpane.matcha.UpdateUnread"),
+            name: NSNotification.Name("io.github.dcaceresc.mailrail.UpdateUnread"),
             object: nil
         )
     }
@@ -71,18 +71,18 @@ class MenubarController: NSObject {
         }
     }
     
-    @objc private func openMatcha() {
-        runTerminalCommand(command: "'\(matchaPath)'")
+    @objc private func openMailrail() {
+        runTerminalCommand(command: "'\(mailrailPath)'")
     }
     
     @objc private func openCompose() {
-        runTerminalCommand(command: "'\(matchaPath)' send")
+        runTerminalCommand(command: "'\(mailrailPath)' send")
     }
     
     @objc private func refreshMail() {
         // Trigger a notification that the Go app can listen for, or just run a command
         DistributedNotificationCenter.default().postNotificationName(
-            NSNotification.Name("com.floatpane.matcha.RefreshRequest"),
+            NSNotification.Name("io.github.dcaceresc.mailrail.RefreshRequest"),
             object: nil,
             userInfo: nil,
             deliverImmediately: true
@@ -114,13 +114,13 @@ class MenubarController: NSObject {
 
 let args = ProcessInfo.processInfo.arguments
 guard args.count > 1 else {
-    print("Usage: ./menubar <matchaPath>")
+    print("Usage: ./menubar <mailrailPath>")
     exit(1)
 }
 
-let matchaPath = args[1]
+let mailrailPath = args[1]
 
 let app = NSApplication.shared
-let controller = MenubarController(matchaPath: matchaPath)
+let controller = MenubarController(mailrailPath: mailrailPath)
 app.setActivationPolicy(.prohibited) // Run as a background agent
 app.run()

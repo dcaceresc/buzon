@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/dcaceresc/mailrail/backend"
 	"github.com/emersion/go-message"
-	"github.com/floatpane/matcha/backend"
 	pop3client "github.com/knadh/go-pop3"
 )
 

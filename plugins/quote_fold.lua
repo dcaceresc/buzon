@@ -3,9 +3,9 @@
 -- wrote:", "> ..." lines, Outlook "Original Message" blocks) into a single
 -- line, so long threads show only what is new.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-local cfg = matcha.settings({
+local cfg = mailrail.settings({
     min_lines = {
         type        = "number",
         default     = 4,
@@ -63,7 +63,7 @@ local function fold_start(lines)
     return start
 end
 
-matcha.on("email_body_render", function(_, rendered)
+mailrail.on("email_body_render", function(_, rendered)
     local raw_lines, lines = {}, {}
     for line in (rendered .. "\n"):gmatch("(.-)\r?\n") do
         raw_lines[#raw_lines + 1] = line
@@ -86,8 +86,8 @@ matcha.on("email_body_render", function(_, rendered)
     local label = string.format("%d quoted line%s hidden", hidden, hidden == 1 and "" or "s")
 
     local out = { table.concat(raw_lines, "\n", 1, keep), "" }
-    out[#out + 1] = matcha.style("  ┄┄ ", { color = "240" })
-        .. matcha.style(label, { color = "245", italic = true })
-        .. matcha.style(" ┄┄", { color = "240" })
+    out[#out + 1] = mailrail.style("  ┄┄ ", { color = "240" })
+        .. mailrail.style(label, { color = "245", italic = true })
+        .. mailrail.style(" ┄┄", { color = "240" })
     return table.concat(out, "\n")
 end)

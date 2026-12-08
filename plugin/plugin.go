@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/floatpane/matcha/internal/loglevel"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
 	lua "github.com/yuin/gopher-lua"
 )
 
@@ -21,7 +21,7 @@ type KeyBinding struct {
 	Plugin      string
 }
 
-// FlagOp is a pending flag change queued by a plugin via matcha.mark_read / matcha.mark_unread.
+// FlagOp is a pending flag change queued by a plugin via mailrail.mark_read / mailrail.mark_unread.
 type FlagOp struct {
 	UID       uint32
 	AccountID string
@@ -46,22 +46,22 @@ type Manager struct {
 	stores        map[string]*pluginStore
 	// statuses holds persistent status strings per view area, shown in the UI.
 	statuses map[string]string
-	// pendingNotification is set by matcha.notify() and consumed by the orchestrator.
+	// pendingNotification is set by mailrail.notify() and consumed by the orchestrator.
 	pendingNotification *PendingNotification
 	// pendingLoadNotifications holds plugin load errors queued for display.
 	// They are drained one-at-a-time into pendingNotification by the
 	// orchestrator so that multiple failed plugins don't get lost when the
 	// single-slot pendingNotification is already occupied.
 	pendingLoadNotifications []*PendingNotification
-	// pendingFields holds compose field updates set by matcha.set_compose_field().
+	// pendingFields holds compose field updates set by mailrail.set_compose_field().
 	pendingFields map[string]string
 	// bindings holds plugin-registered keyboard shortcuts.
 	bindings []KeyBinding
-	// pendingPrompt is set by matcha.prompt() and consumed by the orchestrator.
+	// pendingPrompt is set by mailrail.prompt() and consumed by the orchestrator.
 	pendingPrompt *PendingPrompt
 	// pendingFlagOps queues flag changes (read/unread) requested by plugins.
 	pendingFlagOps []FlagOp
-	// suppressAutoRead is set by matcha.suppress_auto_read() inside email_viewed callbacks.
+	// suppressAutoRead is set by mailrail.suppress_auto_read() inside email_viewed callbacks.
 	suppressAutoRead bool
 
 	// pluginSchemas holds settings declarations per plugin.
@@ -76,9 +76,9 @@ type Manager struct {
 
 	// hookDepth is > 0 while a hook callback runs. Hooks fire implicitly on
 	// the UI goroutine (some once per fetched email), so slow calls made from
-	// them (matcha.http) are bounded by httpBudget.
+	// them (mailrail.http) are bounded by httpBudget.
 	hookDepth int
-	// httpBudget limits wall time spent in matcha.http from hooks.
+	// httpBudget limits wall time spent in mailrail.http from hooks.
 	httpBudget httpBudget
 	// lastErrorAt rate-limits runtime error notifications per plugin+source.
 	lastErrorAt map[string]time.Time
@@ -184,14 +184,14 @@ func luaLoadFile(L *lua.LState) int { //nolint:gocritic
 	return 1
 }
 
-// LoadPlugins discovers and loads plugins from ~/.config/matcha/plugins/.
+// LoadPlugins discovers and loads plugins from ~/.config/mailrail/plugins/.
 func (m *Manager) LoadPlugins() {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return
 	}
 
-	pluginsDir := filepath.Join(home, ".config", "matcha", "plugins")
+	pluginsDir := filepath.Join(home, ".config", "mailrail", "plugins")
 	entries, err := os.ReadDir(pluginsDir)
 	if err != nil {
 		return
@@ -245,7 +245,7 @@ const (
 )
 
 // PendingNotification holds a notification requested by a plugin via
-// matcha.notify(). It is consumed once by the orchestrator via
+// mailrail.notify(). It is consumed once by the orchestrator via
 // TakePendingNotification().
 type PendingNotification struct {
 	Message  string
@@ -350,7 +350,7 @@ func (m *Manager) TakePendingFlagOps() []FlagOp {
 }
 
 // TakeAutoReadSuppressed returns true (and resets the flag) if a plugin
-// called matcha.suppress_auto_read() during the current email_viewed callback.
+// called mailrail.suppress_auto_read() during the current email_viewed callback.
 func (m *Manager) TakeAutoReadSuppressed() bool {
 	v := m.suppressAutoRead
 	m.suppressAutoRead = false

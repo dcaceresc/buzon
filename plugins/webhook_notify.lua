@@ -1,14 +1,14 @@
 -- webhook_notify.lua
 -- Posts a JSON payload to a webhook URL when an email is received.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
 local WEBHOOK_URL = "https://example.com/webhook"
 
-matcha.on("email_received", function(email)
+mailrail.on("email_received", function(email)
     local payload = '{"from":"' .. email.from .. '","subject":"' .. email.subject .. '"}'
 
-    local res, err = matcha.http({
+    local res, err = mailrail.http({
         url = WEBHOOK_URL,
         method = "POST",
         headers = { ["Content-Type"] = "application/json" },
@@ -16,11 +16,11 @@ matcha.on("email_received", function(email)
     })
 
     if err then
-        matcha.log("webhook error: " .. err)
+        mailrail.log("webhook error: " .. err)
         return
     end
 
     if res.status >= 400 then
-        matcha.log("webhook returned status " .. res.status)
+        mailrail.log("webhook returned status " .. res.status)
     end
 end)

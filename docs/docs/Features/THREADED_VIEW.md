@@ -5,7 +5,7 @@ sidebar_position: 13
 
 # Threaded Conversation View
 
-Matcha can group related emails into conversations using the JWZ threading
+Mailrail can group related emails into conversations using the JWZ threading
 algorithm (the same approach used by mutt and other classic mail clients).
 Replies, forwards, and quoted threads collapse under their root message so an
 inbox of 200 individual messages can render as 30 conversations.
@@ -25,7 +25,7 @@ override inherit this default immediately.
 
 ### 2. Configuration file
 
-Edit `~/.config/matcha/config.json` and add:
+Edit `~/.config/mailrail/config.json` and add:
 
 ```json
 {
@@ -62,7 +62,7 @@ target the root message; expand the thread first to act on a single reply.
 
 ## How threading works
 
-Matcha threads emails entirely on the client. Threading uses:
+Mailrail threads emails entirely on the client. Threading uses:
 
 1. `Message-ID`, `In-Reply-To`, and `References` headers (RFC 5322).
 2. A subject-based fallback that strips `Re:`, `Fwd:`, and locale-specific

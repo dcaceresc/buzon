@@ -38,9 +38,9 @@ body:
       description: If applicable, add screenshots to help explain your problem.
 
   - type: input
-    id: matcha-version
+    id: mailrail-version
     attributes:
-      label: Matcha version
+      label: Mailrail version
       placeholder: "e.g. 0.20.0"
 
   - type: input

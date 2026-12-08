@@ -11,7 +11,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/clib"
+	"github.com/dcaceresc/mailrail/clib"
 )
 
 // onePixelPNG is a 1×1 white PNG.

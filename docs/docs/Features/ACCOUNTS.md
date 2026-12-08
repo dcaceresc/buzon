@@ -1,6 +1,6 @@
 # Account Management
 
-Matcha allows you to configure and manage multiple email accounts seamlessly.
+Mailrail allows you to configure and manage multiple email accounts seamlessly.
 
 ## Key Features
 
@@ -12,7 +12,7 @@ Matcha allows you to configure and manage multiple email accounts seamlessly.
 
 ## Supported Email Providers
 
-Matcha works with any email provider that supports IMAP and SMTP.
+Mailrail works with any email provider that supports IMAP and SMTP.
 
 ### Built-in Presets
 

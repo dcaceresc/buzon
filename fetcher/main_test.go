@@ -3,10 +3,10 @@ package fetcher
 import (
 	"testing"
 
-	"github.com/floatpane/matcha/internal/testhome"
+	"github.com/dcaceresc/mailrail/internal/testhome"
 )
 
-// TestMain keeps the tests away from the developer's real matcha config and
+// TestMain keeps the tests away from the developer's real mailrail config and
 // caches.
 func TestMain(m *testing.M) {
 	testhome.Main(m)

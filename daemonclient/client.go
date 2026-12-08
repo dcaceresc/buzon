@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
 // dialTimeout bounds connecting to the daemon socket.
@@ -31,7 +31,7 @@ func callTimeout(method string) time.Duration {
 	}
 }
 
-// Client connects to the matcha daemon over a Unix domain socket.
+// Client connects to the mailrail daemon over a Unix domain socket.
 type Client struct {
 	conn    *daemonrpc.Conn
 	nextID  atomic.Uint64

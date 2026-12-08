@@ -1,12 +1,12 @@
 -- hello.lua
 -- A minimal example plugin that logs lifecycle events.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-matcha.on("startup", function()
-  matcha.log("hello plugin loaded")
+mailrail.on("startup", function()
+  mailrail.log("hello plugin loaded")
 end)
 
-matcha.on("shutdown", function()
-  matcha.log("hello plugin shutting down, goodbye!")
+mailrail.on("shutdown", function()
+  mailrail.log("hello plugin shutting down, goodbye!")
 end)

@@ -4,9 +4,9 @@
 -- site but goes to another, raw IP addresses, look-alike (punycode) domains,
 -- hidden "user@" prefixes, URL shorteners, and unencrypted http links.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-local cfg = matcha.settings({
+local cfg = mailrail.settings({
     banner = {
         type        = "boolean",
         default     = true,
@@ -133,12 +133,12 @@ local function report(links)
 end
 
 local ICON = {
-    [DANGER] = matcha.style("✗", { color = "196", bold = true }),
-    [WARN]   = matcha.style("!", { color = "208", bold = true }),
-    [OK]     = matcha.style("✓", { color = "42" }),
+    [DANGER] = mailrail.style("✗", { color = "196", bold = true }),
+    [WARN]   = mailrail.style("!", { color = "208", bold = true }),
+    [OK]     = mailrail.style("✓", { color = "42" }),
 }
 
-matcha.on("email_body_render", function(_, rendered, raw)
+mailrail.on("email_body_render", function(_, rendered, raw)
     local order = report(collect(raw))
     if #order == 0 then return nil end
 
@@ -153,12 +153,12 @@ matcha.on("email_body_render", function(_, rendered, raw)
 
     local title = string.format(" Links · %d site%s · ", #order, #order == 1 and "" or "s")
     local verdict = flagged == 0
-        and matcha.style("all clear ", { color = "42", bold = true })
-        or matcha.style(flagged .. " flagged ", { color = danger and "196" or "208", bold = true })
+        and mailrail.style("all clear ", { color = "42", bold = true })
+        or mailrail.style(flagged .. " flagged ", { color = danger and "196" or "208", bold = true })
     local lines = {
         "",
-        matcha.style("───", { color = "240" }) .. matcha.style(title, { color = "245" }) .. verdict
-            .. matcha.style(string.rep("─", 12), { color = "240" }),
+        mailrail.style("───", { color = "240" }) .. mailrail.style(title, { color = "245" }) .. verdict
+            .. mailrail.style(string.rep("─", 12), { color = "240" }),
     }
 
     local shown_ok, hidden_ok = 0, 0
@@ -170,20 +170,20 @@ matcha.on("email_body_render", function(_, rendered, raw)
             local name = #h.host > width and h.host:sub(1, width - 1) .. "…" or h.host
             local pad = string.rep(" ", width - #name + 2)
             local detail = h.level == OK
-                and matcha.style(h.count > 1 and ("×" .. h.count) or "", { color = "240" })
-                or matcha.style(h.reason, { color = h.level == DANGER and "196" or "208" })
+                and mailrail.style(h.count > 1 and ("×" .. h.count) or "", { color = "240" })
+                or mailrail.style(h.reason, { color = h.level == DANGER and "196" or "208" })
             local host_style = h.level == DANGER and { color = "196", bold = true } or { color = "#9BC4FF" }
-            lines[#lines + 1] = "  " .. ICON[h.level] .. " " .. matcha.style(name, host_style) .. pad .. detail
+            lines[#lines + 1] = "  " .. ICON[h.level] .. " " .. mailrail.style(name, host_style) .. pad .. detail
         end
     end
     if hidden_ok > 0 then
-        lines[#lines + 1] = matcha.style(string.format("    + %d more safe site%s", hidden_ok, hidden_ok == 1 and "" or "s"), { color = "240", italic = true })
+        lines[#lines + 1] = mailrail.style(string.format("    + %d more safe site%s", hidden_ok, hidden_ok == 1 and "" or "s"), { color = "240", italic = true })
     end
 
     local out = rendered .. "\n" .. table.concat(lines, "\n")
     if danger and cfg.banner then
-        out = matcha.style(" ✗ CAUTION ", { bg = "196", color = "#FFFFFF", bold = true })
-            .. matcha.style("  Some links in this email may not go where they claim. See the link report below.", { color = "196" })
+        out = mailrail.style(" ✗ CAUTION ", { bg = "196", color = "#FFFFFF", bold = true })
+            .. mailrail.style("  Some links in this email may not go where they claim. See the link report below.", { color = "196" })
             .. "\n\n" .. out
     end
     return out

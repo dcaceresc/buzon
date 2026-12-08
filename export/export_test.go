@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/fetcher"
+	"github.com/dcaceresc/mailrail/fetcher"
 )
 
 func sampleRawEmail() []byte {

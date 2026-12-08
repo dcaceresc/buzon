@@ -1,6 +1,6 @@
 # Background Daemon
 
-Matcha includes an optional background daemon that keeps email connections alive, syncs mail, and sends desktop notifications — even when the TUI is closed.
+Mailrail includes an optional background daemon that keeps email connections alive, syncs mail, and sends desktop notifications — even when the TUI is closed.
 
 ## Features
 
@@ -13,10 +13,10 @@ Matcha includes an optional background daemon that keeps email connections alive
 ## Commands
 
 ```bash
-matcha daemon start    # Start the daemon in the background
-matcha daemon stop     # Stop the running daemon
-matcha daemon status   # Show daemon status (PID, uptime, accounts)
-matcha daemon run      # Run the daemon in the foreground (for systemd/launchd)
+mailrail daemon start    # Start the daemon in the background
+mailrail daemon stop     # Stop the running daemon
+mailrail daemon status   # Show daemon status (PID, uptime, accounts)
+mailrail daemon run      # Run the daemon in the foreground (for systemd/launchd)
 ```
 
 ## How It Works
@@ -26,7 +26,7 @@ The daemon runs as a separate background process. It communicates with the TUI o
 ```
 ┌─────────────┐     Unix Socket      ┌──────────────────┐
 │  TUI Client  │◄──── JSON-RPC ─────►│     Daemon        │
-│  (matcha)    │     bidirectional    │  (matcha daemon)  │
+│  (mailrail)    │     bidirectional    │  (mailrail daemon)  │
 └─────────────┘                      └──────────────────┘
 ```
 
@@ -38,7 +38,7 @@ When you open the TUI:
 ## Status
 
 ```bash
-$ matcha daemon status
+$ mailrail daemon status
 Daemon running (PID 12345)
 Uptime: 2h 15m
 Accounts: 2
@@ -50,15 +50,15 @@ Accounts: 2
 
 ### systemd (Linux)
 
-Create `~/.config/systemd/user/matcha-daemon.service`:
+Create `~/.config/systemd/user/mailrail-daemon.service`:
 
 ```ini
 [Unit]
-Description=Matcha Email Daemon
+Description=Mailrail Email Daemon
 After=network-online.target
 
 [Service]
-ExecStart=/usr/bin/matcha daemon run
+ExecStart=/usr/bin/mailrail daemon run
 Restart=on-failure
 RestartSec=5
 
@@ -67,13 +67,13 @@ WantedBy=default.target
 ```
 
 ```bash
-systemctl --user enable matcha-daemon
-systemctl --user start matcha-daemon
+systemctl --user enable mailrail-daemon
+systemctl --user start mailrail-daemon
 ```
 
 ### launchd (macOS)
 
-Create `~/Library/LaunchAgents/com.matcha.daemon.plist`:
+Create `~/Library/LaunchAgents/io.github.dcaceresc.mailrail.daemon.plist`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -82,10 +82,10 @@ Create `~/Library/LaunchAgents/com.matcha.daemon.plist`:
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.matcha.daemon</string>
+    <string>io.github.dcaceresc.mailrail.daemon</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/local/bin/matcha</string>
+        <string>/usr/local/bin/mailrail</string>
         <string>daemon</string>
         <string>run</string>
     </array>
@@ -98,28 +98,28 @@ Create `~/Library/LaunchAgents/com.matcha.daemon.plist`:
 ```
 
 ```bash
-launchctl load ~/Library/LaunchAgents/com.matcha.daemon.plist
+launchctl load ~/Library/LaunchAgents/io.github.dcaceresc.mailrail.daemon.plist
 ```
 
 ## File Paths
 
 | File | Platform | Purpose |
 |------|----------|---------|
-| `$XDG_RUNTIME_DIR/matcha/daemon.sock` | Linux | Unix domain socket |
-| `$XDG_RUNTIME_DIR/matcha/daemon.pid` | Linux | PID file |
-| `~/Library/Caches/matcha/daemon.sock` | macOS | Unix domain socket |
-| `~/Library/Caches/matcha/daemon.pid` | macOS | PID file |
+| `$XDG_RUNTIME_DIR/mailrail/daemon.sock` | Linux | Unix domain socket |
+| `$XDG_RUNTIME_DIR/mailrail/daemon.pid` | Linux | PID file |
+| `~/Library/Caches/mailrail/daemon.sock` | macOS | Unix domain socket |
+| `~/Library/Caches/mailrail/daemon.pid` | macOS | PID file |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph TUI["TUI Process (matcha)"]
+    subgraph TUI["TUI Process (mailrail)"]
         T["Bubble Tea UI"]
         DC["daemonclient.Service"]
     end
 
-    subgraph DAE["Daemon Process (matcha daemon)"]
+    subgraph DAE["Daemon Process (mailrail daemon)"]
         RPC["RPC Handler"]
         IDLE["IMAP IDLE Watchers"]
         SYNC["Periodic Sync"]

@@ -26,8 +26,8 @@ import (
 	"github.com/emersion/go-message"
 	gomail "github.com/emersion/go-message/mail"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 const inboxFolder = "INBOX"

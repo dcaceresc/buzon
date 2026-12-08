@@ -1,6 +1,6 @@
 # i18n - Custom Internationalization Library
 
-Custom-built internationalization system for matcha email client. Zero external i18n dependencies - everything implemented from scratch.
+Custom-built internationalization system for mailrail email client. Zero external i18n dependencies - everything implemented from scratch.
 
 ## Table of Contents
 
@@ -105,7 +105,7 @@ Global singleton that coordinates all i18n operations. Provides three main trans
 
 ```go
 // Usage in TUI components
-import "github.com/floatpane/matcha/i18n"
+import "github.com/dcaceresc/mailrail/i18n"
 
 func render() string {
     title := i18n.GetManager().T("composer.title")
@@ -385,7 +385,7 @@ Simple in-memory string cache with RWMutex for thread safety.
 
 Detection priority:
 
-1. **Config file:** `language = "uk"` in `~/.config/matcha/config.toml`
+1. **Config file:** `language = "uk"` in `~/.config/mailrail/config.toml`
 2. **Environment:** `LANG`, `LC_ALL`, `LC_MESSAGES`
 3. **System locale:** OS-specific detection
 4. **Default:** Falls back to `"en"`
@@ -440,7 +440,7 @@ cp en.json xx.json  # Replace 'xx' with language code (ISO 639-1)
 - Translate all message values
 - Preserve placeholders: `{count}`, `{latest}`, `{current}`
 - Don't translate technical terms: S/MIME, PGP, IMAP, SMTP
-- Don't translate commands: `matcha update`
+- Don't translate commands: `mailrail update`
 
 **4. Handle plural forms:**
 
@@ -472,7 +472,7 @@ Create `languages/xx.go`:
 ```go
 package languages
 
-import "github.com/floatpane/matcha/i18n"
+import "github.com/dcaceresc/mailrail/i18n"
 
 func init() {
     i18n.RegisterLanguage(&i18n.Locale{
@@ -503,7 +503,7 @@ func YourLanguagePlural(n int) PluralForm {
 ```bash
 go build
 # Edit config: language = "xx"
-./matcha
+./mailrail
 ```
 
 Verify:
@@ -542,7 +542,7 @@ Translation keys follow UI structure:
 
 ```bash
 go build
-./matcha
+./mailrail
 ```
 
 Language changes apply instantly (no restart needed).
@@ -562,9 +562,9 @@ Language changes apply instantly (no restart needed).
 - Backend error logs
 - Debug messages
 - Protocol names (IMAP, SMTP, S/MIME, PGP)
-- File paths (`~/.config/matcha/`)
+- File paths (`~/.config/mailrail/`)
 - Environment variables (`$EDITOR`)
-- Commands (`matcha update`)
+- Commands (`mailrail update`)
 - Technical identifiers
 
 **Variable placeholders:**
@@ -606,4 +606,4 @@ Always keep variables unchanged:
 
 ---
 
-**For more details on using translations in code, see:** [Documentation](https://docs.matcha.email/localization).
+**For more details on using translations in code, see:** [Documentation](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/localization.md).

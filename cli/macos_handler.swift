@@ -4,7 +4,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var handled = false
     
     func applicationDidFinishLaunching(_ notification: Notification) {
-        log("MatchaMail handler started")
+        log("MailrailMail handler started")
         
         // Register for legacy Apple Events (GURL = 1196711500)
         NSAppleEventManager.shared().setEventHandler(
@@ -27,7 +27,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         if let url = urls.first {
             log("Modern API received URL: \(url.absoluteString)")
-            launchMatcha(with: url.absoluteString)
+            launchMailrail(with: url.absoluteString)
         }
     }
     
@@ -35,26 +35,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func handleGetURLEvent(_ event: NSAppleEventDescriptor, withReplyEvent replyEvent: NSAppleEventDescriptor) {
         if let urlString = event.paramDescriptor(forKeyword: AEKeyword(757935405))?.stringValue {
             log("Legacy API received URL: \(urlString)")
-            launchMatcha(with: urlString)
+            launchMailrail(with: urlString)
         }
     }
     
-    func launchMatcha(with url: String) {
+    func launchMailrail(with url: String) {
         guard !handled else { return }
         handled = true
         
-        let matchaPath = "{{MATCHA_PATH}}"
-        log("Launching Matcha via .command file at \(matchaPath) with URL \(url)")
+        let mailrailPath = "{{MAILRAIL_PATH}}"
+        log("Launching Mailrail via .command file at \(mailrailPath) with URL \(url)")
         
         // Use a .command file to open in the DEFAULT terminal
         let tempDir = NSTemporaryDirectory()
-        let commandFileName = "matcha-mailto-\(UUID().uuidString).command"
+        let commandFileName = "mailrail-mailto-\(UUID().uuidString).command"
         let commandFileUrl = URL(fileURLWithPath: tempDir).appendingPathComponent(commandFileName)
         
-        // We use a bash script that opens matcha and then removes itself
+        // We use a bash script that opens mailrail and then removes itself
         let scriptContent = """
         #!/bin/bash
-        '\(matchaPath)' '\(url)'
+        '\(mailrailPath)' '\(url)'
         # Clean up this temporary script
         rm -- "$0"
         exit
@@ -83,7 +83,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func log(_ message: String) {
-        let logPath = "/tmp/matcha-handler.log"
+        let logPath = "/tmp/mailrail-handler.log"
         let timestamp = Date().description
         let line = "[\(timestamp)] \(message)\n"
         if let data = line.data(using: .utf8) {

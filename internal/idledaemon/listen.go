@@ -2,9 +2,9 @@ package idledaemon
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/daemonrpc"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 // ListenForIdleUpdates blocks until an IDLE update arrives, then returns it as a tea.Msg.

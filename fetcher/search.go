@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
 	"github.com/emersion/go-imap/v2"
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
 )
 
 // SearchMailbox searches a mailbox server-side and fetches matching envelopes.

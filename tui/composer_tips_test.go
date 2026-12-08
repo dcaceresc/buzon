@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/i18n"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/i18n"
 )
 
 // TestComposerTipsFollowTheLanguage writes the tip of the focused element

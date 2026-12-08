@@ -23,8 +23,8 @@ func TestPluginSettingsSchemaAndProxy(t *testing.T) {
 	defer m.Close()
 
 	src := `
-		local matcha = require("matcha")
-		cfg = matcha.settings({
+		local mailrail = require("mailrail")
+		cfg = mailrail.settings({
 			enabled = {type = "boolean", default = true, label = "Enabled"},
 			limit   = {type = "number",  default = 5,    label = "Limit"},
 			suffix  = {type = "string",  default = "!"},
@@ -82,8 +82,8 @@ func TestPluginSettingsLoadValues(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local matcha = require("matcha")
-		cfg = matcha.settings({
+		local mailrail = require("mailrail")
+		cfg = mailrail.settings({
 			enabled = {type = "boolean", default = true},
 			limit   = {type = "number",  default = 5},
 		})
@@ -119,8 +119,8 @@ func TestPluginSettingsProxyReadOnly(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local matcha = require("matcha")
-		cfg = matcha.settings({enabled = {type = "boolean", default = true}})
+		local mailrail = require("mailrail")
+		cfg = mailrail.settings({enabled = {type = "boolean", default = true}})
 	`)
 
 	err := m.state.DoString(`cfg.enabled = false`)
@@ -134,9 +134,9 @@ func TestPluginSettingsRequiresLoadingPlugin(t *testing.T) {
 	defer m.Close()
 
 	// currentPlugin is empty (no loadPlugin in flight)
-	err := m.state.DoString(`require("matcha").settings({foo = {type = "boolean", default = false}})`)
+	err := m.state.DoString(`require("mailrail").settings({foo = {type = "boolean", default = false}})`)
 	if err == nil {
-		t.Fatal("expected error when calling matcha.settings outside plugin load")
+		t.Fatal("expected error when calling mailrail.settings outside plugin load")
 	}
 }
 
@@ -145,8 +145,8 @@ func TestPluginSettingsCoercion(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local matcha = require("matcha")
-		matcha.settings({
+		local mailrail = require("mailrail")
+		mailrail.settings({
 			flag = {type = "boolean", default = false},
 			n    = {type = "number",  default = 0},
 		})
@@ -177,10 +177,10 @@ func TestPluginSettingsAccessibleFromHook(t *testing.T) {
 	defer m.Close()
 
 	declareForTest(t, m, "demo", `
-		local matcha = require("matcha")
-		local cfg = matcha.settings({n = {type = "number", default = 1}})
+		local mailrail = require("mailrail")
+		local cfg = mailrail.settings({n = {type = "number", default = 1}})
 		seen = nil
-		matcha.on("custom", function() seen = cfg.n end)
+		mailrail.on("custom", function() seen = cfg.n end)
 	`)
 
 	// Fire hook before any override

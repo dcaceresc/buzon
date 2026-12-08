@@ -1,6 +1,6 @@
-# Matcha Plugin Marketplace
+# Mailrail Plugin Marketplace
 
-This directory contains the official Matcha plugin collection and the plugin registry that powers the marketplace.
+This directory contains the official Mailrail plugin collection and the plugin registry that powers the marketplace.
 
 ## Installing Plugins
 
@@ -9,39 +9,39 @@ This directory contains the official Matcha plugin collection and the plugin reg
 Browse and install plugins interactively:
 
 ```bash
-matcha marketplace
+mailrail marketplace
 ```
 
-Use `j/k` or arrow keys to navigate, `Enter` to install, and `q` to quit. You can also access the marketplace from Matcha's main menu.
+Use `j/k` or arrow keys to navigate, `Enter` to install, and `q` to quit. You can also access the marketplace from Mailrail's main menu.
 
 ### From a URL
 
 ```bash
-matcha install https://raw.githubusercontent.com/floatpane/matcha/master/plugins/hello.lua
+mailrail install https://raw.githubusercontent.com/dcaceresc/mailrail/master/plugins/hello.lua
 ```
 
 ### From a Local File
 
 ```bash
-matcha install path/to/my_plugin.lua
+mailrail install path/to/my_plugin.lua
 ```
 
 ### Using curl
 
 ```bash
-curl -sL https://raw.githubusercontent.com/floatpane/matcha/master/plugins/hello.lua \
-  -o ~/.config/matcha/plugins/hello.lua
+curl -sL https://raw.githubusercontent.com/dcaceresc/mailrail/master/plugins/hello.lua \
+  -o ~/.config/mailrail/plugins/hello.lua
 ```
 
-Plugins are installed to `~/.config/matcha/plugins/` and loaded automatically on next startup.
+Plugins are installed to `~/.config/mailrail/plugins/` and loaded automatically on next startup.
 
 ## Configuring Plugins
 
 Open a plugin file in your editor to configure it:
 
 ```bash
-matcha config hello          # opens ~/.config/matcha/plugins/hello.lua in $EDITOR
-matcha config                # opens ~/.config/matcha/config.json in $EDITOR
+mailrail config hello          # opens ~/.config/mailrail/plugins/hello.lua in $EDITOR
+mailrail config                # opens ~/.config/mailrail/config.json in $EDITOR
 ```
 
 ## Submitting Your Plugin
@@ -50,7 +50,7 @@ Anyone can add their plugin to the marketplace by submitting a PR to this reposi
 
 ### Steps
 
-1. **Write your plugin** as a `.lua` file following the [Plugin API docs](https://docs.matcha.email/Features/Plugins).
+1. **Write your plugin** as a `.lua` file following the [Plugin API docs](https://github.com/dcaceresc/mailrail/blob/master/docs/docs/Features/Plugins.md).
 
 2. **Add an entry to `registry.json`** in this directory:
 
@@ -64,7 +64,7 @@ Anyone can add their plugin to the marketplace by submitting a PR to this reposi
    }
    ```
 
-3. **Submit a pull request** to [floatpane/matcha](https://github.com/floatpane/matcha).
+3. **Submit a pull request** to [dcaceresc/mailrail](https://github.com/dcaceresc/mailrail).
 
 ### Registry Fields
 
@@ -84,10 +84,10 @@ Anyone can add their plugin to the marketplace by submitting a PR to this reposi
   -- my_plugin.lua
   -- A short description of what this plugin does.
   ```
-- Test your plugin with the latest version of Matcha before submitting.
+- Test your plugin with the latest version of Mailrail before submitting.
 - Do not include external dependencies — plugins run in a sandboxed Lua environment.
 - The `url` field should point to a raw file URL that stays stable (use a tagged release or `main` branch).
 
 ## Browsing Online
 
-Visit the [Plugin Marketplace](https://docs.matcha.email/marketplace) on the Matcha documentation site to browse all available plugins with one-line install commands.
+See the [plugin catalog guide](../docs/docs/marketplace.md) for instructions on browsing and installing the bundled plugins.

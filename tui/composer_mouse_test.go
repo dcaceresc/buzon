@@ -13,8 +13,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/internal/testhome"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/internal/testhome"
 )
 
 // numberedLines returns n lines "line 0" … "line n-1".
@@ -583,7 +583,7 @@ func TestComposerCryptoChipClickToggles(t *testing.T) {
 	}
 }
 
-// A plugin's text for a crypto toggle (matcha.ui.set_text on the toggle's
+// A plugin's text for a crypto toggle (mailrail.ui.set_text on the toggle's
 // key) names its chip, as it named the toggle before toggles were chips;
 // the other toggles keep their own words.
 func TestComposerCryptoChipHonoursTextOverrides(t *testing.T) {
@@ -662,7 +662,7 @@ func TestComposerBodyPopupClickAccepts(t *testing.T) {
 func TestComposerSMIMELookupIsCached(t *testing.T) {
 	home := t.TempDir()
 	testhome.Use(t, home)
-	certs := filepath.Join(home, ".config", "matcha", "certs")
+	certs := filepath.Join(home, ".config", "mailrail", "certs")
 	if err := os.MkdirAll(certs, 0o700); err != nil {
 		t.Fatal(err)
 	}

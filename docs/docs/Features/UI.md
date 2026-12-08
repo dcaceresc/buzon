@@ -1,13 +1,13 @@
 # User Interface
 
-Matcha features a modern terminal interface built for efficiency and aesthetics. Most screens are built from the same parts: rounded panels with a title in the top border, lists where `▌` marks the selected row, and a help bar of key hints along the bottom of the screen.
+Mailrail features a modern terminal interface built for efficiency and aesthetics. Most screens are built from the same parts: rounded panels with a title in the top border, lists where `▌` marks the selected row, and a help bar of key hints along the bottom of the screen.
 
-Colors come from your [theme](/Features/Themes), and primary text keeps your terminal's own text color. Theme colors that wouldn't read on your terminal's background, such as pale grays on a light terminal, are adjusted to suit it. When the theme leaves out the optional `border`, `selection_bg` and `hover_bg` colors, Matcha works them out from the theme and the background (see [Optional Colors](/Features/Themes#optional-colors)).
+Colors come from your [theme](Themes.md), and primary text keeps your terminal's own text color. Theme colors that wouldn't read on your terminal's background, such as pale grays on a light terminal, are adjusted to suit it. When the theme leaves out the optional `border`, `selection_bg` and `hover_bg` colors, Mailrail works them out from the theme and the background (see [Optional Colors](Themes.md#optional-colors)).
 
 ## Key Features
 
 - **🎨 Beautiful TUI**: Clean, modern, customizable terminal interface built with Bubble Tea, with a consistent look across screens.
-- **⌨️ Vim-like Keybindings**: Efficient keyboard navigation (`j/k`, `h/l`, etc.) that you can remap in [`keybinds.json`](/Features/Keybinds).
+- **⌨️ Vim-like Keybindings**: Efficient keyboard navigation (`j/k`, `h/l`, etc.) that you can remap in [`keybinds.json`](Keybinds.md).
 - **🖱️ Mouse Support**: Optional clicks, hover highlights, wheel scrolling and draggable scrollbars. See [Mouse Support](#mouse-support).
 - **📱 Responsive Design**: Adapts to your terminal window size. On small terminals the logo, extra columns and panel borders make room for the content.
 - **🎯 Focus Management**: The focused pane has an accent-colored border, and `▌` marks the selected row.
@@ -17,35 +17,33 @@ Colors come from your [theme](/Features/Themes), and primary text keeps your ter
 
 ## Screens
 
-::: tip
-The icons in Matcha's menus, lists, composer, help bars and notifications come from Nerd Fonts. Use a Nerd Font in your terminal to see them.
-:::
-
+> [!TIP]
+> The icons in Mailrail's menus, lists, composer, help bars and notifications come from Nerd Fonts. Use a Nerd Font in your terminal to see them.
 ### Main Menu
 
 The main menu shows, from the top:
 
-- The Matcha logo, with your account's name and address (or how many accounts you have) under it.
-- Notices, such as a [keybind conflict](/Features/Keybinds#conflict-warning) or a new version with the `matcha update` command that installs it.
+- The Mailrail logo, with your account's name and address (or how many accounts you have) under it.
+- Notices, such as a [keybind conflict](Keybinds.md#conflict-warning).
 - A card titled "What would you like to do?" with **View Inbox**, **Compose Email**, **Drafts** (only when you have saved drafts), **Plugin Marketplace** and **Settings**. Each entry shows its number at the right edge: press the number to open it, or move with `↑/↓` and press `enter`.
 
 ### Inbox
 
 Each email takes one row: sender, subject and date, plus the account on the **All Accounts** tab. When the list is narrow, dates get shorter: `8h` instead of `8 hours ago`, and older emails show just the day and month in your date format, such as `15/11`, plus the year for emails from earlier years. With **Settings** → **General** → **Detailed Dates** on, dates stay in full. The date and account columns make way for the subject when space runs out.
 
-- **Marks**: unread emails are bold and marked `●`, and emails picked in [visual mode](/usage#visual-mode-multi-select) are marked `✓`.
+- **Marks**: unread emails are bold and marked `●`, and emails picked in [visual mode](../usage.md#visual-mode-multi-select) are marked `✓`.
 - **Borders**: the list's top border shows the folder name and, on the right, the number of emails and, when they apply, the unread count, the active filter, `threaded` and how many emails are picked. The bottom border shows your position, such as `12/250`.
 - **Tabs**: with several accounts, tabs above the list switch between accounts and, when there is room, show their unread counts.
 - **Folders**: unless the terminal is very narrow, a sidebar on the left lists the account's folders with their unread counts.
-- **Threads**: in [threaded view](/Features/THREADED_VIEW), a conversation with more than one email takes one row that starts with `▸` and ends with its number of emails, such as `▸ Lunch plans (3)`. Press `enter` on it to show its emails, each marked `↳`, under a `▴ Close thread (3)` row. Single emails look as usual.
-- **Preview**: with [split view](/Features/SPLIT_VIEW), the email you open appears in a preview pane beside the list, or below it when **Settings** → **General** → **Split Pane Orientation** is **Vertical**. The pane shows the email's subject in its top border. The help bar's `switch pane` key moves the focus between the list and the preview.
+- **Threads**: in [threaded view](THREADED_VIEW.md), a conversation with more than one email takes one row that starts with `▸` and ends with its number of emails, such as `▸ Lunch plans (3)`. Press `enter` on it to show its emails, each marked `↳`, under a `▴ Close thread (3)` row. Single emails look as usual.
+- **Preview**: with [split view](SPLIT_VIEW.md), the email you open appears in a preview pane beside the list, or below it when **Settings** → **General** → **Split Pane Orientation** is **Vertical**. The pane shows the email's subject in its top border. The help bar's `switch pane` key moves the focus between the list and the preview.
 
 ### Email Reader
 
 The email reader shows, from the top:
 
-- **Header**: the subject, the sender and the recipients, then the date and how long ago it was. Badges after the date show the [S/MIME](/Features/SMIME) or [PGP](/Features/PGP) status (such as `✅ PGP verified` or `⚠ PGP unverified`), a git patch (`📮 patch`) and the number of attachments (`📎 2`).
-- **Calendar invite**: a [calendar invite](/Features/CALENDAR) appears as a card with the event's details and the keys that answer it.
+- **Header**: the subject, the sender and the recipients, then the date and how long ago it was. Badges after the date show the [S/MIME](SMIME.md) or [PGP](PGP.md) status (such as `✅ PGP verified` or `⚠ PGP unverified`), a git patch (`📮 patch`) and the number of attachments (`📎 2`).
+- **Calendar invite**: a [calendar invite](CALENDAR.md) appears as a card with the event's details and the keys that answer it.
 - **Body**: the message itself, with a scrollbar at the right edge when it is longer than the screen.
 - **Attachments**: press `tab` to move into the list and `enter` to download one.
 - **Help bar**: the keys for this email, such as `r: reply` and `d: delete`, on up to two rows.
@@ -60,7 +58,7 @@ The composer is a bordered card that fills the screen above its help bar, at mos
 - **Fields**: From, To, Cc, Bcc and Subject come first, with their labels on the left. A field with an invalid address shows its label in the `danger` color and the error under it.
 - **Links**: while Cc and Bcc are hidden, a `Cc · Bcc` link at the end of the To row shows them when you click it. With several accounts, a `⇄ switch` link on the From row opens the account picker when you click it.
 - **Body**: fills the rest of the card. Your signature is folded into one line under it and opens into a small editor when you focus or click it.
-- **Attachments row**: under the signature, a row lists your attachments (name and size), a `+ Attach` button that opens the file picker, and the **Sign** and **Encrypt** toggles for [PGP](/Features/PGP) and [S/MIME](/Features/SMIME) when they are available, marked `✓` when on and `○` when off.
+- **Attachments row**: under the signature, a row lists your attachments (name and size), a `+ Attach` button that opens the file picker, and the **Sign** and **Encrypt** toggles for [PGP](PGP.md) and [S/MIME](SMIME.md) when they are available, marked `✓` when on and `○` when off.
 - **Send**: the help bar and the **Send** button share the row under the card.
 - **Tips**: the tip for the focused field is in the card's bottom border unless **Settings** → **General** → **Hide Contextual Tips** is on.
 - **Dialogs**: questions, such as whether to exit and save the draft, open as small dialogs over the dimmed form.
@@ -84,11 +82,11 @@ Adding or editing an account opens a card with labeled fields:
 - While that field is focused, `←/→` changes the protocol, and the fields below change to match.
 - When there is room, a tip for the focused field appears at the bottom of the card, below a divider, unless tips are hidden.
 
-The contact, mailing list and signature editors use the same kind of card. With [app encryption](/Features/Encryption) on, Matcha starts with a password prompt under its logo.
+The contact, mailing list and signature editors use the same kind of card. With [app encryption](Encryption.md) on, Mailrail starts with a password prompt under its logo.
 
-The first time you start Matcha with an account set up, a setup guide:
+The first time you start Mailrail with an account set up, a setup guide:
 
-- introduces Matcha's features,
+- introduces Mailrail's features,
 - on macOS offers the menu bar helper, and on macOS and Linux the `mailto:` redirect,
 - walks you through a demo inbox,
 - asks whether to turn on [mouse support](#mouse-support).
@@ -97,26 +95,26 @@ The dots under the guide's card show your progress: `●` is the current step, `
 
 ### Command Palette
 
-Press `ctrl+k` to open the [command palette](/Features/Keybinds#command-palette) in the middle of the screen. The screen behind it is dimmed while it is open. Type to filter the commands, press `enter` to run one, or `esc` to close the palette.
+Press `ctrl+k` to open the [command palette](Keybinds.md#command-palette) in the middle of the screen. The screen behind it is dimmed while it is open. Type to filter the commands, press `enter` to run one, or `esc` to close the palette.
 
 ### Notifications
 
 Errors, confirmations and plugin messages appear as small boxes in the top-right corner, stacked when there are several. They stay on top of everything, the command palette included, and go away by themselves after a few seconds.
 
 - Most of them show an `x: close` hint: press `x` or click the hint to close one sooner.
-- After you send, delete, archive or move email, a notice such as **Message sent** offers `u: undo` for a few seconds (see `undo_delay_seconds` in [Configuration](/Configuration)). Press `u` or click the hint to undo.
+- After you send, delete, archive or move email, a notice such as **Message sent** offers `u: undo` for a few seconds (see `undo_delay_seconds` in [Configuration](../Configuration.md)). Press `u` or click the hint to undo.
 
-The two keys are `global.dismiss_notification` and `composer.undo_send` in [`keybinds.json`](/Features/Keybinds). They do nothing while you write an email, fill in the account form or the password prompt, or type in the inbox's search box or filter.
+The two keys are `global.dismiss_notification` and `composer.undo_send` in [`keybinds.json`](Keybinds.md). They do nothing while you write an email, fill in the account form or the password prompt, or type in the inbox's search box or filter.
 
 ## Mouse Support
 
-Mouse support is off until you turn it on. With it on, you can click, scroll and drag in Matcha, and every key works as before.
+Mouse support is off until you turn it on. With it on, you can click, scroll and drag in Mailrail, and every key works as before.
 
 ### Turning It On
 
-- **Setup guide**: the first time you start Matcha with an account set up, the setup guide asks. Press `y` to enable the mouse or `n` to stay keyboard only. With [app encryption](/Features/Encryption) on, Matcha skips the setup guide, so use **Settings** instead.
-- **Settings**: open **Settings** → **General** and switch **Mouse Support** on. The change takes effect immediately and is saved. With app encryption on, the saved setting applies each time you unlock Matcha.
-- **Configuration file**: add `"mouse_enabled": true` to `~/.config/matcha/config.json` (see [Configuration](/Configuration)). Changes to the file apply the next time you start Matcha.
+- **Setup guide**: the first time you start Mailrail with an account set up, the setup guide asks. Press `y` to enable the mouse or `n` to stay keyboard only. With [app encryption](Encryption.md) on, Mailrail skips the setup guide, so use **Settings** instead.
+- **Settings**: open **Settings** → **General** and switch **Mouse Support** on. The change takes effect immediately and is saved. With app encryption on, the saved setting applies each time you unlock Mailrail.
+- **Configuration file**: add `"mouse_enabled": true` to `~/.config/mailrail/config.json` (see [Configuration](../Configuration.md)). Changes to the file apply the next time you start Mailrail.
 
 ### What You Can Do
 
@@ -150,8 +148,7 @@ Mouse support is off until you turn it on. With it on, you can click, scroll and
 
 ### Pointer Shapes
 
-Some terminals let applications change the mouse pointer (the OSC 22 escape sequence). In those, the pointer becomes a hand over most things you can click and a text cursor over the composer's text fields. Other terminals ignore the request and keep their usual pointer. Matcha restores the default pointer when it quits.
+Some terminals let applications change the mouse pointer (the OSC 22 escape sequence). In those, the pointer becomes a hand over most things you can click and a text cursor over the composer's text fields. Other terminals ignore the request and keep their usual pointer. Mailrail restores the default pointer when it quits.
 
-::: tip Selecting text
-With mouse support on, Matcha receives your clicks and drags, so the terminal's own text selection doesn't start. Many terminals still let you select text while you hold `Shift`. Some use another key, so check your terminal's documentation, or turn mouse support off in **Settings** → **General**.
-:::
+> [!TIP]
+> With mouse support on, Mailrail receives your clicks and drags, so the terminal's own text selection doesn't start. Many terminals still let you select text while you hold `Shift`. Some use another key, so check your terminal's documentation, or turn mouse support off in **Settings** → **General**.

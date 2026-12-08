@@ -1,27 +1,25 @@
-# Contributing to Matcha
+# Contributing to Mailrail
 
-Thank you for your interest in contributing to Matcha! This guide will help you get started.
+Thank you for your interest in contributing to Mailrail! This guide will help you get started.
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Go 1.26+](https://go.dev/dl/)
-- A terminal emulator with modern capabilities (kitty, ghostty, alacritty, etc.)
-- An IMAP email account for testing
+- Go and the native build dependencies listed in the [installation guide](docs/docs/installation.md).
 
 ### Setup
 
 ```bash
-git clone https://github.com/floatpane/matcha.git
-cd matcha
+git clone https://github.com/dcaceresc/mailrail.git
+cd mailrail
 go mod tidy
 ```
 
 ### Build & Run
 
 ```bash
-make build     # builds to bin/matcha
+make build     # builds to bin/mailrail
 make run       # builds and runs in one step
 ```
 
@@ -32,6 +30,8 @@ make test              # run all tests
 make test-verbose      # run tests with verbose output
 make test-coverage     # run tests and generate a coverage report
 ```
+
+For local IMAP/SMTP integration tests, run `docker compose -f tests/integration/docker-compose.yml up -d`, then `go test -tags=integration ./tests/integration/...`. Stop the service with `docker compose -f tests/integration/docker-compose.yml down`.
 
 ### Linting
 
@@ -75,18 +75,6 @@ docs: update installation instructions
 2. Run `make test` and make sure all tests pass.
 3. Keep your PR focused — one logical change per PR.
 4. Write a clear PR description explaining **what** changed and **why**.
-
-## Reporting Bugs
-
-Open an issue using the [bug report template](https://github.com/floatpane/matcha/issues/new?template=bug_report.md). Include:
-
-- Steps to reproduce the issue
-- Expected vs. actual behavior
-- Your OS, terminal emulator, and Matcha version (`matcha --version`)
-
-## Requesting Features
-
-Open an issue using the [feature request template](https://github.com/floatpane/matcha/issues/new?template=feature_request.md) with a clear description of the problem you're trying to solve and your proposed solution.
 
 ## AI Policy
 

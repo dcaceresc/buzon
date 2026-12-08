@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/view"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/view"
 )
 
 // litAt reports whether the cell at (x, y) of frame is painted with the

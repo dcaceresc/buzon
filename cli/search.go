@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/floatpane/matcha/backend"
+	"github.com/dcaceresc/mailrail/backend"
 )
 
 // RunSearch implements the "search" subcommand.
@@ -16,7 +16,7 @@ func RunSearch(args []string) error {
 	from := fs.String("from", "", "Email address of the account to use")
 	jsonOutput := fs.Bool("json", false, "Output in JSON format")
 	fs.Usage = func() {
-		fprintln(ErrOut, "Usage: matcha search [--from <email>] [--json] <folder> <query>")
+		fprintln(ErrOut, "Usage: mailrail search [--from <email>] [--json] <folder> <query>")
 		fs.PrintDefaults()
 	}
 	positionals, err := parseInterspersed(fs, args)
@@ -33,7 +33,7 @@ func RunSearch(args []string) error {
 
 	folder := positionals[0]
 	// Join the remaining positionals so unquoted multi-term queries are not
-	// silently truncated (e.g. `matcha search INBOX from:a subject:b`).
+	// silently truncated (e.g. `mailrail search INBOX from:a subject:b`).
 	queryString := strings.Join(positionals[1:], " ")
 
 	cfg, account, err := resolveAccount(*from)

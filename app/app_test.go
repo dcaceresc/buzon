@@ -12,19 +12,19 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
-	"github.com/floatpane/matcha/daemonrpc"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/internal/palette"
-	"github.com/floatpane/matcha/internal/testhome"
-	"github.com/floatpane/matcha/plugin"
-	"github.com/floatpane/matcha/tui"
-	"github.com/floatpane/matcha/view"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/internal/palette"
+	"github.com/dcaceresc/mailrail/internal/testhome"
+	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/mailrail/view"
 	"github.com/zalando/go-keyring"
 )
 
-// TestMain keeps the tests away from the developer's real matcha config and
+// TestMain keeps the tests away from the developer's real mailrail config and
 // caches.
 func TestMain(m *testing.M) {
 	// Image protocol detection changes inside tmux.
@@ -1043,7 +1043,7 @@ func TestFailedSendDuringQuitWaitCancelsTheQuit(t *testing.T) {
 	done := awaitMsg[sendFinishedMsg](t, msgs, nil)
 	_, cmd := m.Update(done)
 	if m.quitting || hasQuit(cmd) {
-		t.Fatal("matcha quit over a failed send, so the user never saw the error")
+		t.Fatal("mailrail quit over a failed send, so the user never saw the error")
 	}
 	if _, ok := m.current.(*tui.Composer); !ok || !m.showErrorNotif {
 		t.Fatalf("after the failed send current is %T (error shown: %v); want the composer back with the error", m.current, m.showErrorNotif)

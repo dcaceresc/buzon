@@ -2,8 +2,8 @@ package view
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
-	"math/rand/v2"
 	"os"
 	"os/exec"
 	"strings"
@@ -24,7 +24,7 @@ import (
 // text holds placeholder cells that tmux moves, scrolls, clips and redraws
 // like any other text, while the terminal draws the image where they are.
 
-// inTmux reports whether matcha runs inside tmux.
+// inTmux reports whether mailrail runs inside tmux.
 func inTmux() bool {
 	return os.Getenv("TMUX") != ""
 }
@@ -63,7 +63,7 @@ func tmuxClientHasPlaceholders() bool {
 	return strings.Contains(term, "kitty") || strings.Contains(term, termGhostty)
 }
 
-// tmuxPane is what tmux reports about the pane matcha runs in.
+// tmuxPane is what tmux reports about the pane mailrail runs in.
 type tmuxPane struct {
 	attached    bool   // a terminal is attached to the pane's session
 	clientTerm  string // its TERM and name, such as "xterm-256color ghostty 1.2.3"
@@ -77,7 +77,7 @@ var (
 	tmuxMu    sync.Mutex
 	tmuxState tmuxPane
 	tmuxAsked time.Time
-	// tmuxFormat expands a tmux format for matcha's pane (a seam for tests).
+	// tmuxFormat expands a tmux format for mailrail's pane (a seam for tests).
 	tmuxFormat = runTmuxFormat
 	// tmuxAnswerTTL is how long an answer is used: another terminal may
 	// attach to the session at any time.
@@ -136,7 +136,7 @@ func runTmuxFormat(format string) (string, error) {
 // PlaceholderUploadsReachTerminal reports whether an image uploaded through
 // tmux passthrough right now reaches a terminal. tmux drops passthrough
 // while no terminal is attached and, unless allow-passthrough is "all",
-// while matcha's pane is not on screen (another window, or another pane
+// while mailrail's pane is not on screen (another window, or another pane
 // zoomed).
 func PlaceholderUploadsReachTerminal() bool {
 	if !inTmux() {
@@ -185,7 +185,7 @@ func tmuxPassthrough(seq string) string {
 // turns truecolour into the nearest palette colour when the outer terminal's
 // RGB support is not enabled; indexes below 16 are avoided, as renderers may
 // rewrite those as basic ANSI colours. The high byte is chosen at random per
-// process so matcha's ids do not collide with images of other programs in
+// process so mailrail's ids do not collide with images of other programs in
 // other panes, which mostly use small ids.
 const (
 	minPlaceholderLow = 16
@@ -195,7 +195,15 @@ const (
 	maxPlaceholderCells = 297
 )
 
-var placeholderHigh = uint32(rand.IntN(255) + 1) //nolint:gosec // not security sensitive
+var placeholderHigh = randomPlaceholderHigh()
+
+func randomPlaceholderHigh() uint32 {
+	var value [1]byte
+	for value[0] == 0 {
+		_, _ = rand.Read(value[:]) // Always fills the buffer or terminates the process.
+	}
+	return uint32(value[0])
+}
 
 // placeholderIDs hands out the low bytes, keyed by prepared image. An image
 // keeps its id while it is among the most recently used ones, so the

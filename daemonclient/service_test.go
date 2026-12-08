@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
 // connPair returns a connected pair of real (kernel-buffered) sockets.

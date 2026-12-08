@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 const (
@@ -69,7 +69,7 @@ func (m *Settings) themePage(width int) settingsPage {
 		page.extra = "\n" + renderThemePreview(previewTheme, previewWidth)
 	}
 	if !m.cfg.HideTips {
-		page.note = lsStyles.tip.Render("Tip: Custom themes can be added as JSON files in ~/.config/matcha/themes/")
+		page.note = lsStyles.tip.Render("Tip: Custom themes can be added as JSON files in ~/.config/mailrail/themes/")
 	}
 	return page
 }
@@ -114,7 +114,7 @@ func renderThemePreview(t theme.Theme, previewWidth int) string {
 
 	b.WriteString(accentBold.Render("Success: ") + accent.Render("Email sent!") + "\n")
 	b.WriteString(danger.Render("Error: ") + danger.Render("Connection failed") + "\n")
-	b.WriteString(warn.Render("Update available: v2.0") + "\n")
+	b.WriteString(warn.Render("Keybind conflict detected") + "\n")
 	b.WriteString(tip.Render("Tip: Press ? for help") + "\n")
 	b.WriteString(link.Render("https://example.com"))
 

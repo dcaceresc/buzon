@@ -26,7 +26,7 @@ type legacyMeta struct {
 }
 
 // legacySentinel is the plaintext the old code encrypted as the verification token.
-const legacySentinel = "matcha-verified"
+const legacySentinel = "mailrail-verified"
 
 var (
 	vaultMu     sync.Mutex

@@ -1,14 +1,14 @@
 # Keybinds
 
-Matcha lets you remap every keyboard shortcut. Bindings live in plain JSON at `~/.config/matcha/keybinds.json` and are written automatically the first time you launch the app.
+Mailrail lets you remap every keyboard shortcut. Bindings live in plain JSON at `~/.config/mailrail/keybinds.json` and are written automatically the first time you launch the app.
 
 ## File location
 
 ```
-~/.config/matcha/keybinds.json
+~/.config/mailrail/keybinds.json
 ```
 
-Plain text, not encrypted. Edit with any text editor. Restart matcha to apply changes.
+Plain text, not encrypted. Edit with any text editor. Restart mailrail to apply changes.
 
 ## Default bindings
 
@@ -109,7 +109,7 @@ or filter the inbox.
 Because the palette covers them, the inbox's help bar stays intentionally short —
 it shows only moving, opening, filtering, folder, pane and account switching,
 going back, a `commands` hint for the palette, and any inbox keys your
-[plugins](/Features/Plugins) add. Every other action (visual mode, threaded
+[plugins](Plugins.md) add. Every other action (visual mode, threaded
 toggle, delete, archive, refresh, search, move to folder, …) is one `ctrl+k`
 away. The keys themselves still work even when they're not printed on the bar.
 
@@ -117,7 +117,7 @@ away. The keys themselves still work even when they're not printed on the bar.
 
 | Area       | Where it applies                                         |
 | ---------- | -------------------------------------------------------- |
-| `global`   | Quit, cancel, vertical navigation, command palette, closing [notifications](/Features/UI#notifications) — everywhere |
+| `global`   | Quit, cancel, vertical navigation, command palette, closing [notifications](UI.md#notifications) — everywhere |
 | `inbox`    | Email list view (visual select, delete, archive, tabs)   |
 | `email`    | Single-email view (reply, forward, RSVP, attachments)    |
 | `composer` | New email / reply / forward editor. Its `undo_send` key also works on other screens: it undoes a send, delete, archive or move while the notification offers it |
@@ -154,11 +154,11 @@ Two places still document the built-in keys, because those handlers don't read c
 
 ## Mouse
 
-With [mouse support](/Features/UI#mouse-support) turned on, a key hint in a help bar can be clicked when it lights up under the pointer. The click presses that hint's key, so it follows your `keybinds.json` just like the keyboard. Clicks, the wheel and scrollbar drags themselves can't be remapped; `keybinds.json` only covers keys.
+With [mouse support](UI.md#mouse-support) turned on, a key hint in a help bar can be clicked when it lights up under the pointer. The click presses that hint's key, so it follows your `keybinds.json` just like the keyboard. Clicks, the wheel and scrollbar drags themselves can't be remapped; `keybinds.json` only covers keys.
 
 ## Conflict warning
 
-If two actions inside the same area share a key, matcha shows a warning on the main menu, between the logo and the menu:
+If two actions inside the same area share a key, mailrail shows a warning on the main menu, between the logo and the menu:
 
 ```
 ⚠ keybind conflict in inbox: key "d" used for both "delete" and "archive"
@@ -181,7 +181,7 @@ This means even an empty or broken `keybinds.json` still leaves the app navigabl
 Delete the file:
 
 ```bash
-rm ~/.config/matcha/keybinds.json
+rm ~/.config/mailrail/keybinds.json
 ```
 
 Next launch writes a fresh default file.

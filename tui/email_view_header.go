@@ -8,8 +8,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/mailrail/config"
 	calendar "github.com/floatpane/go-icalendar"
-	"github.com/floatpane/matcha/config"
 )
 
 // Glyphs of the email reader. Glyphs need no translation, so the header's

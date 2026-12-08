@@ -3,8 +3,8 @@ package idledaemon
 import (
 	"testing"
 
-	"github.com/floatpane/matcha/daemonrpc"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 // A closed events channel must produce a message the app can re-arm on.

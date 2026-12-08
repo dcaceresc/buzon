@@ -1,6 +1,6 @@
 # Contact Management
 
-Matcha keeps your contacts organized and easily accessible.
+Mailrail keeps your contacts organized and easily accessible.
 
 ## Features
 
@@ -11,7 +11,7 @@ Matcha keeps your contacts organized and easily accessible.
 
 ## Mailing Lists
 
-You can easily define mailing lists to send emails to the same multiple recipients. These are added directly to your `~/.config/matcha/config.json`.
+You can easily define mailing lists to send emails to the same multiple recipients. These are added directly to your `~/.config/mailrail/config.json`.
 
 ```json
 {

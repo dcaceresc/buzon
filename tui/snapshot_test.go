@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/internal/logging"
+	"github.com/dcaceresc/mailrail/internal/logging"
 )
 
 var updateGolden = flag.Bool("update", false, "update golden snapshot files")

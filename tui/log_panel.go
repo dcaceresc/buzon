@@ -6,7 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/internal/logging"
+	"github.com/dcaceresc/mailrail/internal/logging"
 )
 
 type LogPanel struct {

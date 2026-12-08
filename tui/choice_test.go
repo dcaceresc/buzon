@@ -12,18 +12,16 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/i18n"
-	"github.com/floatpane/matcha/internal/testhome"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/mailrail/internal/testhome"
 )
 
 func newTestChoice(t *testing.T, width, height int) Choice {
 	t.Helper()
 	testhome.Use(t, t.TempDir())
 	c := NewChoice()
-	c.UpdateAvailable = true
-	c.LatestVersion = "v9.9.9"
-	c.CurrentVersion = "v1.0.0"
+	c.keybindWarnings = []string{"conflict between inbox search and moving to the next matching message"}
 	return sizeChoice(c, width, height)
 }
 
@@ -86,7 +84,7 @@ func leftClick(x, y int) tea.MouseClickMsg {
 }
 
 // TestChoiceFitsScreen draws the home screen at exactly the screen's size,
-// wrapping the update notice and fitting the hints instead of letting them
+// wrapping the keybind warning and fitting the hints instead of letting them
 // overflow the terminal.
 func TestChoiceFitsScreen(t *testing.T) {
 	for _, size := range [][2]int{{80, 24}, {60, 20}, {120, 40}, {40, 12}, {30, 8}, {1, 1}} {
@@ -143,12 +141,12 @@ func TestChoiceClickOnlyOnEntries(t *testing.T) {
 
 // TestChoiceIsCentred centres the card on the screen and the whole block in
 // the rows above the footer, which sits centred on the last row: with and
-// without the update notice, with and without the Drafts entry.
+// without the keybind warning, with and without the Drafts entry.
 func TestChoiceIsCentred(t *testing.T) {
 	// home builds the home screen in a fresh HOME, with a saved draft (so
 	// the menu has its Drafts entry) when drafts, and without any notice
-	// unless update.
-	home := func(drafts, update bool, w, h int) Choice {
+	// unless warning.
+	home := func(drafts, warning bool, w, h int) Choice {
 		t.Helper()
 		testhome.Use(t, t.TempDir())
 		if drafts {
@@ -158,10 +156,10 @@ func TestChoiceIsCentred(t *testing.T) {
 		}
 		c := NewChoice()
 		c.keybindWarnings = nil
-		if update {
-			c.UpdateAvailable, c.LatestVersion, c.CurrentVersion = true, "v9.9.9", "v1.0.0"
+		if warning {
+			c.keybindWarnings = []string{"conflict"}
 		}
-		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@matcha.email"}})
+		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}})
 		return sizeChoice(c, w, h)
 	}
 	menus := []struct {
@@ -170,23 +168,23 @@ func TestChoiceIsCentred(t *testing.T) {
 		entries int
 	}{{"4 entries", false, 4}, {"5 entries with drafts", true, 5}}
 	notices := []struct {
-		name   string
-		update bool
-	}{{"no notices", false}, {"update notice", true}}
+		name    string
+		warning bool
+	}{{"no notices", false}, {"keybind warning", true}}
 
 	for _, menu := range menus {
 		for _, notice := range notices {
 			for _, size := range [][2]int{{80, 24}, {120, 36}, {120, 40}, {101, 31}} {
 				w, h := size[0], size[1]
 				name := fmt.Sprintf("%s, %s, %dx%d", menu.name, notice.name, w, h)
-				c := home(menu.drafts, notice.update, w, h)
+				c := home(menu.drafts, notice.warning, w, h)
 				content := c.View().Content
 				rows := strippedRows(content)
 				if len(c.entries) != menu.entries {
 					t.Fatalf("%s: %d entries, want %d", name, len(c.entries), menu.entries)
 				}
-				if drawn := rowOf(content, "Update available") >= 0; drawn != notice.update {
-					t.Fatalf("%s: update notice drawn = %v, want %v", name, drawn, notice.update)
+				if drawn := rowOf(content, "keybind conflict") >= 0; drawn != notice.warning {
+					t.Fatalf("%s: update notice drawn = %v, want %v", name, drawn, notice.warning)
 				}
 
 				top, left := lastCellOf(content, "╭")
@@ -232,20 +230,19 @@ func TestChoiceIsCentred(t *testing.T) {
 // logo, which it belongs with, and keeps one blank row between it and the
 // notice below, also when a short screen leaves the logo out.
 func TestChoiceSubtitleSitsUnderLogo(t *testing.T) {
-	const subtitle = "Ada Lovelace · ada@matcha.email"
+	const subtitle = "Ada Lovelace · ada@example.com"
 	lastLogoLine := homeScreenLogo.lines[len(homeScreenLogo.lines)-1]
 	draw := func(w, h int) (content string, row int) {
 		t.Helper()
 		c := newTestChoice(t, w, h)
-		c.keybindWarnings = nil
-		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@matcha.email"}})
+		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}})
 		content = c.View().Content
 		row = rowOf(content, subtitle)
 		if row < 0 {
 			t.Fatalf("%dx%d: the subtitle is not drawn", w, h)
 		}
 		rows := strippedRows(content)
-		if strings.TrimSpace(rows[row+1]) != "" || !strings.Contains(rows[row+2], "Update available") {
+		if strings.TrimSpace(rows[row+1]) != "" || !strings.Contains(rows[row+2], "keybind conflict") {
 			t.Errorf("%dx%d: want one blank row between the subtitle and the notice:\n%s", w, h, strings.Join(rows[row:row+3], "\n"))
 		}
 		return content, row
@@ -270,15 +267,13 @@ func TestChoiceSubtitleSitsUnderLogo(t *testing.T) {
 // within the card's width.
 func TestChoiceNoticeHangingIndent(t *testing.T) {
 	c := newTestChoice(t, 80, 24)
-	c.keybindWarnings = nil
-	c.LatestVersion = "v10.20.30-beta.4+build.20261204" // a long update notice
-	c.CurrentVersion = "v9.8.7-dev+local.checkout"
+	c.keybindWarnings = []string{"conflict between inbox search and moving to the next matching message on the current search page"}
 	l := c.layout()
 	if len(l.notices) < 3 {
-		t.Fatalf("the update notice takes %d lines, want at least 3: %q", len(l.notices), l.notices)
+		t.Fatalf("the keybind warning takes %d lines, want at least 3: %q", len(l.notices), l.notices)
 	}
-	if !strings.HasPrefix(l.notices[0], "↑ Update available") {
-		t.Errorf("the first line %q does not start with the update glyph and a space", l.notices[0])
+	if !strings.HasPrefix(l.notices[0], "⚠ keybind conflict") {
+		t.Errorf("the first line %q does not start with the warning glyph and a space", l.notices[0])
 	}
 	rows := strippedRows(c.View().Content)
 	for i, line := range l.notices {
@@ -311,7 +306,7 @@ func TestChoiceDropsDecorationFirst(t *testing.T) {
 	}
 	for _, tc := range cases {
 		c := newTestChoice(t, 80, tc.height)
-		c.SetAccounts([]config.Account{{Name: "Ada", Email: "ada@matcha.email"}})
+		c.SetAccounts([]config.Account{{Name: "Ada", Email: "ada@example.com"}})
 		content := c.View().Content
 		name := fmt.Sprintf("80x%d", tc.height)
 		assertFillsScreen(t, name, content, 80, tc.height)
@@ -319,13 +314,13 @@ func TestChoiceDropsDecorationFirst(t *testing.T) {
 		if has("███") != tc.logo {
 			t.Errorf("%s: logo drawn = %v, want %v", name, !tc.logo, tc.logo)
 		}
-		if has("Ada · ada@matcha.email") != tc.subtitle {
+		if has("Ada · ada@example.com") != tc.subtitle {
 			t.Errorf("%s: subtitle drawn = %v, want %v", name, !tc.subtitle, tc.subtitle)
 		}
-		if has("Update available") != tc.notice {
+		if has("keybind conflict") != tc.notice {
 			t.Errorf("%s: notice drawn = %v, want %v", name, !tc.notice, tc.notice)
 		}
-		if tc.notice && has("upgrade") != tc.noticeFull { // the notice's last word
+		if tc.notice && has("message") != tc.noticeFull { // the notice's last word
 			t.Errorf("%s: whole notice drawn = %v, want %v", name, !tc.noticeFull, tc.noticeFull)
 		}
 		for _, label := range []string{"View Inbox", "Compose Email", "Plugin Marketplace", "Settings"} {
@@ -347,8 +342,8 @@ func TestChoiceSubtitleShowsAccounts(t *testing.T) {
 		want     string
 	}{
 		{nil, ""},
-		{[]config.Account{{Name: "Ada Lovelace", Email: "ada@matcha.email"}}, "Ada Lovelace · ada@matcha.email"},
-		{[]config.Account{{Email: "login@matcha.email", FetchEmail: "ada@matcha.email"}}, "ada@matcha.email"},
+		{[]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}}, "Ada Lovelace · ada@example.com"},
+		{[]config.Account{{Email: "login@example.com", FetchEmail: "ada@example.com"}}, "ada@example.com"},
 		{[]config.Account{{Email: "a@x.org"}, {Email: "b@y.org"}, {Email: "c@z.org"}}, "3 accounts"},
 	}
 	for _, tc := range cases {
@@ -611,11 +606,11 @@ func TestChoiceLogoGradient(t *testing.T) {
 	logo := homeScreenLogo
 	colors := logoGradient(logo.width)
 	rows := strings.Split(c.View().Content, "\n")
-	row := rowOf(c.View().Content, "███╗")
+	row := rowOf(c.View().Content, homeScreenLogo.lines[0])
 	if row < 0 || row+len(logo.lines) > len(rows) {
 		t.Fatal("the logo is not drawn")
 	}
-	drawn := strings.Join(rows[row:row+len(logo.lines)], "\n") // the first line is a cell shorter than the rest
+	drawn := strings.Join(rows[row:row+len(logo.lines)], "\n")
 	for _, col := range []int{0, len(colors) - 1} {
 		sgr := ansi.Style{}.ForegroundColor(colors[col]).String()
 		if !strings.Contains(drawn, sgr) {
@@ -644,7 +639,7 @@ func TestChoiceLogoGradient(t *testing.T) {
 // banner drawn as renderLogo styles it, also after the banner changed.
 func TestLogoMeasuredUnstyledIsWhatRenderDraws(t *testing.T) {
 	banners := []string{
-		"MATCHA",
+		"MAILRAIL",
 		"\n\n  wide line  \n\tTAB\nx\n\n",
 		"crlf\r\nline two\r\n",
 		"日本語のバナー\nascii",
@@ -755,7 +750,7 @@ func TestStatusCentredWhenSized(t *testing.T) {
 		if above, below := first, h-1-spin; above-below < -1 || above-below > 1 {
 			t.Errorf("%s: %d blank rows above and %d below", name, above, below)
 		}
-		if logo := rowOf(content, `\__,_/`); h >= 10 && (logo < 0 || logo >= spin) {
+		if logo := rowOf(content, loadingScreenLogo.lines[0]); h >= 10 && (logo < 0 || logo >= spin) {
 			t.Errorf("%s: the logo is not drawn above the spinner", name)
 		}
 	}

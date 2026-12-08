@@ -14,22 +14,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/floatpane/matcha/assets"
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/assets"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
 //go:embed macos_menubar.swift
 var macosMenubarSwift string
 
 const (
-	helperBundleID   = "com.floatpane.matcha.menubar-helper"
-	helperAppName    = "MatchaHelper"
-	helperExecutable = "MatchaHelper"
+	helperBundleID   = "io.github.dcaceresc.mailrail.menubar-helper"
+	helperAppName    = "MailrailHelper"
+	helperExecutable = "MailrailHelper"
 )
 
-// RunHelper handles `matcha helper <install|uninstall|status>`. It manages the
+// RunHelper handles `mailrail helper <install|uninstall|status>`. It manages the
 // macOS menu bar agent that shows the unread count, posts new-mail
-// notifications, and lets you open Matcha from the menu bar.
+// notifications, and lets you open Mailrail from the menu bar.
 func RunHelper(args []string) error {
 	return runHelper(os.Stdout, os.Stderr, args)
 }
@@ -57,11 +57,11 @@ func runHelper(out, errOut io.Writer, args []string) error {
 	case "status":
 		return helperStatus(out)
 	default:
-		return fmt.Errorf("usage: matcha helper <install|uninstall|status>")
+		return fmt.Errorf("usage: mailrail helper <install|uninstall|status>")
 	}
 }
 
-// helperAppDir returns ~/Applications/MatchaHelper.app.
+// helperAppDir returns ~/Applications/MailrailHelper.app.
 func helperAppDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -118,7 +118,7 @@ func installHelper(out, errOut io.Writer) error {
 	// Generate an .icns for the bundle icon from the embedded logo. icns needs
 	// a standard square size, so resize a temporary copy to 512x512 first.
 	icnsPath := filepath.Join(resourcesDir, helperAppName+".icns")
-	tmpIcon := filepath.Join(os.TempDir(), "matcha_helper_icon.png")
+	tmpIcon := filepath.Join(os.TempDir(), "mailrail_helper_icon.png")
 	if err := os.WriteFile(tmpIcon, assets.Logo, 0644); err == nil {
 		_ = exec.Command("sips", "-z", "512", "512", tmpIcon).Run()                        //nolint:noctx
 		_ = exec.Command("sips", "-s", "format", "icns", tmpIcon, "--out", icnsPath).Run() //nolint:noctx
@@ -129,13 +129,13 @@ func installHelper(out, errOut io.Writer) error {
 		return err
 	}
 
-	// Template the matcha binary path and icon path into the Swift source, then
+	// Template the mailrail binary path and icon path into the Swift source, then
 	// compile it into the bundle's executable.
 	swiftSrc := macosMenubarSwift
-	swiftSrc = strings.ReplaceAll(swiftSrc, "{{MATCHA_PATH}}", exe)
+	swiftSrc = strings.ReplaceAll(swiftSrc, "{{MAILRAIL_PATH}}", exe)
 	swiftSrc = strings.ReplaceAll(swiftSrc, "{{ICON_PATH}}", iconPNG)
 
-	tmpSwift := filepath.Join(os.TempDir(), "matcha_menubar.swift")
+	tmpSwift := filepath.Join(os.TempDir(), "mailrail_menubar.swift")
 	if err := os.WriteFile(tmpSwift, []byte(swiftSrc), 0644); err != nil {
 		return err
 	}
@@ -164,9 +164,9 @@ func installHelper(out, errOut io.Writer) error {
 		return err
 	}
 
-	_, _ = fmt.Fprintf(out, "Installed %s.app and started the Matcha menu bar helper.\n", helperAppName)
+	_, _ = fmt.Fprintf(out, "Installed %s.app and started the Mailrail menu bar helper.\n", helperAppName)
 	_, _ = fmt.Fprintln(out, "A 🍵 icon should now appear in your menu bar showing your unread count.")
-	_, _ = fmt.Fprintln(out, "It starts automatically at login. Remove it with: matcha helper uninstall")
+	_, _ = fmt.Fprintln(out, "It starts automatically at login. Remove it with: mailrail helper uninstall")
 	return nil
 }
 
@@ -191,7 +191,7 @@ func uninstallHelper(out, errOut io.Writer) error {
 		return fmt.Errorf("could not remove %s: %w", appDir, err)
 	}
 
-	_, _ = fmt.Fprintf(out, "Removed the Matcha menu bar helper (%s.app and LaunchAgent).\n", helperAppName)
+	_, _ = fmt.Fprintf(out, "Removed the Mailrail menu bar helper (%s.app and LaunchAgent).\n", helperAppName)
 	return nil
 }
 
@@ -206,7 +206,7 @@ func helperStatus(out io.Writer) error {
 	_, _ = fmt.Fprintf(out, "LaunchAgent:   %s\n", installedLabel(agentInstalled))
 	_, _ = fmt.Fprintf(out, "Daemon socket: %s\n", daemonLabel())
 	if !appInstalled {
-		_, _ = fmt.Fprintln(out, "\nRun `matcha helper install` to set it up.")
+		_, _ = fmt.Fprintln(out, "\nRun `mailrail helper install` to set it up.")
 	}
 	return nil
 }

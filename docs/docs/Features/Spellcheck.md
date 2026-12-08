@@ -5,7 +5,7 @@ sidebar_position: 15
 
 # Spellcheck
 
-Matcha highlights misspelled words in the composer body with a red dotted
+Mailrail highlights misspelled words in the composer body with a red dotted
 underline and shows an inline suggestion popup at the cursor — similar to
 the experience you get in VS Code or other modern editors.
 
@@ -25,20 +25,20 @@ time you open the composer. Nothing else is required to get started.
 
 ## Dictionaries
 
-Dictionaries are stored in `~/.config/matcha/dicts/<lang>.dic` and are
+Dictionaries are stored in `~/.config/mailrail/dicts/<lang>.dic` and are
 sourced from the [wooorm/dictionaries](https://github.com/wooorm/dictionaries)
 Hunspell repository.
 
-Manage them with the [`matcha dict`](./CLI.md#matcha-dict) CLI command:
+Manage them with the [`mailrail dict`](./CLI.md#mailrail-dict) CLI command:
 
 ```bash
-matcha dict add en-GB    # British English
-matcha dict add de       # German
-matcha dict add fr       # French
-matcha dict add es       # Spanish
-matcha dict add ru       # Russian
-matcha dict list
-matcha dict remove fr
+mailrail dict add en-GB    # British English
+mailrail dict add de       # German
+mailrail dict add fr       # French
+mailrail dict add es       # Spanish
+mailrail dict add ru       # Russian
+mailrail dict list
+mailrail dict remove fr
 ```
 
 Language codes match the upstream directory names — see the
@@ -59,7 +59,7 @@ and leaves the text alone.
 ## Keybindings
 
 The suggestion popup is controlled via the composer keybinds in
-`~/.config/matcha/keybinds.json`:
+`~/.config/mailrail/keybinds.json`:
 
 | Action | Default |
 |---|---|

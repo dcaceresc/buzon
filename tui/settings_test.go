@@ -12,10 +12,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/i18n"
-	"github.com/floatpane/matcha/internal/testhome"
-	"github.com/floatpane/matcha/plugin"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/mailrail/internal/testhome"
+	"github.com/dcaceresc/mailrail/plugin"
 )
 
 func settingsKey(s string) tea.KeyPressMsg {
@@ -582,11 +582,11 @@ func TestSettingsSwitchClicksFlipAtOnce(t *testing.T) {
 	t.Run("plugin", func(t *testing.T) {
 		home := t.TempDir()
 		testhome.Use(t, home)
-		dir := filepath.Join(home, ".config", "matcha", "plugins")
+		dir := filepath.Join(home, ".config", "mailrail", "plugins")
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			t.Fatal(err)
 		}
-		src := `require("matcha").settings({flag = {type = "boolean", default = false, label = "Flag"}})`
+		src := `require("mailrail").settings({flag = {type = "boolean", default = false, label = "Flag"}})`
 		if err := os.WriteFile(filepath.Join(dir, "demo.lua"), []byte(src), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -708,7 +708,7 @@ func TestSettingsCachesRefreshOnPageEntry(t *testing.T) {
 	s.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	shown := func(text string) bool { return strings.Contains(ansi.Strip(s.View().Content), text) }
 
-	dir := filepath.Join(home, ".config", "matcha", "themes")
+	dir := filepath.Join(home, ".config", "mailrail", "themes")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -1055,7 +1055,7 @@ func TestSettingsAccountRowsNameTheirParts(t *testing.T) {
 	testhome.Use(t, t.TempDir())
 	t.Cleanup(func() { _ = i18n.GetManager().SetLanguage("en") })
 	cfg := &config.Config{Accounts: []config.Account{
-		{ID: "maildir", Name: "Ada Lovelace", Email: "ada@matcha.email", ServiceProvider: config.ProviderCustom, Protocol: "maildir", MaildirPath: t.TempDir()},
+		{ID: "maildir", Name: "Ada Lovelace", Email: "ada@example.com", ServiceProvider: config.ProviderCustom, Protocol: "maildir", MaildirPath: t.TempDir()},
 		{ID: "gmail", Name: "Bob Builder", Email: "bob@gmail.com", FetchEmail: "bob@gmail.com", ServiceProvider: "gmail", SMIMECert: "cert.pem", SMIMEKey: "key.pem", PGPPublicKey: "public.asc", PGPPrivateKey: "private.asc", CatchAll: true},
 		{ID: "custom", Name: "Carol", Email: "carol@login.example", FetchEmail: "carol@work.example", ServiceProvider: config.ProviderCustom, IMAPServer: "imap.work.example"},
 		{ID: "jmap", Email: "dave@example.org", Protocol: "jmap"},
@@ -1075,7 +1075,7 @@ func TestSettingsAccountRowsNameTheirParts(t *testing.T) {
 			i18nT("settings_accounts.signature"), i18nT("settings_accounts.catch_all"),
 		}, " · ")
 		return []row{
-			{"Ada Lovelace", " · ada@matcha.email · maildir"},
+			{"Ada Lovelace", " · ada@example.com · maildir"},
 			{"Bob Builder", " · bob@gmail.com · gmail · " + tags},
 			{"Carol", " · carol@work.example · custom · imap.work.example"},
 			{"dave@example.org", " · jmap"},

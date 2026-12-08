@@ -1,10 +1,10 @@
 # config
 
-The `config` package handles all persistent application state: user configuration, email/contacts/drafts caching, folder caching, email signatures, and optional at-rest encryption. Configuration is stored under `~/.config/matcha/`, cache data under `~/.cache/matcha/`.
+The `config` package handles all persistent application state: user configuration, email/contacts/drafts caching, folder caching, email signatures, and optional at-rest encryption. Configuration is stored under `~/.config/mailrail/`, cache data under `~/.cache/mailrail/`.
 
 ## Architecture
 
-This package acts as the data layer for Matcha. It manages:
+This package acts as the data layer for Mailrail. It manages:
 
 - **Account configuration** with multi-account support (Gmail, Outlook, iCloud, custom IMAP/SMTP)
 - **Secure credential storage** via the OS keyring (with automatic migration from plain-text passwords), or inside the encrypted config when encryption is enabled
@@ -17,7 +17,7 @@ All files use JSON serialization with restrictive file permissions (`0600`/`0700
 
 ## Storage Layout
 
-Configuration (`~/.config/matcha/`):
+Configuration (`~/.config/mailrail/`):
 
 | Path | Description |
 |------|-------------|
@@ -28,7 +28,7 @@ Configuration (`~/.config/matcha/`):
 | `plugins/` | Installed Lua plugins |
 | `themes/` | Custom theme JSON files |
 
-Cache (`~/.cache/matcha/`):
+Cache (`~/.cache/mailrail/`):
 
 | Path | Description |
 |------|-------------|
@@ -39,7 +39,7 @@ Cache (`~/.cache/matcha/`):
 | `folder_emails/` | Per-folder email list cache |
 | `email_bodies/` | Cached email body content and attachment metadata |
 
-On startup, `MigrateCacheFiles()` moves any cache files from the old location (`~/.config/matcha/`) to `~/.cache/matcha/`.
+On startup, `MigrateCacheFiles()` moves any cache files from the old location (`~/.config/mailrail/`) to `~/.cache/mailrail/`.
 
 ## Files
 
@@ -49,7 +49,7 @@ On startup, `MigrateCacheFiles()` moves any cache files from the old location (`
 | `cache.go` | Email, contacts, drafts, and email body caching. Provides CRUD operations for `EmailCache`, `ContactsCache` (with search and frequency-based ranking), `DraftsCache` (with save/delete/get operations), and `EmailBodyCache` (per-folder body + attachment metadata caching with pruning). |
 | `folder_cache.go` | Caches IMAP folder listings per account and per-folder email metadata. Stores folder names to avoid repeated IMAP `LIST` commands, and caches email headers per folder for fast navigation. |
 | `encryption.go` | Optional at-rest encryption using AES-256-GCM with Argon2id key derivation. Provides `SecureReadFile`/`SecureWriteFile` (transparent encryption wrappers used by all other files), `EnableSecureMode`/`DisableSecureMode`, password verification via an encrypted sentinel phrase, and session key management. |
-| `signature.go` | Loads and saves the user's email signature from `~/.config/matcha/signature.txt`. |
+| `signature.go` | Loads and saves the user's email signature from `~/.config/mailrail/signature.txt`. |
 | `oauth.go` | OAuth2 integration — token retrieval, authorization flow launcher, and embedded Python helper extraction. |
 | `oauth_script.py` | Embedded OAuth2 helper script supporting Gmail and Outlook (browser-based auth, token refresh, secure storage). |
 | `config_test.go` | Unit tests for configuration logic. |
@@ -61,7 +61,7 @@ When enabled via Settings, all data files are encrypted at rest using a user-cho
 ### How it works
 
 1. **Key derivation**: The password is combined with a random 256-bit salt using Argon2id (time=3, memory=64MB, threads=4) to produce a 256-bit AES key.
-2. **Sentinel verification**: A known phrase (`"matcha-verified"`) is encrypted with the derived key and stored in `secure.meta`. On login, if decrypting the sentinel succeeds, the password is correct.
+2. **Sentinel verification**: A known phrase (`"mailrail-verified"`) is encrypted with the derived key and stored in `secure.meta`. On login, if decrypting the sentinel succeeds, the password is correct.
 3. **Transparent I/O**: All file read/write operations go through `SecureReadFile`/`SecureWriteFile`. When a session key is set, these encrypt/decrypt automatically. When no key is set (encryption disabled), they pass through to plain `os.ReadFile`/`os.WriteFile`.
 4. **Password storage**: When encryption is active, account passwords are stored inside the encrypted `config.json` (via `secureDiskAccount`) instead of the OS keyring. When encryption is disabled, passwords are restored to the keyring.
 
@@ -81,7 +81,7 @@ This file is never encrypted itself — its existence signals that encryption is
 
 ## Email Body Cache
 
-Email bodies and attachment metadata are cached per-folder in `~/.cache/matcha/email_bodies/`. When a user views an email:
+Email bodies and attachment metadata are cached per-folder in `~/.cache/mailrail/email_bodies/`. When a user views an email:
 
 1. The cache is checked first (`GetCachedEmailBody`).
 2. If found, the cached body is returned instantly without a network call.
@@ -94,12 +94,12 @@ Attachment binary data is not cached — only metadata (filename, MIME type, par
 
 Accounts with `auth_method: "oauth2"` use the XOAUTH2 mechanism instead of passwords. This is supported for Gmail and Outlook. The flow works across three layers:
 
-1. **`config/oauth.go`** — Go-side orchestration. Extracts the embedded Python helper to `~/.config/matcha/oauth/`, invokes it to run the browser-based authorization flow (`RunOAuth2Flow`) or to retrieve a fresh access token (`GetOAuth2Token`). The `IsOAuth2()` method on `Account` checks the auth method.
+1. **`config/oauth.go`** — Go-side orchestration. Extracts the embedded Python helper to `~/.config/mailrail/oauth/`, invokes it to run the browser-based authorization flow (`RunOAuth2Flow`) or to retrieve a fresh access token (`GetOAuth2Token`). The `IsOAuth2()` method on `Account` checks the auth method.
 
 2. **`config/oauth_script.py`** — Embedded Python script that handles the full OAuth2 lifecycle for both Gmail and Outlook:
-   - `auth` — Opens a browser for authorization (Google or Microsoft), captures the callback on `localhost:8189`, exchanges the code for tokens, and saves them to `~/.config/matcha/oauth_tokens/`. The provider is auto-detected from the email domain or can be specified with `--provider`.
+   - `auth` — Opens a browser for authorization (Google or Microsoft), captures the callback on `localhost:8189`, exchanges the code for tokens, and saves them to `~/.config/mailrail/oauth_tokens/`. The provider is auto-detected from the email domain or can be specified with `--provider`.
    - `token` — Returns a fresh access token, automatically refreshing if expired (with a 5-minute buffer).
    - `revoke` — Revokes tokens and deletes local storage.
-   - Client credentials are stored per provider: `~/.config/matcha/oauth_client.json` (Gmail), `~/.config/matcha/oauth_client_outlook.json` (Outlook).
+   - Client credentials are stored per provider: `~/.config/mailrail/oauth_client.json` (Gmail), `~/.config/mailrail/oauth_client_outlook.json` (Outlook).
 
 3. **`fetcher/xoauth2.go`** — Implements the XOAUTH2 SASL mechanism (`sasl.Client` interface) for IMAP/SMTP authentication. Formats the initial response as `user=<email>\x01auth=Bearer <token>\x01\x01` per the XOAUTH2 protocol spec.

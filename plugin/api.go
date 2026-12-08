@@ -8,11 +8,11 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// registerAPI registers the "matcha" module into the Lua VM.
+// registerAPI registers the "mailrail" module into the Lua VM.
 func (m *Manager) registerAPI() {
 	L := m.state
 
-	mod := L.RegisterModule("matcha", map[string]lua.LGFunction{
+	mod := L.RegisterModule("mailrail", map[string]lua.LGFunction{
 		"on":                 m.luaOn,
 		"log":                m.luaLog,
 		"notify":             m.luaNotify,
@@ -36,10 +36,10 @@ func (m *Manager) registerAPI() {
 
 	L.SetField(mod, "_VERSION", lua.LString("0.1.0"))
 
-	// Register the matcha.ui submodule for deep UI customization.
-	// Plugins access these as matcha.ui.set_text(...), matcha.ui.set_visible(...),
-	// matcha.ui.add_component(...), and matcha.ui.set_banner(...).
-	uiMod := L.RegisterModule("matcha.ui", map[string]lua.LGFunction{
+	// Register the mailrail.ui submodule for deep UI customization.
+	// Plugins access these as mailrail.ui.set_text(...), mailrail.ui.set_visible(...),
+	// mailrail.ui.add_component(...), and mailrail.ui.set_banner(...).
+	uiMod := L.RegisterModule("mailrail.ui", map[string]lua.LGFunction{
 		"set_text":      m.luaUISetText,
 		"set_visible":   m.luaUISetVisible,
 		"add_component": m.luaUIAddComponent,
@@ -48,7 +48,7 @@ func (m *Manager) registerAPI() {
 	L.SetField(mod, "ui", uiMod)
 }
 
-// matcha.on(event, callback) — register a hook callback.
+// mailrail.on(event, callback) — register a hook callback.
 func (m *Manager) luaOn(L *lua.LState) int { //nolint:gocritic
 	event := L.CheckString(1)
 	fn := L.CheckFunction(2)
@@ -56,14 +56,14 @@ func (m *Manager) luaOn(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// matcha.log(msg) — log a message to stderr.
+// mailrail.log(msg) — log a message to stderr.
 func (m *Manager) luaLog(L *lua.LState) int { //nolint:gocritic
 	msg := L.CheckString(1)
 	log.Printf("[plugin] %s", msg)
 	return 0
 }
 
-// matcha.set_status(area, text) — set a persistent status string for a view area.
+// mailrail.set_status(area, text) — set a persistent status string for a view area.
 // Valid areas: "inbox", "composer", "email_view".
 func (m *Manager) luaSetStatus(L *lua.LState) int { //nolint:gocritic
 	area := L.CheckString(1)
@@ -72,17 +72,17 @@ func (m *Manager) luaSetStatus(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// matcha.notify(msg [, seconds]) or matcha.notify(msg, opts) — show a
+// mailrail.notify(msg [, seconds]) or mailrail.notify(msg, opts) — show a
 // non-blocking toast notification overlaid on the current view.
 //
 // Backward-compatible form:
 //
-//	matcha.notify("Hello")           -- default 2s, info kind, closable
-//	matcha.notify("Hello", 5)        -- 5s, info kind, closable
+//	mailrail.notify("Hello")           -- default 2s, info kind, closable
+//	mailrail.notify("Hello", 5)        -- 5s, info kind, closable
 //
 // Options table form (all fields optional):
 //
-//	matcha.notify("Disk full", {
+//	mailrail.notify("Disk full", {
 //	    duration = 10,           -- seconds before auto-close (default 2)
 //	    kind = "error",          -- "info", "warning", or "error" (default "info")
 //	    title = "Storage Alert", -- optional header above the message
@@ -132,7 +132,7 @@ func (m *Manager) luaNotify(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// matcha.bind_key(key, area, description, callback) — register a custom keyboard shortcut.
+// mailrail.bind_key(key, area, description, callback) — register a custom keyboard shortcut.
 // Valid areas: "inbox", "email_view", "composer".
 func (m *Manager) luaBindKey(L *lua.LState) int { //nolint:gocritic
 	key := L.CheckString(1)
@@ -155,16 +155,16 @@ func (m *Manager) luaBindKey(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// matcha.style(text, opts) — wrap text in lipgloss styling and return the
+// mailrail.style(text, opts) — wrap text in lipgloss styling and return the
 // resulting ANSI-styled string. opts is a table with optional keys:
 //   - color, bg: string (hex "#rrggbb", ANSI 256 number as string, or named like "red")
 //   - bold, italic, underline, strikethrough, faint, blink, reverse: bool
 //
 // Plugins use this from email_body_render callbacks to style matched substrings:
 //
-//	matcha.on("email_body_render", function(email, body)
+//	mailrail.on("email_body_render", function(email, body)
 //	    return (body:gsub("TODO", function(m)
-//	        return matcha.style(m, {color = "#ff0000", bold = true})
+//	        return mailrail.style(m, {color = "#ff0000", bold = true})
 //	    end))
 //	end)
 func (m *Manager) luaStyle(L *lua.LState) int { //nolint:gocritic
@@ -206,7 +206,7 @@ func (m *Manager) luaStyle(L *lua.LState) int { //nolint:gocritic
 	return 1
 }
 
-// matcha.settings(spec) — declare configurable settings for the current
+// mailrail.settings(spec) — declare configurable settings for the current
 // plugin. spec is a table mapping setting key -> { type, default, label,
 // description }. Valid types: "boolean", "number", "string". Must be called
 // while the plugin file is being loaded (typically at the top level).
@@ -215,14 +215,14 @@ func (m *Manager) luaSettings(L *lua.LState) int { //nolint:gocritic
 	return m.declareSettings(L, spec)
 }
 
-// matcha.get_setting(key [, plugin_name]) — return the current value of a
+// mailrail.get_setting(key [, plugin_name]) — return the current value of a
 // setting. The optional second argument allows reading another plugin's
 // setting; defaults to the current plugin when called during load.
 func (m *Manager) luaGetSetting(L *lua.LState) int { //nolint:gocritic
 	return m.getSetting(L)
 }
 
-// matcha.mark_read(uid, account_id, folder) — queue a mark-as-read op for the given email.
+// mailrail.mark_read(uid, account_id, folder) — queue a mark-as-read op for the given email.
 // The orchestrator dispatches the IMAP/backend call after the hook or keybinding returns.
 func (m *Manager) luaMarkRead(L *lua.LState) int { //nolint:gocritic
 	uid := uint32(L.CheckInt(1))
@@ -232,7 +232,7 @@ func (m *Manager) luaMarkRead(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// matcha.mark_unread(uid, account_id, folder) — queue a mark-as-unread op for the given email.
+// mailrail.mark_unread(uid, account_id, folder) — queue a mark-as-unread op for the given email.
 func (m *Manager) luaMarkUnread(L *lua.LState) int { //nolint:gocritic
 	uid := uint32(L.CheckInt(1))
 	accountID := L.CheckString(2)
@@ -241,14 +241,14 @@ func (m *Manager) luaMarkUnread(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// matcha.suppress_auto_read() — prevent the currently viewed email from being
+// mailrail.suppress_auto_read() — prevent the currently viewed email from being
 // automatically marked as read. Must be called inside an email_viewed callback.
 func (m *Manager) luaSuppressAutoRead(L *lua.LState) int { //nolint:gocritic
 	m.suppressAutoRead = true
 	return 0
 }
 
-// matcha.set_compose_field(field, value) — set a compose field value.
+// mailrail.set_compose_field(field, value) — set a compose field value.
 // Valid fields: "to", "cc", "bcc", "subject", "body".
 func (m *Manager) luaSetComposeField(L *lua.LState) int { //nolint:gocritic
 	field := L.CheckString(1)
@@ -263,7 +263,7 @@ func (m *Manager) luaSetComposeField(L *lua.LState) int { //nolint:gocritic
 	return 0
 }
 
-// matcha.time([format]) — returns the current time formatted as a string.
+// mailrail.time([format]) — returns the current time formatted as a string.
 // The optional format argument follows Go's time.Format layout (reference
 // time: Mon Jan 2 15:04:05 MST 2006). If no format is given, returns RFC3339.
 //
@@ -272,9 +272,9 @@ func (m *Manager) luaSetComposeField(L *lua.LState) int { //nolint:gocritic
 //
 // Examples:
 //
-//	matcha.time("15:04")           -> "14:32"
-//	matcha.time("Mon Jan 2")       -> "Fri Jun 28"
-//	matcha.time()                  -> "2026-06-28T14:32:00Z"
+//	mailrail.time("15:04")           -> "14:32"
+//	mailrail.time("Mon Jan 2")       -> "Fri Jun 28"
+//	mailrail.time()                  -> "2026-06-28T14:32:00Z"
 func (m *Manager) luaTime(L *lua.LState) int { //nolint:gocritic
 	layout := L.OptString(1, time.RFC3339)
 	L.Push(lua.LString(time.Now().Format(layout)))

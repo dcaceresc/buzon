@@ -1,6 +1,6 @@
 package tui
 
-import "github.com/floatpane/matcha/i18n"
+import "github.com/dcaceresc/mailrail/i18n"
 
 // i18nT translates a message key to the current language using the i18n
 // locale bundle directly, without consulting plugin text overrides. It is the
@@ -10,7 +10,7 @@ func i18nT(key string) string {
 }
 
 // t translates a message key to the current language. It first checks the
-// plugin text override registry (populated via matcha.ui.set_text); if a
+// plugin text override registry (populated via mailrail.ui.set_text); if a
 // plugin has overridden the key, the plugin value wins. Otherwise it falls
 // back to the standard i18n locale translation.
 //

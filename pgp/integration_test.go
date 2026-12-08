@@ -11,18 +11,18 @@ package pgp
 //
 // Required env vars (set only what the target test needs):
 //
-//	MATCHA_PGP_PUBLIC_KEY   path to the account public key (.asc or .gpg)
-//	MATCHA_PGP_PRIVATE_KEY  path to the account private key (file-based tests)
-//	MATCHA_PGP_PIN          passphrase (file) or YubiKey PIN (smartcard); may be empty
-//	MATCHA_PGP_EMAIL        email address used to look up the recipient key on disk
-//	MATCHA_PGP_DIR          directory holding per-address recipient public keys
+//	MAILRAIL_PGP_PUBLIC_KEY   path to the account public key (.asc or .gpg)
+//	MAILRAIL_PGP_PRIVATE_KEY  path to the account private key (file-based tests)
+//	MAILRAIL_PGP_PIN          passphrase (file) or YubiKey PIN (smartcard); may be empty
+//	MAILRAIL_PGP_EMAIL        email address used to look up the recipient key on disk
+//	MAILRAIL_PGP_DIR          directory holding per-address recipient public keys
 
 import (
 	"os"
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -38,22 +38,22 @@ func envOrSkip(t *testing.T, key string) string {
 
 func fileAccount(t *testing.T) (*config.Account, string) {
 	t.Helper()
-	pub := envOrSkip(t, "MATCHA_PGP_PUBLIC_KEY")
-	priv := envOrSkip(t, "MATCHA_PGP_PRIVATE_KEY")
-	pgpDir := envOrSkip(t, "MATCHA_PGP_DIR")
+	pub := envOrSkip(t, "MAILRAIL_PGP_PUBLIC_KEY")
+	priv := envOrSkip(t, "MAILRAIL_PGP_PRIVATE_KEY")
+	pgpDir := envOrSkip(t, "MAILRAIL_PGP_DIR")
 	return &config.Account{
 		PGPPublicKey:  pub,
 		PGPPrivateKey: priv,
-		PGPPIN:        os.Getenv("MATCHA_PGP_PIN"),
+		PGPPIN:        os.Getenv("MAILRAIL_PGP_PIN"),
 		PGPKeySource:  "file",
 	}, pgpDir
 }
 
 func yubiKeyAccount(t *testing.T) (*config.Account, string) {
 	t.Helper()
-	pub := envOrSkip(t, "MATCHA_PGP_PUBLIC_KEY")
-	pgpDir := envOrSkip(t, "MATCHA_PGP_DIR")
-	pin := envOrSkip(t, "MATCHA_PGP_PIN")
+	pub := envOrSkip(t, "MAILRAIL_PGP_PUBLIC_KEY")
+	pgpDir := envOrSkip(t, "MAILRAIL_PGP_DIR")
+	pin := envOrSkip(t, "MAILRAIL_PGP_PIN")
 
 	if err := VerifyYubiKeyAvailable(); err != nil {
 		t.Skipf("no YubiKey available: %v", err)
@@ -107,12 +107,12 @@ func TestIntegrationFileSignVerify(t *testing.T) {
 }
 
 // TestIntegrationFileEncryptDecrypt encrypts a message to the recipient (whose
-// key lives in MATCHA_PGP_DIR/<email>.asc) then decrypts with the account
+// key lives in MAILRAIL_PGP_DIR/<email>.asc) then decrypts with the account
 // private key. The test exercises the sender-copy path: the sender's own
 // public key is included by Encrypt so the account can read back its Sent copy.
 func TestIntegrationFileEncryptDecrypt(t *testing.T) {
 	account, pgpDir := fileAccount(t)
-	email := envOrSkip(t, "MATCHA_PGP_EMAIL")
+	email := envOrSkip(t, "MAILRAIL_PGP_EMAIL")
 	p := &FileBasedProvider{account: account, pgpDir: pgpDir}
 
 	const want = "Secret integration test payload."
@@ -189,7 +189,7 @@ func TestIntegrationYubiKeySign(t *testing.T) {
 // Curve25519 decryption keys are skipped automatically.
 func TestIntegrationYubiKeyEncryptDecrypt(t *testing.T) {
 	account, pgpDir := yubiKeyAccount(t)
-	email := envOrSkip(t, "MATCHA_PGP_EMAIL")
+	email := envOrSkip(t, "MAILRAIL_PGP_EMAIL")
 
 	const want = "Secret YubiKey integration test payload."
 	payload := []byte(

@@ -4,13 +4,13 @@ import (
 	"os"
 	"testing"
 
-	"github.com/floatpane/matcha/internal/testhome"
+	"github.com/dcaceresc/mailrail/internal/testhome"
 	"github.com/floatpane/termimage"
 )
 
 // TestMain handles image decoder workers spawned by remote image tests and
 // keeps tests that save settings, drafts or caches away from the
-// developer's real matcha config and caches.
+// developer's real mailrail config and caches.
 func TestMain(m *testing.M) {
 	termimage.MaybeRunWorker()
 	// Image protocol detection changes inside tmux.

@@ -8,12 +8,12 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/i18n"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/i18n"
 
 	// Register the bundled i18n translation catalogs via their init functions.
-	_ "github.com/floatpane/matcha/i18n/languages"
+	_ "github.com/dcaceresc/mailrail/i18n/languages"
 )
 
 // inboxFolder is the canonical name of the default mailbox.

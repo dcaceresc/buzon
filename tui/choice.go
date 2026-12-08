@@ -3,7 +3,6 @@ package tui
 import (
 	"image/color"
 	"math"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -12,18 +11,18 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 // ASCII logo for the start screen
 const choiceLogo = `
-███╗   ███╗ █████╗ ████████╗ ██████╗ ██╗  ██╗ █████╗
-████╗ ████║██╔══██╗╚══██╔══╝██╔════╝ ██║  ██║██╔══██╗
-██╔████╔██║███████║   ██║   ██║      ███████║███████║
-██║╚██╔╝██║██╔══██║   ██║   ██║      ██╔══██║██╔══██║
-██║ ╚═╝ ██║██║  ██║   ██║   ╚██████╗ ██║  ██║██║  ██║
-╚═╝     ╚═╝╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝
+███  ███   █████   █████  ██       ██████    █████   █████  ██
+██ ███ █  ██   ██    █    ██       ██   ██  ██   ██    █    ██
+██  █  █  ███████    █    ██       ██████   ███████    █    ██
+██     █  ██   ██    █    ██       ██  ██   ██   ██    █    ██
+██     █  ██   ██  █████  ███████  ██   ██  ██   ██  █████  ███████
+───────────────────────────────────────────────────────────────────
 `
 
 // The menu card's rows are as wide as the longest of them (or the title)
@@ -105,12 +104,10 @@ func homeEntries(drafts bool) []homeEntry {
 // pointer state that the value-receiver Hover has to change therefore lives
 // behind mouse, which every copy shares.
 type Choice struct {
-	cursor          int
-	entries         []homeEntry
-	subtitle        string
-	UpdateAvailable bool
-	LatestVersion   string
-	CurrentVersion  string
+	cursor   int
+	entries  []homeEntry
+	subtitle string
+
 	width           int
 	height          int
 	keybindWarnings []string
@@ -207,7 +204,7 @@ func (m Choice) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		return m.handleKey(msg)
 	}
-	return m.handleUpdateNotice(msg), nil
+	return m, nil
 }
 
 // handleKey moves the cursor (wrapping around) and opens entries: enter
@@ -257,29 +254,6 @@ func (m Choice) handleClick(msg tea.MouseClickMsg) (tea.Model, tea.Cmd) {
 		return m, hintPressCmd(l.hints[i].Press)
 	}
 	return m, nil
-}
-
-// handleUpdateNotice records an update notification from another package
-// without importing its type: a struct named 'UpdateAvailableMsg' with
-// 'Latest' and 'Current' string fields.
-func (m Choice) handleUpdateNotice(msg tea.Msg) Choice {
-	rv := reflect.ValueOf(msg)
-	if !rv.IsValid() || rv.Kind() != reflect.Struct || rv.Type().Name() != "UpdateAvailableMsg" {
-		return m
-	}
-	updated := false
-	if f := rv.FieldByName("Latest"); f.IsValid() && f.Kind() == reflect.String {
-		m.LatestVersion = f.String()
-		updated = true
-	}
-	if c := rv.FieldByName("Current"); c.IsValid() && c.Kind() == reflect.String {
-		m.CurrentVersion = c.String()
-		updated = true
-	}
-	if updated {
-		m.UpdateAvailable = true
-	}
-	return m
 }
 
 // Hover implements Hoverer: it records the pointer and reports whether that
@@ -642,22 +616,11 @@ type homeNotice struct {
 	glyph, text string
 }
 
-// notices returns the notices shown above the card: keybind warnings (⚠)
-// and the update notice (↑).
+// notices returns keybind warnings shown above the card.
 func (m Choice) notices() []homeNotice {
-	notices := make([]homeNotice, 0, len(m.keybindWarnings)+1)
+	notices := make([]homeNotice, 0, len(m.keybindWarnings))
 	for _, w := range m.keybindWarnings {
 		notices = append(notices, homeNotice{glyph: "⚠", text: "keybind " + w})
-	}
-	if m.UpdateAvailable {
-		cur := m.CurrentVersion
-		if cur == "" {
-			cur = t("choice.unknown")
-		}
-		notices = append(notices, homeNotice{glyph: "↑", text: tpl("choice.update_available", map[string]interface{}{
-			"latest":  m.LatestVersion,
-			"current": cur,
-		})})
 	}
 	return notices
 }
@@ -812,7 +775,7 @@ func plainLogo(logo string) homeLogo {
 }
 
 // logoFor returns the logo to draw: the banner a plugin set with
-// matcha.ui.set_banner, else defaultLogo (homeScreenLogo or
+// mailrail.ui.set_banner, else defaultLogo (homeScreenLogo or
 // loadingScreenLogo).
 func logoFor(defaultLogo homeLogo) homeLogo {
 	if uiProvider == nil {

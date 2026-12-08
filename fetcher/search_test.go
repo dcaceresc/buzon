@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/backend"
+	"github.com/dcaceresc/mailrail/backend"
 )
 
 func TestBuildSearchCriteria(t *testing.T) {

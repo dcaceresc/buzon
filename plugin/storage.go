@@ -10,7 +10,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 	lua "github.com/yuin/gopher-lua"
 )
 

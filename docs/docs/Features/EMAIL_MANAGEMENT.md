@@ -2,7 +2,7 @@
 
 ![settings](../assets/features/settings.png)
 
-Matcha provides comprehensive tools for managing your emails directly from the terminal.
+Mailrail provides comprehensive tools for managing your emails directly from the terminal.
 
 ## Key Features
 
@@ -15,7 +15,7 @@ Matcha provides comprehensive tools for managing your emails directly from the t
 
 ## Rich Email Viewing
 
-Matcha supports rendering various email formats:
+Mailrail supports rendering various email formats:
 
 - HTML email rendering with proper formatting.
 - Markdown support for plain-text emails.

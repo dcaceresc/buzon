@@ -1,7 +1,7 @@
 -- greeting.lua
 -- Shows a random motivational greeting on startup.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
 local greetings = {
     "Ready to tackle your inbox!",
@@ -12,7 +12,7 @@ local greetings = {
     "Email: the original social network.",
 }
 
-matcha.on("startup", function()
+mailrail.on("startup", function()
     local pick = greetings[math.random(#greetings)]
-    matcha.notify(pick, 3)
+    mailrail.notify(pick, 3)
 end)
