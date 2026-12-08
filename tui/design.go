@@ -5,7 +5,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 // uiTokens are the semantic colors every screen draws with. Views use them

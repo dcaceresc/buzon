@@ -3,7 +3,7 @@ package daemonrpc
 import udsrpc "github.com/floatpane/go-uds-jsonrpc"
 
 // Wire-level message types and the discriminating decoder live in the shared
-// go-uds-jsonrpc library. They are aliased here so matcha code keeps using the
+// go-uds-jsonrpc library. They are aliased here so mailrail code keeps using the
 // daemonrpc.* names while sharing a single implementation with the daemon's
 // transport layer.
 type (

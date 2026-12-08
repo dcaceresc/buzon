@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dcaceresc/mailrail/fetcher"
 	gomail "github.com/emersion/go-message/mail"
-	"github.com/floatpane/matcha/fetcher"
 )
 
 const extHTML = "html"

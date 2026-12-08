@@ -3,7 +3,7 @@
   # or wherever `andr*` lands when you check the file).
   #
   # The key (`andrinoff`) must match `meta.maintainers = [ andrinoff ];`
-  # in pkgs/by-name/ma/matcha/package.nix.
+  # in pkgs/by-name/ma/mailrail/package.nix.
 
   andrinoff = {
     name = "Drew Smirnoff";

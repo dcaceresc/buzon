@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
 )
 
 // mockListService is a mock implementation of the daemonclient.Service for testing.

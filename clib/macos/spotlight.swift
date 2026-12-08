@@ -31,7 +31,7 @@ func indexEmails(jsonString: String) {
         
         let item = CSSearchableItem(
             uniqueIdentifier: email.id,
-            domainIdentifier: "com.floatpane.matcha.emails",
+            domainIdentifier: "io.github.dcaceresc.mailrail.emails",
             attributeSet: attributeSet
         )
         searchableItems.append(item)

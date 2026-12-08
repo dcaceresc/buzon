@@ -13,12 +13,12 @@
 buildGoModule (finalAttrs: {
   __structuredAttrs = true;
 
-  pname = "matcha";
+  pname = "mailrail";
   version = "0.37.0";
 
   src = fetchFromGitHub {
     owner = "floatpane";
-    repo = "matcha";
+    repo = "mailrail";
     tag = "v${finalAttrs.version}";
     hash = lib.fakeHash;
   };
@@ -51,10 +51,10 @@ buildGoModule (finalAttrs: {
 
   meta = {
     description = "Beautiful and functional email client for the terminal";
-    homepage = "https://matcha.email";
-    changelog = "https://github.com/floatpane/matcha/releases/tag/v${finalAttrs.version}";
+    homepage = "https://github.com/dcaceresc/mailrail";
+    changelog = "https://github.com/dcaceresc/mailrail/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.mit;
-    mainProgram = "matcha";
+    mainProgram = "mailrail";
     maintainers = with lib.maintainers; [ andrinoff ];
     platforms = lib.platforms.darwin ++ lib.platforms.linux;
   };

@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dcaceresc/mailrail/config"
 	"github.com/emersion/go-imap/v2"
-	"github.com/floatpane/matcha/config"
 )
 
 func TestMergeSync(t *testing.T) {

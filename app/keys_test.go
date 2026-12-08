@@ -6,9 +6,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/internal/palette"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/internal/palette"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 func TestIsQuitKeyUsesConfiguredBinding(t *testing.T) {

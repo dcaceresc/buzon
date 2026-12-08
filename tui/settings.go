@@ -6,10 +6,10 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/internal/passwordstrength"
-	"github.com/floatpane/matcha/plugin"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/internal/passwordstrength"
+	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 // settingsDoubleClick is the longest gap between two clicks on the same row

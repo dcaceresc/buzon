@@ -1,16 +1,17 @@
 package plugins
 
 import (
+	"embed"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 
-	"github.com/floatpane/matcha/internal/httpclient"
+	"github.com/dcaceresc/mailrail/internal/httpclient"
 )
 
-const RegistryURL = "https://raw.githubusercontent.com/floatpane/matcha/master/plugins/registry.json"
-const RawPluginBaseURL = "https://raw.githubusercontent.com/floatpane/matcha/master/plugins/"
+//go:embed registry.json *.lua
+var bundled embed.FS
 
 // PluginEntry represents a single plugin in the registry.
 type PluginEntry struct {
@@ -23,22 +24,11 @@ type PluginEntry struct {
 	AuthorVerified    bool   `json:"author_verified,omitempty"`
 }
 
-// FetchRegistry fetches the plugin registry from GitHub.
+// FetchRegistry loads the registry bundled with this executable.
 func FetchRegistry() ([]PluginEntry, error) {
-	client := httpclient.New(httpclient.RegistryFetchTimeout)
-	resp, err := client.Get(RegistryURL) //nolint:noctx
+	body, err := bundled.ReadFile("registry.json")
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch registry: %w", err)
-	}
-	defer resp.Body.Close() //nolint:errcheck
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("registry returned status %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read registry: %w", err)
+		return nil, err
 	}
 
 	var entries []PluginEntry
@@ -49,11 +39,11 @@ func FetchRegistry() ([]PluginEntry, error) {
 }
 
 // FetchPlugin downloads a plugin file. If the entry has a URL, it downloads
-// from there; otherwise it falls back to the default repo location.
+// from there; otherwise it reads the bundled plugin.
 func FetchPlugin(entry PluginEntry) ([]byte, error) {
 	url := entry.URL
 	if url == "" {
-		url = RawPluginBaseURL + entry.File
+		return bundled.ReadFile(entry.File)
 	}
 
 	client := httpclient.New(httpclient.RegistryFetchTimeout)

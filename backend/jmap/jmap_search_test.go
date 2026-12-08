@@ -5,7 +5,7 @@ import (
 	"time"
 
 	jmapclient "git.sr.ht/~rockorager/go-jmap"
-	"github.com/floatpane/matcha/backend"
+	"github.com/dcaceresc/mailrail/backend"
 )
 
 func TestBuildSearchFilter(t *testing.T) {

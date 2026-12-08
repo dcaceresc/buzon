@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // footerText is the key-hint footer a screen draws on its last row, without

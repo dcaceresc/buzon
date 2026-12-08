@@ -4,7 +4,7 @@ title: Patch Email Support
 
 # Patch Email Support
 
-Matcha has first-class support for the **git mail workflow** — sending,
+Mailrail has first-class support for the **git mail workflow** — sending,
 receiving, viewing, and applying patches over email, without ever shelling out
 to `git apply` or `git send-email` for the core operations.
 
@@ -12,8 +12,8 @@ This covers four user-facing flows:
 
 | Flow | CLI | TUI key |
 |------|-----|---------|
-| Send a patch | `matcha send-patch` | `P` (from any email) |
-| Apply a received patch | `matcha apply` | `p` (from a patch email) |
+| Send a patch | `mailrail send-patch` | `P` (from any email) |
+| Apply a received patch | `mailrail apply` | `p` (from a patch email) |
 | View a patch with syntax-highlighted diff | — | automatic |
 | Apply + commit in one step | — | `p` then confirm |
 
@@ -36,8 +36,8 @@ both: `mailpatch.ParseBytes()` → `patchapply.ApplyPatch()`.
 | File | Responsibility |
 |------|----------------|
 | `gitmail/gitmail.go` | Core bridge: `Apply`, `ApplySeries`, `GeneratePatch`, `ParsePatch`, `IsPatch` |
-| `cli/gitmail_apply.go` | `matcha apply` CLI command |
-| `cli/gitmail_send.go` | `matcha send-patch` CLI command |
+| `cli/gitmail_apply.go` | `mailrail apply` CLI command |
+| `cli/gitmail_send.go` | `mailrail send-patch` CLI command |
 | `view/patch.go` | Patch detection (`DetectPatch`) and TUI rendering (`RenderPatchBody`) |
 | `view/diffview/diffview.go` | Full-width solid-block diff rendering with line numbers and syntax highlighting |
 | `view/highlight.go` | Fallback diff highlighting (`HighlightDiff`) |
@@ -111,14 +111,14 @@ Press `p` in the email viewer when viewing a patch:
    `tea.ExecProcess`, which releases the terminal so GPG pinentry can run for
    signed commits, then restores the TUI.
 
-### From the CLI (`matcha apply`)
+### From the CLI (`mailrail apply`)
 
 ```bash
-matcha apply [patch-file] [flags]
+mailrail apply [patch-file] [flags]
 ```
 
 The CLI apply **never runs git** — it only writes files. No commit, no index,
-no HEAD movement. See the [CLI docs](../Features/CLI.md#matcha-apply) for
+no HEAD movement. See the [CLI docs](../Features/CLI.md#mailrail-apply) for
 flags and examples.
 
 ---
@@ -136,19 +136,19 @@ Press `P` in the email viewer to open the patch-send form:
   `From:` header to your account's sending identity, collects recipients from
   the patch headers + form fields, and delivers via SMTP.
 
-### From the CLI (`matcha send-patch`)
+### From the CLI (`mailrail send-patch`)
 
 ```bash
-matcha send-patch [flags]
+mailrail send-patch [flags]
 ```
 
-See the [CLI docs](../Features/CLI.md#matcha-send-patch) for flags and
+See the [CLI docs](../Features/CLI.md#mailrail-send-patch) for flags and
 examples.
 
 ### From-rewriting
 
 SMTP servers reject messages whose `From:` header doesn't match the
-authenticated account. Matcha rewrites the `From:` header to your configured
+authenticated account. Mailrail rewrites the `From:` header to your configured
 account's sending identity before sending. The original git author is
 preserved in the patch body's `From:` line — this is standard `git
 format-patch` behavior, so the recipient still sees the true author.

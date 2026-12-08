@@ -11,11 +11,11 @@ import (
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/export"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/internal/loglevel"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/export"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 const (
@@ -247,7 +247,7 @@ func OpenEmailInBrowserCmd(cfg *config.Config, email fetcher.Email, accountID, f
 			return tui.EmailOpenedInBrowserMsg{Err: fmt.Errorf("failed to convert email: %w", err)}
 		}
 
-		tmpFile, err := os.CreateTemp("", "matcha-email-*.html")
+		tmpFile, err := os.CreateTemp("", "mailrail-email-*.html")
 		if err != nil {
 			return tui.EmailOpenedInBrowserMsg{Err: fmt.Errorf("failed to create temp file: %w", err)}
 		}

@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/mailrail/config"
 	overlay "github.com/floatpane/bubble-overlay"
-	"github.com/floatpane/matcha/config"
 )
 
 // composerDialog names a modal dialog of the composer. A dialog is a panel

@@ -3,9 +3,9 @@ package daemonclient
 import (
 	"sync"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
 // StartingService is a Service whose connection is established in the

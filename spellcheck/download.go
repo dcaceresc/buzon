@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/floatpane/matcha/internal/httpclient"
+	"github.com/dcaceresc/mailrail/internal/httpclient"
 )
 
 // DefaultLanguage is the language code installed automatically the first

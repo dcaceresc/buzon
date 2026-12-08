@@ -1,6 +1,6 @@
 ## Hyperlink Support (OSC 8)
 
-Matcha supports OSC 8 hyperlinks for clickable links in the terminal.
+Mailrail supports OSC 8 hyperlinks for clickable links in the terminal.
 
 **Supported Terminals:**
 - Kitty, Ghostty, WezTerm, Alacritty, Foot

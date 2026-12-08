@@ -1,10 +1,10 @@
 package i18n
 
-// Package i18n provides internationalization support for the matcha email client.
+// Package i18n provides internationalization support for the mailrail email client.
 //
 // Usage:
-//   import "github.com/floatpane/matcha/i18n"
-//   import _ "github.com/floatpane/matcha/i18n/languages" // Register all languages
+//   import "github.com/dcaceresc/mailrail/i18n"
+//   import _ "github.com/dcaceresc/mailrail/i18n/languages" // Register all languages
 //
 //   func main() {
 //       // Initialize i18n

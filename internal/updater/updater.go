@@ -16,8 +16,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/internal/httpclient"
-	"github.com/floatpane/matcha/internal/loglevel"
+	"github.com/dcaceresc/mailrail/internal/httpclient"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
 )
 
 const (
@@ -25,7 +25,7 @@ const (
 	goosLinux   = "linux"
 	goosWindows = "windows"
 
-	githubLatestReleaseAPI = "https://api.github.com/repos/floatpane/matcha/releases/latest"
+	githubLatestReleaseAPI = "https://api.github.com/repos/dcaceresc/mailrail/releases/latest"
 )
 
 // httpClient is used for all outbound HTTP requests in this package (update
@@ -166,10 +166,10 @@ var version = "dev"
 //
 // Priority:
 //  1. If the build-in version variable is set to something other than "dev", return it.
-//  2. If Homebrew is present and reports a version for matcha, return that.
-//  3. If WinGet is present and reports a version for matcha, return that.
-//  4. If snap is present and lists matcha, return that.
-//  5. If Flatpak is present and reports a version for matcha, return that.
+//  2. If Homebrew is present and reports a version for mailrail, return that.
+//  3. If WinGet is present and reports a version for mailrail, return that.
+//  4. If snap is present and lists mailrail, return that.
+//  5. If Flatpak is present and reports a version for mailrail, return that.
 //  6. Fallback to the build version (likely "dev").
 func DetectInstalledVersion() string {
 	v := strings.TrimSpace(version)
@@ -180,8 +180,8 @@ func DetectInstalledVersion() string {
 	// Try Homebrew (macOS)
 	if runtime.GOOS == goosDarwin {
 		if _, err := exec.LookPath("brew"); err == nil {
-			// `brew list --versions matcha` prints: matcha 1.2.3
-			if out, err := exec.Command("brew", "list", "--versions", "matcha").Output(); err == nil { //nolint:noctx
+			// `brew list --versions mailrail` prints: mailrail 1.2.3
+			if out, err := exec.Command("brew", "list", "--versions", "mailrail").Output(); err == nil { //nolint:noctx
 				parts := strings.Fields(string(out))
 				if len(parts) >= 2 {
 					return parts[1]
@@ -193,10 +193,10 @@ func DetectInstalledVersion() string {
 	// Try WinGet (Windows)
 	if runtime.GOOS == goosWindows {
 		if _, err := exec.LookPath("winget"); err == nil {
-			if out, err := exec.Command("winget", "list", "--id", "floatpane.matcha", "--disable-interactivity").Output(); err == nil { //nolint:noctx
+			if out, err := exec.Command("winget", "list", "--id", "dcaceresc.mailrail", "--disable-interactivity").Output(); err == nil { //nolint:noctx
 				lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 				for _, line := range lines {
-					if strings.Contains(strings.ToLower(line), "floatpane.matcha") {
+					if strings.Contains(strings.ToLower(line), "dcaceresc.mailrail") {
 						fields := strings.Fields(line)
 						for _, f := range fields {
 							if len(f) > 0 && f[0] >= '0' && f[0] <= '9' && strings.Contains(f, ".") {
@@ -212,7 +212,7 @@ func DetectInstalledVersion() string {
 	// Try snap (Linux)
 	if runtime.GOOS == goosLinux {
 		if _, err := exec.LookPath("snap"); err == nil {
-			if out, err := exec.Command("snap", "list", "matcha").Output(); err == nil { //nolint:noctx
+			if out, err := exec.Command("snap", "list", "mailrail").Output(); err == nil { //nolint:noctx
 				lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 				if len(lines) >= 2 {
 					fields := strings.Fields(lines[1])
@@ -224,7 +224,7 @@ func DetectInstalledVersion() string {
 		}
 
 		if _, err := exec.LookPath("flatpak"); err == nil {
-			if out, err := exec.Command("flatpak", "info", "com.floatpane.matcha").Output(); err == nil { //nolint:noctx
+			if out, err := exec.Command("flatpak", "info", "io.github.dcaceresc.mailrail").Output(); err == nil { //nolint:noctx
 				lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 				for _, line := range lines {
 					line = strings.TrimSpace(line)
@@ -267,7 +267,7 @@ func CheckForUpdatesCmd() tea.Cmd {
 	}
 }
 
-// RunUpdateCLI implements the CLI entrypoint for `matcha update`.
+// RunUpdateCLI implements the CLI entrypoint for `mailrail update`.
 // It detects the likely installation method and attempts the appropriate
 // update path (Homebrew, Snap, Flatpak, AUR, Nix, WinGet, Scoop, or manual
 // GitHub release binary extract).
@@ -295,7 +295,7 @@ func RunUpdateCLI() (err error) {
 	}
 
 	// When running on a v1 release candidate, only allow update paths that are
-	// actually publishing v1 RCs: Homebrew (matcha@v1), Snap (candidate), and the
+	// actually publishing v1 RCs: Homebrew (mailrail@v1), Snap (candidate), and the
 	// manual GitHub release binary fallback. All other package managers are
 	// still tied to v0 stable releases and would downgrade or reinstall the
 	// wrong stream, so skip them.
@@ -349,7 +349,7 @@ func tryHomebrewUpgrade() bool {
 		loglevel.Infof("Homebrew update failed: %v", err)
 	}
 
-	upgradeCmd := exec.Command("brew", "upgrade", "floatpane/matcha/matcha@v1") //nolint:noctx
+	upgradeCmd := exec.Command("brew", "upgrade", "dcaceresc/mailrail/mailrail@v1") //nolint:noctx
 	upgradeCmd.Stdout = os.Stdout
 	upgradeCmd.Stderr = os.Stderr
 	if err := upgradeCmd.Run(); err == nil {
@@ -365,13 +365,13 @@ func trySnapRefresh() bool {
 		return false
 	}
 
-	cmdCheck := exec.Command("snap", "list", "matcha") //nolint:noctx
+	cmdCheck := exec.Command("snap", "list", "mailrail") //nolint:noctx
 	if err := cmdCheck.Run(); err != nil {
 		return false
 	}
 
 	loglevel.Infof("Detected Snap package — attempting to refresh.")
-	cmd := exec.Command("snap", "refresh", "matcha", "--candidate") //nolint:noctx
+	cmd := exec.Command("snap", "refresh", "mailrail", "--candidate") //nolint:noctx
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err == nil {
@@ -387,13 +387,13 @@ func tryFlatpakUpdate() bool {
 		return false
 	}
 
-	cmdCheck := exec.Command("flatpak", "info", "com.floatpane.matcha") //nolint:noctx
+	cmdCheck := exec.Command("flatpak", "info", "io.github.dcaceresc.mailrail") //nolint:noctx
 	if err := cmdCheck.Run(); err != nil {
 		return false
 	}
 
 	loglevel.Infof("Detected Flatpak package — attempting to update.")
-	cmd := exec.Command("flatpak", "update", "-y", "com.floatpane.matcha") //nolint:noctx
+	cmd := exec.Command("flatpak", "update", "-y", "io.github.dcaceresc.mailrail") //nolint:noctx
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err == nil {
@@ -409,13 +409,13 @@ func tryAURUpdate() bool {
 		return false
 	}
 
-	cmdCheck := exec.Command("yay", "-Q", "matcha-client-bin") //nolint:noctx
+	cmdCheck := exec.Command("yay", "-Q", "mailrail-client-bin") //nolint:noctx
 	if err := cmdCheck.Run(); err != nil {
 		return false
 	}
 
-	loglevel.Infof("Detected AUR package (matcha-client-bin) — attempting to update via yay.")
-	cmd := exec.Command("yay", "-Syu", "--noconfirm", "matcha-client-bin") //nolint:noctx
+	loglevel.Infof("Detected AUR package (mailrail-client-bin) — attempting to update via yay.")
+	cmd := exec.Command("yay", "-Syu", "--noconfirm", "mailrail-client-bin") //nolint:noctx
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err == nil {
@@ -433,12 +433,12 @@ func tryNixUpdate() bool {
 
 	cmdCheck := exec.Command("nix", "profile", "list") //nolint:noctx
 	output, err := cmdCheck.Output()
-	if err != nil || !strings.Contains(string(output), "matcha") {
+	if err != nil || !strings.Contains(string(output), "mailrail") {
 		return false
 	}
 
 	loglevel.Infof("Detected Nix package — attempting to update via nix profile upgrade.")
-	cmd := exec.Command("nix", "profile", "upgrade", "github:floatpane/matcha") //nolint:noctx
+	cmd := exec.Command("nix", "profile", "upgrade", "github:dcaceresc/mailrail") //nolint:noctx
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err == nil {
@@ -454,13 +454,13 @@ func tryWinGetUpgrade() bool {
 		return false
 	}
 
-	cmdCheck := exec.Command("winget", "list", "--id", "floatpane.matcha", "--disable-interactivity") //nolint:noctx
+	cmdCheck := exec.Command("winget", "list", "--id", "dcaceresc.mailrail", "--disable-interactivity") //nolint:noctx
 	if err := cmdCheck.Run(); err != nil {
 		return false
 	}
 
 	loglevel.Infof("Detected WinGet package — attempting to upgrade.")
-	cmd := exec.Command("winget", "upgrade", "--id", "floatpane.matcha", "--disable-interactivity") //nolint:noctx
+	cmd := exec.Command("winget", "upgrade", "--id", "dcaceresc.mailrail", "--disable-interactivity") //nolint:noctx
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err == nil {
@@ -476,13 +476,13 @@ func tryScoopUpdate() bool {
 		return false
 	}
 
-	cmdCheck := exec.Command("scoop", "list", "matcha") //nolint:noctx
+	cmdCheck := exec.Command("scoop", "list", "mailrail") //nolint:noctx
 	if err := cmdCheck.Run(); err != nil {
 		return false
 	}
 
 	loglevel.Infof("Detected Scoop package — attempting to update.")
-	cmd := exec.Command("scoop", "update", "matcha") //nolint:noctx
+	cmd := exec.Command("scoop", "update", "mailrail") //nolint:noctx
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err == nil {
@@ -494,9 +494,9 @@ func tryScoopUpdate() bool {
 }
 
 func extractBinaryFromArchive(assetPath, assetName, tmpDir string) (string, error) {
-	binaryName := "matcha"
+	binaryName := "mailrail"
 	if runtime.GOOS == goosWindows {
-		binaryName = "matcha.exe"
+		binaryName = "mailrail.exe"
 	}
 
 	var binPath string
@@ -520,7 +520,7 @@ func extractBinaryFromArchive(assetPath, assetName, tmpDir string) (string, erro
 				return "", fmt.Errorf("error reading tar: %w", err)
 			}
 			name := filepath.Base(hdr.Name)
-			if name == binaryName || strings.Contains(strings.ToLower(name), "matcha") && (hdr.Typeflag == tar.TypeReg) {
+			if name == binaryName || strings.Contains(strings.ToLower(name), "mailrail") && (hdr.Typeflag == tar.TypeReg) {
 				binPath = filepath.Join(tmpDir, binaryName)
 				out, err := os.Create(binPath)
 				if err != nil {
@@ -547,7 +547,7 @@ func extractBinaryFromArchive(assetPath, assetName, tmpDir string) (string, erro
 		defer zr.Close() //nolint:errcheck
 		for _, zf := range zr.File {
 			name := filepath.Base(zf.Name)
-			if name == binaryName || strings.Contains(strings.ToLower(name), "matcha") && !zf.FileInfo().IsDir() {
+			if name == binaryName || strings.Contains(strings.ToLower(name), "mailrail") && !zf.FileInfo().IsDir() {
 				rc, err := zf.Open()
 				if err != nil {
 					return "", fmt.Errorf("could not open file in zip: %w", err)
@@ -584,7 +584,7 @@ func extractBinaryFromArchive(assetPath, assetName, tmpDir string) (string, erro
 	}
 
 	if binPath == "" {
-		return "", fmt.Errorf("could not locate matcha binary inside the release artifact")
+		return "", fmt.Errorf("could not locate mailrail binary inside the release artifact")
 	}
 
 	return binPath, nil
@@ -596,7 +596,7 @@ func replaceExecutable(binPath, execDir string) error {
 		return fmt.Errorf("could not determine executable path: %w", err)
 	}
 
-	tmpNew := filepath.Join(execDir, fmt.Sprintf("matcha.new.%d", time.Now().Unix()))
+	tmpNew := filepath.Join(execDir, fmt.Sprintf("mailrail.new.%d", time.Now().Unix()))
 	in, err := os.Open(binPath)
 	if err != nil {
 		return fmt.Errorf("could not open new binary: %w", err)
@@ -643,11 +643,11 @@ func runUpdateCLIManual(latestTag string, rel githubRelease) error {
 	}
 	execDir := filepath.Dir(execPath)
 
-	testFile := filepath.Join(execDir, ".matcha_update_test")
+	testFile := filepath.Join(execDir, ".mailrail_update_test")
 	if _, err := os.Create(testFile); err != nil {
 		if os.Geteuid() != 0 {
 			loglevel.Infof("\n⚠️  Permission denied: Cannot write to installation directory.")
-			loglevel.Infof("   Try running with sudo: sudo matcha update")
+			loglevel.Infof("   Try running with sudo: sudo mailrail update")
 			loglevel.Infof("   Or reinstall using your package manager.")
 			return fmt.Errorf("permission denied: cannot write to %s", execDir)
 		}
@@ -667,7 +667,7 @@ func runUpdateCLIManual(latestTag string, rel githubRelease) error {
 	if assetURL == "" {
 		for _, a := range rel.Assets {
 			n := strings.ToLower(a.Name)
-			if strings.Contains(n, "matcha") && (strings.Contains(n, osName) || strings.Contains(n, arch)) {
+			if strings.Contains(n, "mailrail") && (strings.Contains(n, osName) || strings.Contains(n, arch)) {
 				assetURL = a.BrowserDownloadURL
 				assetName = a.Name
 				break
@@ -688,7 +688,7 @@ func runUpdateCLIManual(latestTag string, rel githubRelease) error {
 	}
 	defer respAsset.Body.Close() //nolint:errcheck
 
-	tmpDir, err := os.MkdirTemp("", "matcha-update-*")
+	tmpDir, err := os.MkdirTemp("", "mailrail-update-*")
 	if err != nil {
 		return fmt.Errorf("could not create temp dir: %w", err)
 	}
@@ -717,6 +717,6 @@ func runUpdateCLIManual(latestTag string, rel githubRelease) error {
 		return err
 	}
 
-	loglevel.Infof("Successfully updated matcha to %s", latestTag)
+	loglevel.Infof("Successfully updated mailrail to %s", latestTag)
 	return nil
 }

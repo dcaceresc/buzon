@@ -1,4 +1,4 @@
-// Interactive TUI email client demo — matches real Matcha layout
+// Interactive TUI email client demo — matches real Mailrail layout
 const { useState, useEffect, useRef, useCallback, useMemo } = React;
 
 // ---------- Data: folders, accounts, messages ----------
@@ -708,7 +708,7 @@ function TUI({ datasetKey = "default", onKeyPressed }) {
             <span className="tl tl-y" />
             <span className="tl tl-g" />
           </span>
-          <span className="tui-title-text">matcha — kai@floatpane</span>
+          <span className="tui-title-text">mailrail — kai@floatpane</span>
         </div>
         <div className="tui-titlebar-right">
           <span className="sep">·</span>
@@ -937,4 +937,4 @@ function EmailView({ msg, acct }) {
   );
 }
 
-window.MatchaTUI = TUI;
+window.MailrailTUI = TUI;

@@ -1,6 +1,6 @@
 # S/MIME Email Security
 
-Matcha supports S/MIME (Secure/Multipurpose Internet Mail Extensions) for signing and encrypting your emails. S/MIME provides end-to-end security, ensuring your messages are authentic and private.
+Mailrail supports S/MIME (Secure/Multipurpose Internet Mail Extensions) for signing and encrypting your emails. S/MIME provides end-to-end security, ensuring your messages are authentic and private.
 
 ## Features
 
@@ -18,7 +18,7 @@ Matcha supports S/MIME (Secure/Multipurpose Internet Mail Extensions) for signin
 
 You can either get a certificate from a trusted Certificate Authority (CA) or create a self-signed certificate for testing and personal use.
 
-### 2. Configure in Matcha
+### 2. Configure in Mailrail
 
 Open **Settings** and select an account to configure S/MIME. You will need to provide:
 
@@ -28,7 +28,7 @@ Open **Settings** and select an account to configure S/MIME. You will need to pr
 | **Private Key (PEM) Path** | Path to your private key file (e.g. `~/.certs/private.pem`) |
 | **Sign by Default** | Toggle to automatically sign all outgoing emails |
 
-Your configuration is stored per-account in `~/.config/matcha/config.json`:
+Your configuration is stored per-account in `~/.config/mailrail/config.json`:
 
 ```json
 {
@@ -52,16 +52,16 @@ When **Sign by Default** is enabled, all outgoing emails are automatically signe
 To encrypt an email, turn on the **Encrypt S/MIME** toggle in the composer's attachments row, under the body (`✓` means on). Move to it with `tab` and press `space` or `enter`, or click it. It shows once you have a certificate for one of the recipients. For encryption to work, you need the recipient's public certificate stored in:
 
 ```
-~/.config/matcha/certs/<recipient-email>.pem
+~/.config/mailrail/certs/<recipient-email>.pem
 ```
 
 For example, to encrypt an email to `alice@example.com`, place her public certificate at:
 
 ```
-~/.config/matcha/certs/alice@example.com.pem
+~/.config/mailrail/certs/alice@example.com.pem
 ```
 
-Matcha automatically includes your own certificate when encrypting, so you can still read the email in your Sent folder.
+Mailrail automatically includes your own certificate when encrypting, so you can still read the email in your Sent folder.
 
 ## Creating a Self-Signed Certificate
 
@@ -139,7 +139,7 @@ openssl verify ~/.certs/cert.pem
 
 ## Supported Key Formats
 
-Matcha supports the following private key formats:
+Mailrail supports the following private key formats:
 
 - **PKCS#8** (recommended) — `BEGIN PRIVATE KEY`
 - **PKCS#1 RSA** — `BEGIN RSA PRIVATE KEY`

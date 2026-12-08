@@ -78,7 +78,7 @@ func TestOAuthScriptPathReplacesStaleScript(t *testing.T) {
 	t.Setenv("HOME", dir)
 	t.Setenv("USERPROFILE", dir)
 
-	scriptDir := filepath.Join(dir, ".config", "matcha", "oauth")
+	scriptDir := filepath.Join(dir, ".config", "mailrail", "oauth")
 	if err := os.MkdirAll(scriptDir, 0700); err != nil {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}

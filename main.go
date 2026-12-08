@@ -13,25 +13,25 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	matchaCli "github.com/floatpane/matcha/cli"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/i18n"
-	_ "github.com/floatpane/matcha/i18n/languages" // register locale metadata (plural rules, names)
-	"github.com/floatpane/matcha/internal/cliutil"
-	"github.com/floatpane/matcha/internal/daemoncmd"
-	"github.com/floatpane/matcha/internal/logging"
-	"github.com/floatpane/matcha/internal/loglevel"
-	"github.com/floatpane/matcha/internal/oauthcmd"
-	"github.com/floatpane/matcha/internal/send"
-	"github.com/floatpane/matcha/internal/updater"
-	"github.com/floatpane/matcha/plugin"
-	"github.com/floatpane/matcha/theme"
-	"github.com/floatpane/matcha/tui"
-	"github.com/floatpane/matcha/view"
+	mailrailCli "github.com/dcaceresc/mailrail/cli"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/i18n"
+	_ "github.com/dcaceresc/mailrail/i18n/languages" // register locale metadata (plural rules, names)
+	"github.com/dcaceresc/mailrail/internal/cliutil"
+	"github.com/dcaceresc/mailrail/internal/daemoncmd"
+	"github.com/dcaceresc/mailrail/internal/logging"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/mailrail/internal/oauthcmd"
+	"github.com/dcaceresc/mailrail/internal/send"
+	"github.com/dcaceresc/mailrail/internal/updater"
+	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/mailrail/view"
 	"github.com/floatpane/termimage"
 
-	"github.com/floatpane/matcha/app"
+	"github.com/dcaceresc/mailrail/app"
 )
 
 var (
@@ -49,9 +49,9 @@ func main() {
 	os.Args = args
 	loglevel.Set(level)
 
-	// Handle matcha: URL scheme (e.g. matcha:install:my-plugin)
-	if installSlug := parseMatchaInstallURL(os.Args); installSlug != "" {
-		if err := matchaCli.RunInstall([]string{installSlug}); err != nil {
+	// Handle mailrail: URL scheme (e.g. mailrail:install:my-plugin)
+	if installSlug := parseMailrailInstallURL(os.Args); installSlug != "" {
+		if err := mailrailCli.RunInstall([]string{installSlug}); err != nil {
 			fmt.Fprintf(os.Stderr, "install failed: %v\n", err)
 			cliutil.Exit(1)
 		}
@@ -81,7 +81,7 @@ func main() {
 	// Wire the plugin manager into the TUI layer so that text overrides,
 	// visibility toggles, custom components, and banner overrides are
 	// consulted during rendering. Must happen before HookStartup so that
-	// plugins calling matcha.ui.set_banner() in their startup hook take
+	// plugins calling mailrail.ui.set_banner() in their startup hook take
 	// effect before the first frame.
 	tui.SetUIProvider(plugins)
 
@@ -108,7 +108,7 @@ func main() {
 			// Bubble Tea may still be printing the panic report from the
 			// goroutine that panicked; let it finish.
 			time.Sleep(200 * time.Millisecond)
-			fmt.Fprintf(os.Stderr, "\nmatcha crashed. The details are in %s; please include them in a bug report.\n", logFilePath())
+			fmt.Fprintf(os.Stderr, "\nmailrail crashed. The details are in %s; please include them in a bug report.\n", logFilePath())
 		} else {
 			fmt.Fprintf(os.Stderr, "Alas, there's been an error: %v\n", err)
 		}
@@ -149,25 +149,25 @@ func runSubcommand(args []string) {
 		send.RunSendCLI(args[2:], cliutil.Exit)
 		cliutil.Exit(0)
 	case "apply":
-		if err := matchaCli.RunApply(args[2:]); err != nil {
+		if err := mailrailCli.RunApply(args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "apply failed: %v\n", err)
 			cliutil.Exit(1)
 		}
 		cliutil.Exit(0)
 	case "send-patch":
-		if err := matchaCli.RunSendPatch(args[2:]); err != nil {
+		if err := mailrailCli.RunSendPatch(args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "send-patch failed: %v\n", err)
 			cliutil.Exit(1)
 		}
 		cliutil.Exit(0)
 	case "install":
-		if err := matchaCli.RunInstall(args[2:]); err != nil {
+		if err := mailrailCli.RunInstall(args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "install failed: %v\n", err)
 			cliutil.Exit(1)
 		}
 		cliutil.Exit(0)
 	case "config":
-		if err := matchaCli.RunConfig(args[2:]); err != nil {
+		if err := mailrailCli.RunConfig(args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "config failed: %v\n", err)
 			cliutil.Exit(1)
 		}
@@ -175,25 +175,25 @@ func runSubcommand(args []string) {
 	case "contacts":
 		handleContactsSubcommand(args)
 	case "dict":
-		if err := matchaCli.RunDict(args[2:]); err != nil {
+		if err := mailrailCli.RunDict(args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "dict: %v\n", err)
 			cliutil.Exit(1)
 		}
 		cliutil.Exit(0)
 	case "setup-mailto":
-		if err := matchaCli.SetupMailto(); err != nil {
+		if err := mailrailCli.SetupMailto(); err != nil {
 			fmt.Fprintf(os.Stderr, "setup-mailto failed: %v\n", err)
 			cliutil.Exit(1)
 		}
 		cliutil.Exit(0)
 	case "setup-protocol":
-		if err := matchaCli.SetupProtocolHandler(); err != nil {
+		if err := mailrailCli.SetupProtocolHandler(); err != nil {
 			fmt.Fprintf(os.Stderr, "setup-protocol failed: %v\n", err)
 			cliutil.Exit(1)
 		}
 		cliutil.Exit(0)
 	case "helper":
-		if err := matchaCli.RunHelper(args[2:]); err != nil {
+		if err := mailrailCli.RunHelper(args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "helper: %v\n", err)
 			cliutil.Exit(1)
 		}
@@ -222,13 +222,13 @@ func runSubcommand(args []string) {
 
 func runMailSubcommand(args []string) {
 	runManage := func(subArgs []string) error {
-		return matchaCli.RunManage(append([]string{args[1]}, subArgs...))
+		return mailrailCli.RunManage(append([]string{args[1]}, subArgs...))
 	}
 	handlers := map[string]func([]string) error{
-		"folders":     matchaCli.RunFolders,
-		"list":        matchaCli.RunList,
-		"read":        matchaCli.RunRead,
-		"search":      matchaCli.RunSearch,
+		"folders":     mailrailCli.RunFolders,
+		"list":        mailrailCli.RunList,
+		"read":        mailrailCli.RunRead,
+		"search":      mailrailCli.RunSearch,
 		"archive":     runManage,
 		"delete":      runManage,
 		"mark-read":   runManage,
@@ -248,13 +248,13 @@ func handleContactsSubcommand(args []string) {
 	if len(args) > 2 {
 		switch args[2] {
 		case "export":
-			if err := matchaCli.RunContactsExport(args[3:]); err != nil {
+			if err := mailrailCli.RunContactsExport(args[3:]); err != nil {
 				fmt.Fprintf(os.Stderr, "contacts export failed: %v\n", err)
 				cliutil.Exit(1)
 			}
 			cliutil.Exit(0)
 		case "sync":
-			if err := matchaCli.RunContactsSync(args[3:]); err != nil {
+			if err := mailrailCli.RunContactsSync(args[3:]); err != nil {
 				fmt.Fprintf(os.Stderr, "contacts sync failed: %v\n", err)
 				cliutil.Exit(1)
 			}
@@ -272,17 +272,17 @@ func parseMailto(args []string) *url.URL {
 	return nil
 }
 
-// parseMatchaInstallURL checks whether the first argument is a
-// matcha:install:<slug> URL and returns the slug.
-func parseMatchaInstallURL(args []string) string {
+// parseMailrailInstallURL checks whether the first argument is a
+// mailrail:install:<slug> URL and returns the slug.
+func parseMailrailInstallURL(args []string) string {
 	if len(args) <= 1 {
 		return ""
 	}
 	arg := strings.ToLower(args[1])
-	if !strings.HasPrefix(arg, "matcha:install:") {
+	if !strings.HasPrefix(arg, "mailrail:install:") {
 		return ""
 	}
-	slug := strings.TrimSpace(args[1][len("matcha:install:"):])
+	slug := strings.TrimSpace(args[1][len("mailrail:install:"):])
 	if slug == "" {
 		return ""
 	}
@@ -297,7 +297,7 @@ func loadConfigAndSetup() *config.Config {
 
 	cfg, err := config.LoadConfig()
 	if err == nil {
-		loglevel.Verbosef("matcha: loaded config with %d account(s)", len(cfg.GetAccountIDs()))
+		loglevel.Verbosef("mailrail: loaded config with %d account(s)", len(cfg.GetAccountIDs()))
 		if migrateErr := config.MigrateContactsCacheUsage(cfg.GetAccountIDs()); migrateErr != nil {
 			log.Printf("warning: contacts migration failed: %v", migrateErr)
 		}
@@ -315,10 +315,10 @@ func loadConfigAndSetup() *config.Config {
 	return cfg
 }
 
-// maxLogFileSize is the size at which matcha.log is rotated at startup.
+// maxLogFileSize is the size at which mailrail.log is rotated at startup.
 const maxLogFileSize = 5 << 20
 
-// setupLogging sends the standard logger to the matcha log file and, with
+// setupLogging sends the standard logger to the mailrail log file and, with
 // --logs, to the in-app log panel. Nothing is written to stdout/stderr while
 // the TUI runs, because that output would corrupt the screen.
 func setupLogging(showLogPanel bool) (<-chan logging.Entry, *tui.LogPanel) {
@@ -349,16 +349,16 @@ func setupLogging(showLogPanel bool) (<-chan logging.Entry, *tui.LogPanel) {
 	return logCh, logPanel
 }
 
-// logFilePath returns where the matcha log is written.
+// logFilePath returns where the mailrail log is written.
 func logFilePath() string {
 	dir, err := config.GetCacheDir()
 	if err != nil {
-		return "matcha.log"
+		return "mailrail.log"
 	}
-	return filepath.Join(dir, "matcha.log")
+	return filepath.Join(dir, "mailrail.log")
 }
 
-// openLogFile opens (creating and rotating as needed) the matcha log file in
+// openLogFile opens (creating and rotating as needed) the mailrail log file in
 // the cache directory. It returns nil when the file cannot be opened.
 func openLogFile() *os.File {
 	dir, err := config.GetCacheDir()
@@ -441,8 +441,8 @@ func syncNativeTheme(cfg *config.Config) {
 	}
 }
 
-// ensureProtocolHandler registers the matcha: URL scheme handler once.
-// A sentinel file (~/.config/matcha/.protocol_registered) prevents
+// ensureProtocolHandler registers the mailrail: URL scheme handler once.
+// A sentinel file (~/.config/mailrail/.protocol_registered) prevents
 // re-running on every launch. Failures are logged but never fatal.
 func ensureProtocolHandler() {
 	dir, err := config.GetConfigDir()
@@ -461,21 +461,21 @@ func ensureProtocolHandler() {
 			}
 		}()
 		// The CLI helper prints progress; the TUI owns the screen now.
-		if err := matchaCli.SetupProtocolHandlerTo(io.Discard); err != nil {
+		if err := mailrailCli.SetupProtocolHandlerTo(io.Discard); err != nil {
 			// Remember the attempt anyway: retrying rebuilds the app bundle on
-			// every launch. `matcha setup-protocol` can be run by hand.
-			log.Printf("warning: could not register matcha: protocol: %v", err)
+			// every launch. `mailrail setup-protocol` can be run by hand.
+			log.Printf("warning: could not register mailrail: protocol: %v", err)
 		}
 		_ = os.WriteFile(sentinel, []byte("1"), 0644)
 	}()
 }
 
 func printHelp() {
-	fmt.Print(`matcha - a terminal email client
+	fmt.Print(`mailrail - a terminal email client
 
 Usage:
-  matcha [flags]            Launch the TUI (default)
-  matcha <command> [args]
+  mailrail [flags]            Launch the TUI (default)
+  mailrail <command> [args]
 
 Commands:
   send             Send an email from the command line
@@ -497,9 +497,9 @@ Commands:
   marketplace      Browse the plugin marketplace
   daemon           Run the background sync daemon
   oauth, gmail     Manage OAuth / Gmail authentication
-  setup-mailto     Register matcha as the mailto: handler
-  setup-protocol   Register the matcha: URL scheme handler
-  update           Update matcha to the latest release
+  setup-mailto     Register mailrail as the mailto: handler
+  setup-protocol   Register the mailrail: URL scheme handler
+  update           Update mailrail to the latest release
   version          Print version information
   help             Show this help
 
@@ -510,12 +510,12 @@ Flags:
   -h, --help       Show this help
   -v, --version    Print version information
 
-Run 'matcha <command> --help' for more information on a command.
+Run 'mailrail <command> --help' for more information on a command.
 `)
 }
 
 func printVersion() {
-	fmt.Printf("matcha version %s", version)
+	fmt.Printf("mailrail version %s", version)
 	if commit != "" {
 		fmt.Printf(" (%s)", commit)
 	}

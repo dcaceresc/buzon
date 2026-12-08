@@ -17,7 +17,7 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-const keyringServiceName = "matcha-email-client"
+const keyringServiceName = "mailrail-email-client"
 
 const (
 	ProviderGmail  = "gmail"
@@ -395,7 +395,7 @@ func (a *Account) GetPOP3Port() int {
 // Resolution at load time can fail for reasons that are temporary or
 // process-specific: a pass_cmd whose gpg-agent is not reachable yet (common for
 // the auto-started daemon, which has no controlling terminal), or a Secret
-// Service keyring that was not up when Matcha launched. Without a retry, a
+// Service keyring that was not up when Mailrail launched. Without a retry, a
 // single failed lookup leaves Password empty for the whole process lifetime and
 // every login fails with a server-side error such as Gmail's
 // "NO Empty username or password".
@@ -416,7 +416,7 @@ func (a *Account) ResolvePassword() string {
 	if a.PassCmd != "" {
 		pwd, err := resolvePassCmd(a.PassCmd)
 		if err != nil {
-			log.Printf("matcha: pass_cmd for %s failed: %v", a.Email, err)
+			log.Printf("mailrail: pass_cmd for %s failed: %v", a.Email, err)
 			return ""
 		}
 		return pwd
@@ -430,7 +430,7 @@ func (a *Account) ResolvePassword() string {
 
 	pwd, err := keyring.Get(keyringServiceName, a.Email)
 	if err != nil {
-		log.Printf("matcha: keyring lookup for %s failed: %v", a.Email, err)
+		log.Printf("mailrail: keyring lookup for %s failed: %v", a.Email, err)
 		return ""
 	}
 	return pwd
@@ -447,7 +447,7 @@ func configDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".config", "matcha"), nil
+	return filepath.Join(home, ".config", "mailrail"), nil
 }
 
 // GetCacheDir returns the path to the cache directory (exported).
@@ -461,7 +461,7 @@ func cacheDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".cache", "matcha"), nil
+	return filepath.Join(home, ".cache", "mailrail"), nil
 }
 
 func migrate(src, dst string) error {
@@ -479,7 +479,7 @@ func migrate(src, dst string) error {
 	return os.Rename(src, dst)
 }
 
-// MigrateCacheFiles moves cache files from ~/.config/matcha/ to ~/.cache/matcha/ if needed.
+// MigrateCacheFiles moves cache files from ~/.config/mailrail/ to ~/.cache/mailrail/ if needed.
 // This is a one-time migration for existing installations.
 func MigrateCacheFiles() error {
 	src, err := configDir()
@@ -591,17 +591,17 @@ func SaveConfig(config *Config) error {
 		for _, acc := range config.Accounts {
 			if acc.Password != "" && acc.PassCmd == "" {
 				if err := keyring.Set(keyringServiceName, acc.Email, acc.Password); err != nil {
-					log.Printf("matcha: failed to store password for %s in keyring: %v", acc.Email, err)
+					log.Printf("mailrail: failed to store password for %s in keyring: %v", acc.Email, err)
 				}
 			}
 			if acc.SMTPPassword != "" && acc.PassCmd == "" {
 				if err := keyring.Set(keyringServiceName, acc.Email+":smtp-password", acc.SMTPPassword); err != nil {
-					log.Printf("matcha: failed to store SMTP password for %s in keyring: %v", acc.Email, err)
+					log.Printf("mailrail: failed to store SMTP password for %s in keyring: %v", acc.Email, err)
 				}
 			}
 			if acc.PGPPIN != "" && acc.PGPKeySource == "yubikey" {
 				if err := keyring.Set(keyringServiceName, acc.Email+":pgp-pin", acc.PGPPIN); err != nil {
-					log.Printf("matcha: failed to store PGP PIN for %s in keyring: %v", acc.Email, err)
+					log.Printf("mailrail: failed to store PGP PIN for %s in keyring: %v", acc.Email, err)
 				}
 			}
 		}
@@ -701,7 +701,7 @@ func LoadConfig() (*Config, error) {
 
 	if dir, err := configDir(); err == nil {
 		if err := LoadKeybindsFromDir(dir); err != nil {
-			log.Printf("matcha: keybinds load error (using defaults): %v", err)
+			log.Printf("mailrail: keybinds load error (using defaults): %v", err)
 		}
 	}
 	data, err := SecureReadFile(path)
@@ -864,7 +864,7 @@ func LoadConfig() (*Config, error) {
 		case rawAcc.PassCmd != "":
 			// Evaluate the external command and use its stdout as the password.
 			if pwd, err := resolvePassCmd(rawAcc.PassCmd); err != nil {
-				log.Printf("matcha: pass_cmd for %s failed: %v", acc.Email, err)
+				log.Printf("mailrail: pass_cmd for %s failed: %v", acc.Email, err)
 			} else {
 				acc.Password = pwd
 			}
@@ -876,7 +876,7 @@ func LoadConfig() (*Config, error) {
 		case rawAcc.Password != "":
 			// Found a plain-text password! Move it to the OS Keyring.
 			if err := keyring.Set(keyringServiceName, rawAcc.Email, rawAcc.Password); err != nil {
-				log.Printf("matcha: failed to migrate password for %s into keyring: %v", rawAcc.Email, err)
+				log.Printf("mailrail: failed to migrate password for %s into keyring: %v", rawAcc.Email, err)
 			}
 			acc.Password = rawAcc.Password
 			needsMigration = true
@@ -898,7 +898,7 @@ func LoadConfig() (*Config, error) {
 			if acc.PassCmd == "" {
 				if rawAcc.SMTPPassword != "" {
 					if err := keyring.Set(keyringServiceName, rawAcc.Email+":smtp-password", rawAcc.SMTPPassword); err != nil {
-						log.Printf("matcha: failed to migrate SMTP password for %s into keyring: %v", rawAcc.Email, err)
+						log.Printf("mailrail: failed to migrate SMTP password for %s into keyring: %v", rawAcc.Email, err)
 					}
 					acc.SMTPPassword = rawAcc.SMTPPassword
 					needsMigration = true
@@ -958,11 +958,11 @@ func (c *Config) RemoveAccount(id string) bool {
 			// what we rely on elsewhere to detect that), but any other error
 			// means we failed to clean up a still-reachable secret.
 			if err := keyring.Delete(keyringServiceName, acc.Email); err != nil && !errors.Is(err, keyring.ErrNotFound) {
-				log.Printf("matcha: failed to delete password for %s from keyring: %v", acc.Email, err)
+				log.Printf("mailrail: failed to delete password for %s from keyring: %v", acc.Email, err)
 			}
 			// Delete PGP PIN from OS Keyring if present
 			if err := keyring.Delete(keyringServiceName, acc.Email+":pgp-pin"); err != nil && !errors.Is(err, keyring.ErrNotFound) {
-				log.Printf("matcha: failed to delete PGP PIN for %s from keyring: %v", acc.Email, err)
+				log.Printf("mailrail: failed to delete PGP PIN for %s from keyring: %v", acc.Email, err)
 			}
 
 			c.Accounts = append(c.Accounts[:i], c.Accounts[i+1:]...)

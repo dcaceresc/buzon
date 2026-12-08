@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
 )
 
 // setKeybinds installs a modified copy of the active keybind config for the

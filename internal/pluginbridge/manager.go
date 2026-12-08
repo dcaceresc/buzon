@@ -2,10 +2,10 @@ package pluginbridge
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/plugin"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/mailrail/tui"
 	lua "github.com/yuin/gopher-lua"
 )
 

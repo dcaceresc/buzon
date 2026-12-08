@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
 func mockDaemon(t *testing.T) (*Client, *daemonrpc.Conn) {

@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
-	"github.com/floatpane/matcha/clib"
+	"github.com/dcaceresc/mailrail/clib"
 )
 
 func TestRemoteImagesRequireOptInWhileInlineImagesRender(t *testing.T) {

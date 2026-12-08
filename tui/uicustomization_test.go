@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/plugin"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 // stubUIProvider is a test double for the UIProvider interface.
@@ -245,7 +245,7 @@ func TestComponentOverlayFollowsTheme(t *testing.T) {
 		theme.ActiveTheme = prev
 		RebuildStyles()
 	})
-	theme.ActiveTheme = theme.Matcha
+	theme.ActiveTheme = theme.Mailrail
 	RebuildStyles()
 	before := componentOverlayStyle.GetBorderTopForeground()
 	theme.ActiveTheme = theme.Rose

@@ -1,4 +1,4 @@
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
 local function reverse_string(s)
     local result = ""
@@ -71,7 +71,7 @@ local default_config = {
     enable_notifications = true,
     max_retries = 5,
     timeout_ms = 10000,
-    allowed_domains = { "example.com", "floatpane.com", "matcha.dev" },
+    allowed_domains = { "example.com", "floatpane.com", "mailrail.dev" },
     ui_theme = "dark",
     logging_level = "debug",
     auto_reply_message = "I am currently away from my keyboard. This is an automated response.",
@@ -87,30 +87,30 @@ local current_state = {
     plugins_loaded = {}
 }
 
-matcha.on("startup", function()
-    matcha.log("Ultimate plugin initializing...")
+mailrail.on("startup", function()
+    mailrail.log("Ultimate plugin initializing...")
     local init_time = os.time()
     for k, v in pairs(default_config) do
         if type(v) == "table" then
-            matcha.log("Loading list config: " .. k)
+            mailrail.log("Loading list config: " .. k)
         else
-            matcha.log("Loading config: " .. k .. " = " .. tostring(v))
+            mailrail.log("Loading config: " .. k .. " = " .. tostring(v))
         end
     end
-    matcha.log("Initialization complete in " .. tostring(os.time() - init_time) .. "s")
+    mailrail.log("Initialization complete in " .. tostring(os.time() - init_time) .. "s")
 end)
 
-matcha.on("shutdown", function()
+mailrail.on("shutdown", function()
     local session_duration = os.time() - current_state.session_start
-    matcha.log("Ultimate plugin shutting down.")
-    matcha.log("Session lasted: " .. tostring(session_duration) .. " seconds.")
-    matcha.log("Emails read this session: " .. tostring(current_state.emails_read))
-    matcha.log("Emails sent this session: " .. tostring(current_state.emails_sent))
+    mailrail.log("Ultimate plugin shutting down.")
+    mailrail.log("Session lasted: " .. tostring(session_duration) .. " seconds.")
+    mailrail.log("Emails read this session: " .. tostring(current_state.emails_read))
+    mailrail.log("Emails sent this session: " .. tostring(current_state.emails_sent))
 end)
 
-matcha.on("email_viewed", function(email)
+mailrail.on("email_viewed", function(email)
     current_state.emails_read = current_state.emails_read + 1
-    matcha.set_status("email_view", "Viewing: " .. email.subject)
+    mailrail.set_status("email_view", "Viewing: " .. email.subject)
 
     local is_banned = false
     for _, keyword in ipairs(default_config.banned_keywords) do
@@ -121,13 +121,13 @@ matcha.on("email_viewed", function(email)
     end
 
     if is_banned then
-        matcha.set_status("email_view", "WARNING: Potential spam detected in subject!")
+        mailrail.set_status("email_view", "WARNING: Potential spam detected in subject!")
     end
 end)
 
-matcha.on("email_sent", function(email)
+mailrail.on("email_sent", function(email)
     current_state.emails_sent = current_state.emails_sent + 1
-    matcha.log("Successfully dispatched email to " .. email.to)
+    mailrail.log("Successfully dispatched email to " .. email.to)
 end)
 
 local function analyze_email_body(body)
@@ -148,7 +148,7 @@ end
 
 local function generate_html_report()
     local html = "<html><body>"
-    html = html .. "<h1>Matcha Ultimate Plugin Report</h1>"
+    html = html .. "<h1>Mailrail Ultimate Plugin Report</h1>"
     html = html .. "<p>Session Start: " .. tostring(current_state.session_start) .. "</p>"
     html = html .. "<p>Emails Read: " .. tostring(current_state.emails_read) .. "</p>"
     html = html .. "<p>Emails Sent: " .. tostring(current_state.emails_sent) .. "</p>"

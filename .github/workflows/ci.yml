@@ -158,14 +158,14 @@ jobs:
           pip3 install PyYAML
 
       - name: Validate Flatpak manifest YAML
-        run: python3 -c "import yaml, sys; yaml.safe_load(open('com.floatpane.matcha.yaml'))"
+        run: python3 -c "import yaml, sys; yaml.safe_load(open('io.github.dcaceresc.mailrail.yaml'))"
 
       - name: Check Flatpak manifest structure
         run: |
           python3 << 'EOF'
           import yaml, sys
 
-          with open("com.floatpane.matcha.yaml") as f:
+          with open("io.github.dcaceresc.mailrail.yaml") as f:
               manifest = yaml.safe_load(f)
 
           errors = []

@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // OAuthScriptPath returns the path to the bundled OAuth helper script.

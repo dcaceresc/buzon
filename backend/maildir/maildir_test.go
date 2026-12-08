@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // seenSuffix returns the on-disk suffix go-maildir appends for a message that

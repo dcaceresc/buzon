@@ -12,9 +12,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/i18n"
-	"github.com/floatpane/matcha/internal/testhome"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/mailrail/internal/testhome"
 )
 
 func newTestChoice(t *testing.T, width, height int) Choice {
@@ -161,7 +161,7 @@ func TestChoiceIsCentred(t *testing.T) {
 		if update {
 			c.UpdateAvailable, c.LatestVersion, c.CurrentVersion = true, "v9.9.9", "v1.0.0"
 		}
-		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@matcha.email"}})
+		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}})
 		return sizeChoice(c, w, h)
 	}
 	menus := []struct {
@@ -232,13 +232,13 @@ func TestChoiceIsCentred(t *testing.T) {
 // logo, which it belongs with, and keeps one blank row between it and the
 // notice below, also when a short screen leaves the logo out.
 func TestChoiceSubtitleSitsUnderLogo(t *testing.T) {
-	const subtitle = "Ada Lovelace · ada@matcha.email"
+	const subtitle = "Ada Lovelace · ada@example.com"
 	lastLogoLine := homeScreenLogo.lines[len(homeScreenLogo.lines)-1]
 	draw := func(w, h int) (content string, row int) {
 		t.Helper()
 		c := newTestChoice(t, w, h)
 		c.keybindWarnings = nil
-		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@matcha.email"}})
+		c.SetAccounts([]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}})
 		content = c.View().Content
 		row = rowOf(content, subtitle)
 		if row < 0 {
@@ -311,7 +311,7 @@ func TestChoiceDropsDecorationFirst(t *testing.T) {
 	}
 	for _, tc := range cases {
 		c := newTestChoice(t, 80, tc.height)
-		c.SetAccounts([]config.Account{{Name: "Ada", Email: "ada@matcha.email"}})
+		c.SetAccounts([]config.Account{{Name: "Ada", Email: "ada@example.com"}})
 		content := c.View().Content
 		name := fmt.Sprintf("80x%d", tc.height)
 		assertFillsScreen(t, name, content, 80, tc.height)
@@ -319,7 +319,7 @@ func TestChoiceDropsDecorationFirst(t *testing.T) {
 		if has("███") != tc.logo {
 			t.Errorf("%s: logo drawn = %v, want %v", name, !tc.logo, tc.logo)
 		}
-		if has("Ada · ada@matcha.email") != tc.subtitle {
+		if has("Ada · ada@example.com") != tc.subtitle {
 			t.Errorf("%s: subtitle drawn = %v, want %v", name, !tc.subtitle, tc.subtitle)
 		}
 		if has("Update available") != tc.notice {
@@ -347,8 +347,8 @@ func TestChoiceSubtitleShowsAccounts(t *testing.T) {
 		want     string
 	}{
 		{nil, ""},
-		{[]config.Account{{Name: "Ada Lovelace", Email: "ada@matcha.email"}}, "Ada Lovelace · ada@matcha.email"},
-		{[]config.Account{{Email: "login@matcha.email", FetchEmail: "ada@matcha.email"}}, "ada@matcha.email"},
+		{[]config.Account{{Name: "Ada Lovelace", Email: "ada@example.com"}}, "Ada Lovelace · ada@example.com"},
+		{[]config.Account{{Email: "login@example.com", FetchEmail: "ada@example.com"}}, "ada@example.com"},
 		{[]config.Account{{Email: "a@x.org"}, {Email: "b@y.org"}, {Email: "c@z.org"}}, "3 accounts"},
 	}
 	for _, tc := range cases {
@@ -611,11 +611,11 @@ func TestChoiceLogoGradient(t *testing.T) {
 	logo := homeScreenLogo
 	colors := logoGradient(logo.width)
 	rows := strings.Split(c.View().Content, "\n")
-	row := rowOf(c.View().Content, "███╗")
+	row := rowOf(c.View().Content, homeScreenLogo.lines[0])
 	if row < 0 || row+len(logo.lines) > len(rows) {
 		t.Fatal("the logo is not drawn")
 	}
-	drawn := strings.Join(rows[row:row+len(logo.lines)], "\n") // the first line is a cell shorter than the rest
+	drawn := strings.Join(rows[row:row+len(logo.lines)], "\n")
 	for _, col := range []int{0, len(colors) - 1} {
 		sgr := ansi.Style{}.ForegroundColor(colors[col]).String()
 		if !strings.Contains(drawn, sgr) {
@@ -644,7 +644,7 @@ func TestChoiceLogoGradient(t *testing.T) {
 // banner drawn as renderLogo styles it, also after the banner changed.
 func TestLogoMeasuredUnstyledIsWhatRenderDraws(t *testing.T) {
 	banners := []string{
-		"MATCHA",
+		"MAILRAIL",
 		"\n\n  wide line  \n\tTAB\nx\n\n",
 		"crlf\r\nline two\r\n",
 		"日本語のバナー\nascii",
@@ -755,7 +755,7 @@ func TestStatusCentredWhenSized(t *testing.T) {
 		if above, below := first, h-1-spin; above-below < -1 || above-below > 1 {
 			t.Errorf("%s: %d blank rows above and %d below", name, above, below)
 		}
-		if logo := rowOf(content, `\__,_/`); h >= 10 && (logo < 0 || logo >= spin) {
+		if logo := rowOf(content, loadingScreenLogo.lines[0]); h >= 10 && (logo < 0 || logo >= spin) {
 			t.Errorf("%s: the logo is not drawn above the spinner", name)
 		}
 	}

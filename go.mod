@@ -1,4 +1,4 @@
-module github.com/floatpane/matcha
+module github.com/dcaceresc/mailrail
 
 go 1.26.11
 

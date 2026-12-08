@@ -1,11 +1,11 @@
 package tui
 
 import (
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/mailrail/fetcher"
 	calendar "github.com/floatpane/go-icalendar"
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonrpc"
-	"github.com/floatpane/matcha/fetcher"
 )
 
 // NotifyMsg is returned as a tea.Cmd by sub-components to request

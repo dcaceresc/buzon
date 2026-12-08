@@ -2,9 +2,9 @@
 -- Prevents emails from being automatically marked as read when opened.
 -- When enabled, emails stay unread until explicitly marked (e.g. via toggle_read).
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-local cfg = matcha.settings({
+local cfg = mailrail.settings({
     enabled = {
         type        = "boolean",
         default     = true,
@@ -13,8 +13,8 @@ local cfg = matcha.settings({
     },
 })
 
-matcha.on("email_viewed", function(email)
+mailrail.on("email_viewed", function(email)
     if cfg.enabled then
-        matcha.suppress_auto_read()
+        mailrail.suppress_auto_read()
     end
 end)

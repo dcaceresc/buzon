@@ -3,7 +3,7 @@ package fetcher
 import (
 	"testing"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 func TestAddressMatches(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dcaceresc/mailrail/config"
 	"github.com/emersion/go-imap/v2/imapclient"
-	"github.com/floatpane/matcha/config"
 )
 
 // IdleUpdate is sent when IDLE detects a mailbox change.

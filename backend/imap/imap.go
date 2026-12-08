@@ -6,10 +6,10 @@ import (
 	"context"
 	"log"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/sender"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/sender"
 )
 
 func init() {

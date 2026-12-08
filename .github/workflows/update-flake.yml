@@ -27,8 +27,8 @@ jobs:
         run: |
           git diff --quiet flake.lock && exit 0
           BRANCH="chore/update-flake-lock"
-          git config user.name "Floatpane Bot"
-          git config user.email "us@floatpane.com"
+          git config user.name "Mailrail automation"
+          git config user.email "5808328+dcaceresc@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add flake.lock
           git commit -m "chore: update flake.lock"

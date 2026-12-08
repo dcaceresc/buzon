@@ -1,4 +1,4 @@
-# Matcha demo — README GIF (public/assets/demo.gif).
+# Mailrail demo — README GIF (public/assets/demo.gif).
 #
 # Run from the repo root:
 #   make generate_gif
@@ -37,7 +37,7 @@ Show
 
 # ================================================================ SCENE 1 — HOOK
 Sleep 700ms
-Type "matcha"
+Type "mailrail"
 Sleep 400ms
 Enter
 Sleep 6.5s
@@ -122,7 +122,7 @@ Enter
 Sleep 200ms
 Show
 Sleep 500ms
-Type "brew install --cask floatpane/matcha/matcha"
+Type "brew install --cask dcaceresc/mailrail/mailrail"
 Sleep 4.5s
 
 # ---------------------------------------------------------------- clean reset (hidden)

@@ -3,7 +3,7 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 
 export default withMermaid(
   defineConfig({
-  title: "Matcha",
+  title: "Mailrail",
   description:
     "A modern, beautiful, and feature-rich email client for the terminal.",
   lang: "en-US",
@@ -14,13 +14,13 @@ export default withMermaid(
   head: [
     ["link", { rel: "icon", href: "/favicon.ico" }],
     ["link", { rel: "icon", type: "image/png", href: "/logo.png" }],
-    ["meta", { property: "og:title", content: "Matcha" }],
+    ["meta", { property: "og:title", content: "Mailrail" }],
     ["meta", { property: "og:description", content: "A modern, beautiful, and feature-rich email client for the terminal." }],
-    ["meta", { property: "og:image", content: "https://docs.matcha.email/og-image.png" }],
+    ["meta", { property: "og:image", content: "https://github.com/dcaceresc/mailrail/raw/master/docs/public/og-image.png" }],
     ["meta", { property: "og:image:width", content: "1200" }],
     ["meta", { property: "og:image:height", content: "630" }],
     ["meta", { property: "twitter:card", content: "summary_large_image" }],
-    ["meta", { property: "twitter:image", content: "https://docs.matcha.email/og-image.png" }],
+    ["meta", { property: "twitter:image", content: "https://github.com/dcaceresc/mailrail/raw/master/docs/public/og-image.png" }],
   ],
 
   srcDir: "docs",
@@ -44,7 +44,7 @@ export default withMermaid(
   },
 
   themeConfig: {
-    logo: { src: "/logo.png", alt: "Matcha" },
+    logo: { src: "/logo.png", alt: "Mailrail" },
     siteTitle: false,
 
     search: {
@@ -115,7 +115,7 @@ export default withMermaid(
         text: "Community",
         items: [
           { text: "Marketplace", link: "/marketplace" },
-          { text: "GitHub", link: "https://github.com/floatpane/matcha" },
+          { text: "GitHub", link: "https://github.com/dcaceresc/mailrail" },
           { text: "Discord", link: "https://discord.gg/RxNrJgfatk" },
           { text: "Mastodon", link: "https://fosstodon.org/@floatpane" },
         ],
@@ -123,7 +123,7 @@ export default withMermaid(
     ],
 
     socialLinks: [
-      { icon: "github", link: "https://github.com/floatpane/matcha" },
+      { icon: "github", link: "https://github.com/dcaceresc/mailrail" },
       { icon: "discord", link: "https://discord.gg/RxNrJgfatk" },
     ],
 
@@ -133,7 +133,7 @@ export default withMermaid(
     },
 
     editLink: {
-      pattern: "https://github.com/floatpane/matcha/edit/master/docs/:path",
+      pattern: "https://github.com/dcaceresc/mailrail/edit/master/docs/:path",
       text: "Edit this page on GitHub",
     },
   },

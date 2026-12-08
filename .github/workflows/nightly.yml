@@ -127,8 +127,8 @@ jobs:
             echo ""
             echo "### Install"
             echo ""
-            echo '- **Homebrew:** `brew install floatpane/matcha/matcha-nightly`'
-            echo '- **Snapcraft:** `snap install matcha --beta`'
+            echo '- **Homebrew:** `brew install dcaceresc/mailrail/mailrail-nightly`'
+            echo '- **Snapcraft:** `snap install mailrail --beta`'
 
             if [ -n "$LATEST_TAG" ]; then
               echo ""
@@ -150,67 +150,67 @@ jobs:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
         run: |
           VERSION="nightly-$(git rev-parse --short HEAD)"
-          DARWIN_AMD64_SHA=$(shasum -a 256 dist/matcha_nightly_darwin_amd64.tar.gz | cut -d ' ' -f 1)
-          DARWIN_ARM64_SHA=$(shasum -a 256 dist/matcha_nightly_darwin_arm64.tar.gz | cut -d ' ' -f 1)
-          LINUX_AMD64_SHA=$(shasum -a 256 dist/matcha_nightly_linux_amd64.tar.gz | cut -d ' ' -f 1)
-          LINUX_ARM64_SHA=$(shasum -a 256 dist/matcha_nightly_linux_arm64.tar.gz | cut -d ' ' -f 1)
-          BASE_URL="https://github.com/floatpane/matcha/releases/download/nightlyv0"
+          DARWIN_AMD64_SHA=$(shasum -a 256 dist/mailrail_nightly_darwin_amd64.tar.gz | cut -d ' ' -f 1)
+          DARWIN_ARM64_SHA=$(shasum -a 256 dist/mailrail_nightly_darwin_arm64.tar.gz | cut -d ' ' -f 1)
+          LINUX_AMD64_SHA=$(shasum -a 256 dist/mailrail_nightly_linux_amd64.tar.gz | cut -d ' ' -f 1)
+          LINUX_ARM64_SHA=$(shasum -a 256 dist/mailrail_nightly_linux_arm64.tar.gz | cut -d ' ' -f 1)
+          BASE_URL="https://github.com/dcaceresc/mailrail/releases/download/nightlyv0"
 
-          cat > /tmp/matcha-nightly.rb << EOF
-          class MatchaNightly < Formula
+          cat > /tmp/mailrail-nightly.rb << EOF
+          class MailrailNightly < Formula
             desc "A beautiful and functional email client for your terminal (nightly)"
-            homepage "https://matcha.email"
+            homepage "https://github.com/dcaceresc/mailrail"
             version "$VERSION"
 
             on_macos do
               if Hardware::CPU.intel?
-                url "$BASE_URL/matcha_nightly_darwin_amd64.tar.gz"
+                url "$BASE_URL/mailrail_nightly_darwin_amd64.tar.gz"
                 sha256 "$DARWIN_AMD64_SHA"
               else
-                url "$BASE_URL/matcha_nightly_darwin_arm64.tar.gz"
+                url "$BASE_URL/mailrail_nightly_darwin_arm64.tar.gz"
                 sha256 "$DARWIN_ARM64_SHA"
               end
             end
 
             on_linux do
               if Hardware::CPU.intel?
-                url "$BASE_URL/matcha_nightly_linux_amd64.tar.gz"
+                url "$BASE_URL/mailrail_nightly_linux_amd64.tar.gz"
                 sha256 "$LINUX_AMD64_SHA"
               else
-                url "$BASE_URL/matcha_nightly_linux_arm64.tar.gz"
+                url "$BASE_URL/mailrail_nightly_linux_arm64.tar.gz"
                 sha256 "$LINUX_ARM64_SHA"
               end
             end
 
             def install
-              bin.install "matcha"
+              bin.install "mailrail"
             end
 
             test do
-              system "#{bin}/matcha", "--version"
+              system "#{bin}/mailrail", "--version"
             end
           end
           EOF
 
           # Clone the tap repo and push the nightly formula
-          git clone "https://x-access-token:${GH_TOKEN}@github.com/floatpane/homebrew-matcha.git" /tmp/homebrew-matcha
-          cp /tmp/matcha-nightly.rb /tmp/homebrew-matcha/matcha-nightly.rb
-          cd /tmp/homebrew-matcha
-          git config user.name "Floatpane Bot"
-          git config user.email "us@floatpane.com"
-          git add matcha-nightly.rb
-          git diff --cached --quiet || (git commit -m "Update matcha-nightly to $VERSION" && git push)
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/dcaceresc/homebrew-mailrail.git" /tmp/homebrew-mailrail
+          cp /tmp/mailrail-nightly.rb /tmp/homebrew-mailrail/mailrail-nightly.rb
+          cd /tmp/homebrew-mailrail
+          git config user.name "Mailrail automation"
+          git config user.email "5808328+dcaceresc@users.noreply.github.com"
+          git add mailrail-nightly.rb
+          git diff --cached --quiet || (git commit -m "Update mailrail-nightly to $VERSION" && git push)
 
       - name: Update Nix flake tap
         env:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
         run: |
           VERSION="nightly-$(git rev-parse --short HEAD)"
-          DARWIN_AMD64_SHA=$(shasum -a 256 dist/matcha_nightly_darwin_amd64.tar.gz | cut -d ' ' -f 1)
-          DARWIN_ARM64_SHA=$(shasum -a 256 dist/matcha_nightly_darwin_arm64.tar.gz | cut -d ' ' -f 1)
-          LINUX_AMD64_SHA=$(shasum -a 256 dist/matcha_nightly_linux_amd64.tar.gz | cut -d ' ' -f 1)
-          LINUX_ARM64_SHA=$(shasum -a 256 dist/matcha_nightly_linux_arm64.tar.gz | cut -d ' ' -f 1)
-          BASE_URL="https://github.com/floatpane/matcha/releases/download/nightlyv0"
+          DARWIN_AMD64_SHA=$(shasum -a 256 dist/mailrail_nightly_darwin_amd64.tar.gz | cut -d ' ' -f 1)
+          DARWIN_ARM64_SHA=$(shasum -a 256 dist/mailrail_nightly_darwin_arm64.tar.gz | cut -d ' ' -f 1)
+          LINUX_AMD64_SHA=$(shasum -a 256 dist/mailrail_nightly_linux_amd64.tar.gz | cut -d ' ' -f 1)
+          LINUX_ARM64_SHA=$(shasum -a 256 dist/mailrail_nightly_linux_arm64.tar.gz | cut -d ' ' -f 1)
+          BASE_URL="https://github.com/dcaceresc/mailrail/releases/download/nightlyv0"
 
           # Convert hex sha256 to nix SRI base64 form
           to_sri() { printf 'sha256-%s' "$(printf '%s' "$1" | xxd -r -p | base64)"; }
@@ -225,40 +225,40 @@ jobs:
           let
             sources = {
               x86_64-darwin = {
-                url = "$BASE_URL/matcha_nightly_darwin_amd64.tar.gz";
+                url = "$BASE_URL/mailrail_nightly_darwin_amd64.tar.gz";
                 hash = "$DARWIN_AMD64_SRI";
               };
               aarch64-darwin = {
-                url = "$BASE_URL/matcha_nightly_darwin_arm64.tar.gz";
+                url = "$BASE_URL/mailrail_nightly_darwin_arm64.tar.gz";
                 hash = "$DARWIN_ARM64_SRI";
               };
               x86_64-linux = {
-                url = "$BASE_URL/matcha_nightly_linux_amd64.tar.gz";
+                url = "$BASE_URL/mailrail_nightly_linux_amd64.tar.gz";
                 hash = "$LINUX_AMD64_SRI";
               };
               aarch64-linux = {
-                url = "$BASE_URL/matcha_nightly_linux_arm64.tar.gz";
+                url = "$BASE_URL/mailrail_nightly_linux_arm64.tar.gz";
                 hash = "$LINUX_ARM64_SRI";
               };
             };
             src = sources.\${stdenvNoCC.hostPlatform.system}
-              or (throw "matcha-nightly: unsupported system \${stdenvNoCC.hostPlatform.system}");
+              or (throw "mailrail-nightly: unsupported system \${stdenvNoCC.hostPlatform.system}");
           in
           stdenvNoCC.mkDerivation {
-            pname = "matcha-nightly";
+            pname = "mailrail-nightly";
             version = "$VERSION";
             src = fetchurl src;
             sourceRoot = ".";
             installPhase = ''
               runHook preInstall
-              install -Dm755 matcha \$out/bin/matcha
+              install -Dm755 mailrail \$out/bin/mailrail
               runHook postInstall
             '';
             meta = {
               description = "Beautiful and functional email client for the terminal (nightly)";
-              homepage = "https://matcha.email";
+              homepage = "https://github.com/dcaceresc/mailrail";
               license = lib.licenses.mit;
-              mainProgram = "matcha";
+              mainProgram = "mailrail";
               platforms = builtins.attrNames sources;
             };
           }
@@ -266,7 +266,7 @@ jobs:
 
           cat > /tmp/nix-pkg/flake.nix << 'EOF'
           {
-            description = "matcha email client — nightly";
+            description = "mailrail email client — nightly";
             inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
             outputs = { self, nixpkgs }:
               let
@@ -280,16 +280,16 @@ jobs:
           }
           EOF
 
-          git clone "https://x-access-token:${GH_TOKEN}@github.com/floatpane/nix-matcha.git" /tmp/nix-matcha
-          cd /tmp/nix-matcha
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/dcaceresc/nix-mailrail.git" /tmp/nix-mailrail
+          cd /tmp/nix-mailrail
           git checkout nightly 2>/dev/null || git checkout -b nightly
           mkdir -p nightly
           cp /tmp/nix-pkg/default.nix nightly/default.nix
           cp /tmp/nix-pkg/flake.nix nightly/flake.nix
-          git config user.name "Floatpane Bot"
-          git config user.email "us@floatpane.com"
+          git config user.name "Mailrail automation"
+          git config user.email "5808328+dcaceresc@users.noreply.github.com"
           git add nightly/default.nix nightly/flake.nix
-          git diff --cached --quiet || (git commit -m "matcha-nightly: bump to $VERSION" && git push -u origin nightly)
+          git diff --cached --quiet || (git commit -m "mailrail-nightly: bump to $VERSION" && git push -u origin nightly)
 
   snapcraft:
     runs-on: ${{ matrix.runner }}

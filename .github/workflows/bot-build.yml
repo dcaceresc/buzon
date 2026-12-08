@@ -191,12 +191,12 @@ jobs:
             const base = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/releases/download/${tag}`;
 
             const files = [
-              ['Linux', 'amd64', 'matcha_preview_linux_amd64.tar.gz'],
-              ['Linux', 'arm64', 'matcha_preview_linux_arm64.tar.gz'],
-              ['macOS', 'amd64', 'matcha_preview_darwin_amd64.tar.gz'],
-              ['macOS', 'arm64', 'matcha_preview_darwin_arm64.tar.gz'],
-              ['Windows', 'amd64', 'matcha_preview_windows_amd64.zip'],
-              ['Windows', 'arm64', 'matcha_preview_windows_arm64.zip'],
+              ['Linux', 'amd64', 'mailrail_preview_linux_amd64.tar.gz'],
+              ['Linux', 'arm64', 'mailrail_preview_linux_arm64.tar.gz'],
+              ['macOS', 'amd64', 'mailrail_preview_darwin_amd64.tar.gz'],
+              ['macOS', 'arm64', 'mailrail_preview_darwin_arm64.tar.gz'],
+              ['Windows', 'amd64', 'mailrail_preview_windows_amd64.zip'],
+              ['Windows', 'arm64', 'mailrail_preview_windows_arm64.zip'],
             ];
 
             const rows = files.map(([os, arch, file]) =>

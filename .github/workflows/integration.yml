@@ -55,10 +55,10 @@ jobs:
 
       - name: Run integration tests
         env:
-          MATCHA_TEST_IMAP_HOST: 127.0.0.1
-          MATCHA_TEST_IMAP_PORT: "3993"
-          MATCHA_TEST_SMTP_PORT: "3465"
-          MATCHA_TEST_API_PORT: "8080"
+          MAILRAIL_TEST_IMAP_HOST: 127.0.0.1
+          MAILRAIL_TEST_IMAP_PORT: "3993"
+          MAILRAIL_TEST_SMTP_PORT: "3465"
+          MAILRAIL_TEST_API_PORT: "8080"
         run: |
           go test -v -tags=integration -timeout=10m -count=1 ./tests/integration/...
 

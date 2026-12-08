@@ -5,11 +5,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/internal/emailstore"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/internal/emailstore"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 const (

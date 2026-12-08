@@ -2,13 +2,14 @@
 # Triggered by /build command on PRs.
 # Uses --snapshot mode (no semver tag required).
 version: 2
+project_name: mailrail
 
 before:
   hooks:
     - go mod tidy
 
 builds:
-  - id: matcha
+  - id: mailrail
     main: .
     goos:
       - linux

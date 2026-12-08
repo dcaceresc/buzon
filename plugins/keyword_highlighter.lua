@@ -2,7 +2,7 @@
 -- Notifies you when incoming emails contain specific keywords.
 -- Useful for tracking topics across your inbox.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
 local keywords = {
     "urgent",
@@ -13,11 +13,11 @@ local keywords = {
     "review",
 }
 
-matcha.on("email_received", function(email)
+mailrail.on("email_received", function(email)
     local subj = email.subject:lower()
     for _, keyword in ipairs(keywords) do
         if subj:find(keyword, 1, true) then
-            matcha.notify("[" .. keyword .. "] " .. email.subject, 3)
+            mailrail.notify("[" .. keyword .. "] " .. email.subject, 3)
             return
         end
     end

@@ -1,6 +1,6 @@
 package languages
 
-import "github.com/floatpane/matcha/i18n"
+import "github.com/dcaceresc/mailrail/i18n"
 
 // LanguageInfo provides metadata about a language.
 type LanguageInfo struct {

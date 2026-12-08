@@ -30,8 +30,8 @@ func TestHTTPGet(t *testing.T) {
 	defer m.Close()
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		res, err = matcha.http({ url = "` + srv.URL + `" })
+		local mailrail = require("mailrail")
+		res, err = mailrail.http({ url = "` + srv.URL + `" })
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -86,8 +86,8 @@ func TestHTTPPostWithBodyAndHeaders(t *testing.T) {
 	defer m.Close()
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		res, err = matcha.http({
+		local mailrail = require("mailrail")
+		res, err = mailrail.http({
 			url = "` + srv.URL + `",
 			method = "post",
 			headers = { ["Content-Type"] = "application/json" },
@@ -118,8 +118,8 @@ func TestHTTPMissingURL(t *testing.T) {
 	defer m.Close()
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		res, err = matcha.http({})
+		local mailrail = require("mailrail")
+		res, err = mailrail.http({})
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -144,8 +144,8 @@ func TestHTTPInvalidScheme(t *testing.T) {
 	defer m.Close()
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		res, err = matcha.http({ url = "file:///etc/passwd" })
+		local mailrail = require("mailrail")
+		res, err = mailrail.http({ url = "file:///etc/passwd" })
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -177,8 +177,8 @@ func TestHTTPBodyTruncation(t *testing.T) {
 	defer m.Close()
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		res, err = matcha.http({ url = "` + srv.URL + `" })
+		local mailrail = require("mailrail")
+		res, err = mailrail.http({ url = "` + srv.URL + `" })
 		body_len = #res.body
 	`)
 	if err != nil {

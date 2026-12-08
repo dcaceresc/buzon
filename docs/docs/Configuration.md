@@ -5,11 +5,11 @@ sidebar_position: 5
 
 # Configuration
 
-Configuration is stored in `~/.config/matcha/config.json`.
+Configuration is stored in `~/.config/mailrail/config.json`.
 
 ## Example Configuration
 
-> Passwords have been removed since [v0.19.0](https://github.com/floatpane/matcha/releases/tag/v0.19.0)
+> Account passwords are stored in the system keyring by default
 
 ```json
 {
@@ -43,7 +43,7 @@ Configuration is stored in `~/.config/matcha/config.json`.
       "addresses": ["alice@example.com", "bob@example.com"]
     }
   ],
-  "theme": "Matcha",
+  "theme": "Mailrail",
   "enable_split_pane": true,
   "enable_detailed_dates": true,
   "date_format": "DD/MM/YYYY HH:MM",
@@ -59,9 +59,9 @@ Configuration is stored in `~/.config/matcha/config.json`.
 }
 ```
 
-`send_as_email` is optional. When set, Matcha uses it for the outgoing `From` header while continuing to authenticate with the account's login address.
+`send_as_email` is optional. When set, Mailrail uses it for the outgoing `From` header while continuing to authenticate with the account's login address.
 
-`smtp_username` is optional. When set, Matcha uses it instead of `email` when authenticating with the SMTP server. Set this when your mail provider uses different credentials for IMAP and SMTP — for example, a full email address for IMAP but a short username for SMTP. The corresponding SMTP password is stored separately in the OS keyring under the key `<email>:smtp-password`; if no SMTP-specific password is stored, the main account password is used as a fallback.
+`smtp_username` is optional. When set, Mailrail uses it instead of `email` when authenticating with the SMTP server. Set this when your mail provider uses different credentials for IMAP and SMTP — for example, a full email address for IMAP but a short username for SMTP. The corresponding SMTP password is stored separately in the OS keyring under the key `<email>:smtp-password`; if no SMTP-specific password is stored, the main account password is used as a fallback.
 
 `enable_split_pane` enables a side-by-side view where the email list and the selected email are shown on the same screen.
 
@@ -75,7 +75,7 @@ Configuration is stored in `~/.config/matcha/config.json`.
 
 `show_cc_bcc_by_default` (default `false`) controls whether CC and BCC fields are visible when composing new emails. When set to `false`, the fields are hidden by default but can be toggled on/off via the command palette (`ctrl+k` → "Toggle CC/BCC fields"; not offered while the original email is shown beside a reply) or, with mouse support on, shown by clicking the `Cc · Bcc` link at the end of the To row. Toggle via Settings → General → Show CC/BCC by Default.
 
-`mouse_enabled` (default `false`) turns on [mouse support](/Features/UI#mouse-support): clicks, hover highlights, wheel scrolling and draggable scrollbars. The first-run setup guide asks about it and saves your answer here. Toggle via Settings → General → Mouse Support. That change takes effect at once. A change in this file takes effect the next time you start Matcha. With [app encryption](/Features/Encryption) on, Matcha skips the setup guide, so turn it on in Settings.
+`mouse_enabled` (default `false`) turns on [mouse support](/Features/UI#mouse-support): clicks, hover highlights, wheel scrolling and draggable scrollbars. The first-run setup guide asks about it and saves your answer here. Toggle via Settings → General → Mouse Support. That change takes effect at once. A change in this file takes effect the next time you start Mailrail. With [app encryption](/Features/Encryption) on, Mailrail skips the setup guide, so turn it on in Settings.
 
 `body_cache_threshold_mb` sets the maximum size (in megabytes) for the local email body cache. When this limit is reached, least recently accessed cached emails are evicted across all folders to make room for new ones. Defaults to `100` MB if not specified.
 
@@ -83,7 +83,7 @@ Configuration is stored in `~/.config/matcha/config.json`.
 
 ## Data Locations
 
-Configuration and persistent data are stored in `~/.config/matcha/`:
+Configuration and persistent data are stored in `~/.config/mailrail/`:
 
 | File | Description |
 |------|-------------|
@@ -96,7 +96,7 @@ Configuration and persistent data are stored in `~/.config/matcha/`:
 | `dicts/` | Hunspell spellcheck dictionaries (see [Spellcheck](/Features/Spellcheck)) |
 | `secure.meta` | Encryption metadata (only when encryption is enabled) |
 
-Cache data is stored in `~/.cache/matcha/`:
+Cache data is stored in `~/.cache/mailrail/`:
 
 | File | Description |
 |------|-------------|
@@ -117,4 +117,4 @@ When encryption is enabled, account passwords are stored inside the encrypted `c
 
 ## Password Command
 
-Instead of storing a password in the OS keyring, you can set `pass_cmd` on an account to have matcha fetch the password from an external command (e.g. `pass`, `gopass`, or an age script). See [Password Command](/Features/PassCmd) for details.
+Instead of storing a password in the OS keyring, you can set `pass_cmd` on an account to have mailrail fetch the password from an external command (e.g. `pass`, `gopass`, or an age script). See [Password Command](/Features/PassCmd) for details.

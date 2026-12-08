@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 type recordingService struct {

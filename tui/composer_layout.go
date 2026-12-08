@@ -633,7 +633,7 @@ func (l composerLayout) signatureLinkShown() bool {
 }
 
 // forwardedRows tells, in a row below the signature, that a forward carries
-// the original message: matcha adds it below the user's text when sending,
+// the original message: mailrail adds it below the user's text when sending,
 // out of the editor, so this row is where the user sees what goes with it.
 // It is empty when the composer is not forwarding.
 func (m *Composer) forwardedRows(l composerLayout) composerFrame {

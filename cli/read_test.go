@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
 )
 
 type mockReadService struct {

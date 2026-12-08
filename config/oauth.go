@@ -23,7 +23,7 @@ func (a *Account) IsOAuth2() bool {
 }
 
 // OAuthScriptPath returns the path to the OAuth2 Python helper script.
-// The script is embedded in the binary and extracted to ~/.config/matcha/oauth/
+// The script is embedded in the binary and extracted to ~/.config/mailrail/oauth/
 // on first use, and replaced whenever it differs from the embedded version.
 func OAuthScriptPath() (string, error) {
 	dir, err := configDir()

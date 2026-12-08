@@ -1,5 +1,5 @@
-#ifndef MATCHA_BASE64WRAP_H
-#define MATCHA_BASE64WRAP_H
+#ifndef MAILRAIL_BASE64WRAP_H
+#define MAILRAIL_BASE64WRAP_H
 
 #include <stddef.h>
 

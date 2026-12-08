@@ -3,7 +3,7 @@ package backend
 import (
 	"fmt"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // NewFunc is the constructor signature for backend providers.

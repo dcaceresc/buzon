@@ -24,14 +24,14 @@ import (
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/mailrail/pgp"
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-message"
 	"github.com/emersion/go-message/mail"
 	"github.com/emersion/go-pgpmail"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/internal/loglevel"
-	"github.com/floatpane/matcha/pgp"
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/ianaindex"
 	"golang.org/x/text/encoding/unicode"
@@ -489,7 +489,7 @@ func connectWithOptions(account *config.Account, extraOpts *imapclient.Options) 
 		password := account.ResolvePassword()
 		if password == "" {
 			c.Close() //nolint:errcheck,gosec
-			return nil, fmt.Errorf("no password available for %s: keyring or pass_cmd returned nothing (see https://docs.matcha.email/Features/PassCmd)", account.Email)
+			return nil, fmt.Errorf("no password available for %s: keyring or pass_cmd returned nothing (see https://github.com/dcaceresc/mailrail/blob/master/docs/docs/Features/PassCmd.md)", account.Email)
 		}
 		if err := c.Login(account.Email, password).Wait(); err != nil {
 			return nil, fmt.Errorf("authentication error: %w", err)

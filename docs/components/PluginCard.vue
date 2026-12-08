@@ -24,10 +24,10 @@ const props = defineProps({
 });
 
 const RAW_BASE =
-  "https://raw.githubusercontent.com/floatpane/matcha/master/plugins/";
+  "https://raw.githubusercontent.com/dcaceresc/mailrail/master/plugins/";
 
 const pluginUrl = computed(() => props.plugin.url || `${RAW_BASE}${props.plugin.file}`);
-const cmd = computed(() => `matcha install ${pluginUrl.value}`);
+const cmd = computed(() => `mailrail install ${pluginUrl.value}`);
 const pluginIcon = computed(() => props.plugin.title.charAt(0).toUpperCase());
 </script>
 

@@ -1,6 +1,6 @@
-# Contributing to Matcha
+# Contributing to Mailrail
 
-Thank you for your interest in contributing to Matcha! This guide will help you get started.
+Thank you for your interest in contributing to Mailrail! This guide will help you get started.
 
 ## Getting Started
 
@@ -13,15 +13,15 @@ Thank you for your interest in contributing to Matcha! This guide will help you 
 ### Setup
 
 ```bash
-git clone https://github.com/floatpane/matcha.git
-cd matcha
+git clone https://github.com/dcaceresc/mailrail.git
+cd mailrail
 go mod tidy
 ```
 
 ### Build & Run
 
 ```bash
-make build     # builds to bin/matcha
+make build     # builds to bin/mailrail
 make run       # builds and runs in one step
 ```
 
@@ -78,15 +78,15 @@ docs: update installation instructions
 
 ## Reporting Bugs
 
-Open an issue using the [bug report template](https://github.com/floatpane/matcha/issues/new?template=bug_report.md). Include:
+Open an issue using the [bug report template](https://github.com/dcaceresc/mailrail/issues/new?template=bug_report.md). Include:
 
 - Steps to reproduce the issue
 - Expected vs. actual behavior
-- Your OS, terminal emulator, and Matcha version (`matcha --version`)
+- Your OS, terminal emulator, and Mailrail version (`mailrail --version`)
 
 ## Requesting Features
 
-Open an issue using the [feature request template](https://github.com/floatpane/matcha/issues/new?template=feature_request.md) with a clear description of the problem you're trying to solve and your proposed solution.
+Open an issue using the [feature request template](https://github.com/dcaceresc/mailrail/issues/new?template=feature_request.md) with a clear description of the problem you're trying to solve and your proposed solution.
 
 ## AI Policy
 

@@ -1,6 +1,6 @@
-name: matcha
+name: mailrail
 base: core22
-adopt-info: matcha
+adopt-info: mailrail
 summary: A beautiful and functional email client for your terminal.
 description: |
   A beautiful and functional email client for your terminal, built with Go and the charming Bubble Tea TUI library.
@@ -15,14 +15,14 @@ architectures:
     build-for: [arm64]
 
 apps:
-  matcha:
-    command: bin/matcha
+  mailrail:
+    command: bin/mailrail
     plugs:
       - network
       - home
 
 parts:
-  matcha:
+  mailrail:
     plugin: nil
     source: .
     build-snaps:
@@ -44,4 +44,4 @@ parts:
       fi
       craftctl set version="$version"
     override-build: |
-      go build -o "${CRAFT_PART_INSTALL}/bin/matcha" .
+      go build -o "${CRAFT_PART_INSTALL}/bin/mailrail" .

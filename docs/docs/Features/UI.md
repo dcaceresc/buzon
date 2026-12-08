@@ -1,8 +1,8 @@
 # User Interface
 
-Matcha features a modern terminal interface built for efficiency and aesthetics. Most screens are built from the same parts: rounded panels with a title in the top border, lists where `▌` marks the selected row, and a help bar of key hints along the bottom of the screen.
+Mailrail features a modern terminal interface built for efficiency and aesthetics. Most screens are built from the same parts: rounded panels with a title in the top border, lists where `▌` marks the selected row, and a help bar of key hints along the bottom of the screen.
 
-Colors come from your [theme](/Features/Themes), and primary text keeps your terminal's own text color. Theme colors that wouldn't read on your terminal's background, such as pale grays on a light terminal, are adjusted to suit it. When the theme leaves out the optional `border`, `selection_bg` and `hover_bg` colors, Matcha works them out from the theme and the background (see [Optional Colors](/Features/Themes#optional-colors)).
+Colors come from your [theme](/Features/Themes), and primary text keeps your terminal's own text color. Theme colors that wouldn't read on your terminal's background, such as pale grays on a light terminal, are adjusted to suit it. When the theme leaves out the optional `border`, `selection_bg` and `hover_bg` colors, Mailrail works them out from the theme and the background (see [Optional Colors](/Features/Themes#optional-colors)).
 
 ## Key Features
 
@@ -18,15 +18,15 @@ Colors come from your [theme](/Features/Themes), and primary text keeps your ter
 ## Screens
 
 ::: tip
-The icons in Matcha's menus, lists, composer, help bars and notifications come from Nerd Fonts. Use a Nerd Font in your terminal to see them.
+The icons in Mailrail's menus, lists, composer, help bars and notifications come from Nerd Fonts. Use a Nerd Font in your terminal to see them.
 :::
 
 ### Main Menu
 
 The main menu shows, from the top:
 
-- The Matcha logo, with your account's name and address (or how many accounts you have) under it.
-- Notices, such as a [keybind conflict](/Features/Keybinds#conflict-warning) or a new version with the `matcha update` command that installs it.
+- The Mailrail logo, with your account's name and address (or how many accounts you have) under it.
+- Notices, such as a [keybind conflict](/Features/Keybinds#conflict-warning) or a new version with the `mailrail update` command that installs it.
 - A card titled "What would you like to do?" with **View Inbox**, **Compose Email**, **Drafts** (only when you have saved drafts), **Plugin Marketplace** and **Settings**. Each entry shows its number at the right edge: press the number to open it, or move with `↑/↓` and press `enter`.
 
 ### Inbox
@@ -84,11 +84,11 @@ Adding or editing an account opens a card with labeled fields:
 - While that field is focused, `←/→` changes the protocol, and the fields below change to match.
 - When there is room, a tip for the focused field appears at the bottom of the card, below a divider, unless tips are hidden.
 
-The contact, mailing list and signature editors use the same kind of card. With [app encryption](/Features/Encryption) on, Matcha starts with a password prompt under its logo.
+The contact, mailing list and signature editors use the same kind of card. With [app encryption](/Features/Encryption) on, Mailrail starts with a password prompt under its logo.
 
-The first time you start Matcha with an account set up, a setup guide:
+The first time you start Mailrail with an account set up, a setup guide:
 
-- introduces Matcha's features,
+- introduces Mailrail's features,
 - on macOS offers the menu bar helper, and on macOS and Linux the `mailto:` redirect,
 - walks you through a demo inbox,
 - asks whether to turn on [mouse support](#mouse-support).
@@ -110,13 +110,13 @@ The two keys are `global.dismiss_notification` and `composer.undo_send` in [`key
 
 ## Mouse Support
 
-Mouse support is off until you turn it on. With it on, you can click, scroll and drag in Matcha, and every key works as before.
+Mouse support is off until you turn it on. With it on, you can click, scroll and drag in Mailrail, and every key works as before.
 
 ### Turning It On
 
-- **Setup guide**: the first time you start Matcha with an account set up, the setup guide asks. Press `y` to enable the mouse or `n` to stay keyboard only. With [app encryption](/Features/Encryption) on, Matcha skips the setup guide, so use **Settings** instead.
-- **Settings**: open **Settings** → **General** and switch **Mouse Support** on. The change takes effect immediately and is saved. With app encryption on, the saved setting applies each time you unlock Matcha.
-- **Configuration file**: add `"mouse_enabled": true` to `~/.config/matcha/config.json` (see [Configuration](/Configuration)). Changes to the file apply the next time you start Matcha.
+- **Setup guide**: the first time you start Mailrail with an account set up, the setup guide asks. Press `y` to enable the mouse or `n` to stay keyboard only. With [app encryption](/Features/Encryption) on, Mailrail skips the setup guide, so use **Settings** instead.
+- **Settings**: open **Settings** → **General** and switch **Mouse Support** on. The change takes effect immediately and is saved. With app encryption on, the saved setting applies each time you unlock Mailrail.
+- **Configuration file**: add `"mouse_enabled": true` to `~/.config/mailrail/config.json` (see [Configuration](/Configuration)). Changes to the file apply the next time you start Mailrail.
 
 ### What You Can Do
 
@@ -150,8 +150,8 @@ Mouse support is off until you turn it on. With it on, you can click, scroll and
 
 ### Pointer Shapes
 
-Some terminals let applications change the mouse pointer (the OSC 22 escape sequence). In those, the pointer becomes a hand over most things you can click and a text cursor over the composer's text fields. Other terminals ignore the request and keep their usual pointer. Matcha restores the default pointer when it quits.
+Some terminals let applications change the mouse pointer (the OSC 22 escape sequence). In those, the pointer becomes a hand over most things you can click and a text cursor over the composer's text fields. Other terminals ignore the request and keep their usual pointer. Mailrail restores the default pointer when it quits.
 
 ::: tip Selecting text
-With mouse support on, Matcha receives your clicks and drags, so the terminal's own text selection doesn't start. Many terminals still let you select text while you hold `Shift`. Some use another key, so check your terminal's documentation, or turn mouse support off in **Settings** → **General**.
+With mouse support on, Mailrail receives your clicks and drags, so the terminal's own text selection doesn't start. Many terminals still let you select text while you hold `Shift`. Some use another key, so check your terminal's documentation, or turn mouse support off in **Settings** → **General**.
 :::

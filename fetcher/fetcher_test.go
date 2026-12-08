@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 type testPartHeader map[string]string

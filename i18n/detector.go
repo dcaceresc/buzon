@@ -4,7 +4,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // DetectLanguage determines the language to use based on config and environment.

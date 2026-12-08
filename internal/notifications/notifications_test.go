@@ -3,8 +3,8 @@ package notifications
 import (
 	"testing"
 
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/internal/emailstore"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/internal/emailstore"
 )
 
 func TestCountUnreadDeduplicatesOverlappingStores(t *testing.T) {

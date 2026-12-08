@@ -3,8 +3,8 @@ package tui
 import (
 	"strings"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/i18n"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/i18n"
 )
 
 // helpSeparator joins the fragments of every bottom help bar.

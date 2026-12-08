@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/internal/testhome"
+	"github.com/dcaceresc/mailrail/internal/testhome"
 	"github.com/zalando/go-keyring"
 )
 

@@ -1,10 +1,6 @@
 package cli
 
 import (
-	"bufio"
-	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,9 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/floatpane/matcha/internal/httpclient"
-	"github.com/floatpane/matcha/internal/marketplace"
-	"github.com/floatpane/matcha/plugins"
+	"github.com/dcaceresc/mailrail/internal/httpclient"
+	"github.com/dcaceresc/mailrail/plugins"
 )
 
 const (
@@ -25,10 +20,10 @@ const (
 	installKindTheme  = "theme"
 )
 
-// RunInstall handles `matcha install [plugin|theme] <name_or_url_or_file>`.
+// RunInstall handles `mailrail install [plugin|theme] <name_or_url_or_file>`.
 func RunInstall(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: matcha install [plugin|theme] <name_or_url_or_file>")
+		return fmt.Errorf("usage: mailrail install [plugin|theme] <name_or_url_or_file>")
 	}
 
 	kind, source := detectKind(args)
@@ -134,7 +129,7 @@ func isKnownThemeName(name string) bool {
 func installPlugin(source string) error {
 	// Check if source is a plugin name from marketplace
 	if !isURL(source) && !isFilePath(source) {
-		return installFromMarketplace(source)
+		return installFromRegistry(source)
 	}
 
 	data, filename, err := resolvePluginSource(source)
@@ -160,111 +155,8 @@ func installPlugin(source string) error {
 	return nil
 }
 
-// installFromMarketplace installs a plugin from the new marketplace with security checks
-func installFromMarketplace(name string) error {
-	// Fetch plugin info from marketplace API
-	plugin, err := marketplace.FetchPluginInfo(name)
-	if err != nil {
-		// Fallback to old registry system
-		return installFromOldRegistry(name)
-	}
-
-	// Check verification status
-	if !plugin.IsVerifiedSafe() {
-		fmt.Printf("⚠️  Warning: Plugin '%s' has not been verified as safe\n", plugin.Title)
-		fmt.Printf("   Verification status: %s\n", plugin.VerificationStatus)
-		fmt.Println()
-		fmt.Print("Do you want to continue? (y/N): ")
-
-		reader := bufio.NewReader(os.Stdin)
-		response, _ := reader.ReadString('\n')
-		response = strings.TrimSpace(strings.ToLower(response))
-
-		if response != "y" && response != "yes" {
-			return fmt.Errorf("installation cancelled by user")
-		}
-	}
-
-	// Check if author is trusted
-	if !plugin.IsTrustedAuthor() {
-		fmt.Printf("⚠️  Warning: Plugin author '%s' is not verified\n", plugin.Author.DisplayName)
-		fmt.Printf("   GitHub: https://github.com/%s\n", plugin.Author.GitHubUsername)
-		fmt.Println()
-		fmt.Print("Do you trust this author? (y/N): ")
-
-		reader := bufio.NewReader(os.Stdin)
-		response, _ := reader.ReadString('\n')
-		response = strings.TrimSpace(strings.ToLower(response))
-
-		if response != "y" && response != "yes" {
-			return fmt.Errorf("installation cancelled by user")
-		}
-	}
-
-	// Download plugin file
-	client := httpclient.New(httpclient.RegistryFetchTimeout)
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, plugin.FileURL, nil)
-	if err != nil {
-		return fmt.Errorf("failed to build download request: %w", err)
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("failed to download plugin: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("failed to download plugin: HTTP %d", resp.StatusCode)
-	}
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return fmt.Errorf("failed to read plugin content: %w", err)
-	}
-
-	// Verify SHA256
-	computedHash := sha256.Sum256(data)
-	computedHashStr := hex.EncodeToString(computedHash[:])
-
-	if computedHashStr != plugin.SHA256 {
-		fmt.Printf("⚠️  Warning: SHA256 mismatch!\n")
-		fmt.Printf("   Expected: %s\n", plugin.SHA256)
-		fmt.Printf("   Got:      %s\n", computedHashStr)
-		fmt.Println()
-		fmt.Print("Do you want to continue anyway? (y/N): ")
-
-		reader := bufio.NewReader(os.Stdin)
-		response, _ := reader.ReadString('\n')
-		response = strings.TrimSpace(strings.ToLower(response))
-
-		if response != "y" && response != "yes" {
-			return fmt.Errorf("installation cancelled due to SHA256 mismatch")
-		}
-	}
-
-	filename := plugin.Name + ".lua"
-	dir, err := pluginsDir()
-	if err != nil {
-		return err
-	}
-
-	dest := filepath.Join(dir, filename)
-	if err := os.WriteFile(dest, data, 0o644); err != nil {
-		return fmt.Errorf("failed to write plugin: %w", err)
-	}
-
-	fmt.Printf("✓ Installed plugin %s v%s\n", plugin.Title, plugin.Version)
-	fmt.Printf("  Location: %s\n", dest)
-
-	if plugin.IsTrustedAuthor() && plugin.IsVerifiedSafe() {
-		fmt.Println("  Status: Verified safe ✓")
-	}
-
-	return nil
-}
-
-// installFromOldRegistry falls back to the old registry system
-func installFromOldRegistry(name string) error {
+// installFromRegistry installs a plugin from the bundled registry.
+func installFromRegistry(name string) error {
 	entries, err := plugins.FetchRegistry()
 	if err != nil {
 		return fmt.Errorf("failed to fetch plugin registry: %w", err)
@@ -366,7 +258,7 @@ func resolveThemeSource(source string) ([]byte, string, error) {
 		return data, filepath.Base(path), nil
 	}
 
-	// Bare name from official matcha-themes registry.
+	// Bare name from the external theme catalog.
 	filename := source
 	if !strings.HasSuffix(filename, ".json") {
 		filename += ".json"
@@ -447,7 +339,7 @@ func pluginsDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("cannot find home directory: %w", err)
 	}
-	dir := filepath.Join(home, ".config", "matcha", "plugins")
+	dir := filepath.Join(home, ".config", "mailrail", "plugins")
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return "", fmt.Errorf("cannot create plugins directory: %w", err)
 	}
@@ -459,7 +351,7 @@ func themesDir() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("cannot find home directory: %w", err)
 	}
-	dir := filepath.Join(home, ".config", "matcha", "themes")
+	dir := filepath.Join(home, ".config", "mailrail", "themes")
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return "", fmt.Errorf("cannot create themes directory: %w", err)
 	}

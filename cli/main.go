@@ -4,8 +4,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
 )
 
 // Package-level hookable variables for unit testing

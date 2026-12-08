@@ -18,35 +18,35 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/floatpane/matcha/backend"
-	_ "github.com/floatpane/matcha/backend/imap"    // register the IMAP backend
-	_ "github.com/floatpane/matcha/backend/jmap"    // register the JMAP backend
-	_ "github.com/floatpane/matcha/backend/maildir" // register the Maildir backend
-	_ "github.com/floatpane/matcha/backend/pop3"    // register the POP3 backend
-	matchaCli "github.com/floatpane/matcha/cli"
-	"github.com/floatpane/matcha/clib/macos"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
-	"github.com/floatpane/matcha/daemonrpc"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/i18n"
-	"github.com/floatpane/matcha/internal/editor"
-	"github.com/floatpane/matcha/internal/emailactions"
-	"github.com/floatpane/matcha/internal/emailstore"
-	"github.com/floatpane/matcha/internal/exportcmd"
-	"github.com/floatpane/matcha/internal/fetchcmd"
-	"github.com/floatpane/matcha/internal/idledaemon"
-	"github.com/floatpane/matcha/internal/logging"
-	"github.com/floatpane/matcha/internal/loglevel"
-	"github.com/floatpane/matcha/internal/notifications"
-	"github.com/floatpane/matcha/internal/palette"
-	"github.com/floatpane/matcha/internal/pluginbridge"
-	"github.com/floatpane/matcha/internal/send"
-	"github.com/floatpane/matcha/notify"
-	"github.com/floatpane/matcha/plugin"
-	"github.com/floatpane/matcha/theme"
-	"github.com/floatpane/matcha/tui"
-	"github.com/floatpane/matcha/view"
+	"github.com/dcaceresc/mailrail/backend"
+	_ "github.com/dcaceresc/mailrail/backend/imap"    // register the IMAP backend
+	_ "github.com/dcaceresc/mailrail/backend/jmap"    // register the JMAP backend
+	_ "github.com/dcaceresc/mailrail/backend/maildir" // register the Maildir backend
+	_ "github.com/dcaceresc/mailrail/backend/pop3"    // register the POP3 backend
+	mailrailCli "github.com/dcaceresc/mailrail/cli"
+	"github.com/dcaceresc/mailrail/clib/macos"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/i18n"
+	"github.com/dcaceresc/mailrail/internal/editor"
+	"github.com/dcaceresc/mailrail/internal/emailactions"
+	"github.com/dcaceresc/mailrail/internal/emailstore"
+	"github.com/dcaceresc/mailrail/internal/exportcmd"
+	"github.com/dcaceresc/mailrail/internal/fetchcmd"
+	"github.com/dcaceresc/mailrail/internal/idledaemon"
+	"github.com/dcaceresc/mailrail/internal/logging"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/mailrail/internal/notifications"
+	"github.com/dcaceresc/mailrail/internal/palette"
+	"github.com/dcaceresc/mailrail/internal/pluginbridge"
+	"github.com/dcaceresc/mailrail/internal/send"
+	"github.com/dcaceresc/mailrail/notify"
+	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/mailrail/tui"
+	"github.com/dcaceresc/mailrail/view"
 	"github.com/google/uuid"
 )
 
@@ -293,11 +293,11 @@ func newSetupGuide() *tui.SetupGuide {
 	// screen that output is discarded instead of drawn over the interface.
 	var installHelper func() error
 	if isMac {
-		installHelper = func() error { return matchaCli.RunHelperTo(io.Discard, []string{"install"}) }
+		installHelper = func() error { return mailrailCli.RunHelperTo(io.Discard, []string{"install"}) }
 	}
 	var setupMailto func() error
 	if isMac || isLinux {
-		setupMailto = func() error { return matchaCli.SetupMailtoTo(io.Discard) }
+		setupMailto = func() error { return mailrailCli.SetupMailtoTo(io.Discard) }
 	}
 
 	return tui.NewSetupGuide(isMac, isLinux, installHelper, setupMailto)
@@ -581,7 +581,7 @@ func (m *Model) notifyNewMail(accountID, folderName string) {
 		if acc := m.config.GetAccountByID(accountID); acc != nil {
 			accountName = acc.Email
 		}
-		go notify.Send("Matcha", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
+		go notify.Send("Mailrail", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
 	}
 }
 
@@ -1292,7 +1292,7 @@ func (m *Model) reconcile(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.FocusMsg:
 		// Reported inside tmux, when a terminal attaches (it holds none of
 		// the images, and may support different ones) or, with tmux's
-		// focus-events on, when matcha's window is shown again.
+		// focus-events on, when mailrail's window is shown again.
 		view.RefreshImageDetection()
 		m.graphics.ResendPlaceholders()
 		if m.quitting {
@@ -1444,7 +1444,7 @@ func (m *Model) quit() tea.Cmd {
 		m.saveDraftOnQuit(composer)
 	}
 	if m.pendingJobID != "" && m.pendingDraftID != "" {
-		// The email in its undo window is sent anyway once matcha is gone,
+		// The email in its undo window is sent anyway once mailrail is gone,
 		// so its draft goes now (EmailDelayExpiredMsg will never arrive).
 		m.deleteDraftAfterSend(m.pendingDraftID)
 		m.pendingDraftID = ""

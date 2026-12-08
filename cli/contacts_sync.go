@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"runtime"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
-// RunContactsSync handles `matcha contacts sync`.
+// RunContactsSync handles `mailrail contacts sync`.
 func RunContactsSync(args []string) error {
 	if runtime.GOOS != "darwin" {
 		return fmt.Errorf("contacts sync is only supported on macOS")

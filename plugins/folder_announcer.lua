@@ -1,8 +1,8 @@
 -- folder_announcer.lua
 -- Shows a brief notification when you switch folders.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-matcha.on("folder_changed", function(folder)
-    matcha.notify("Switched to " .. folder, 1)
+mailrail.on("folder_changed", function(folder)
+    mailrail.notify("Switched to " .. folder, 1)
 end)

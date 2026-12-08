@@ -91,7 +91,7 @@
           - Makefile
           - dist/**
           - snapcraft.yaml
-          - com.floatpane.matcha.yaml
+          - io.github.dcaceresc.mailrail.yaml
           - .goreleaser*
           - clib/**
 

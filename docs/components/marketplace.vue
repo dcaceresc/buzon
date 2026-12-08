@@ -13,7 +13,7 @@ import { ref, onMounted } from "vue";
 import PluginCard from "./PluginCard.vue";
 
 const REGISTRY_URL =
-  "https://raw.githubusercontent.com/floatpane/matcha/master/plugins/registry.json";
+  "https://raw.githubusercontent.com/dcaceresc/mailrail/master/plugins/registry.json";
 
 const plugins = ref([]);
 const loading = ref(true);

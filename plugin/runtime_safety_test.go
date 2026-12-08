@@ -81,7 +81,7 @@ local f = assert(loadfile("` + path + `")); assert(f() == 3)`
 }
 
 // email_received fires on the UI goroutine (once per fetched email); a hook
-// doing matcha.http must not be able to block it for long.
+// doing mailrail.http must not be able to block it for long.
 func TestHookHTTPIsBounded(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -92,10 +92,10 @@ func TestHookHTTPIsBounded(t *testing.T) {
 	m := NewManager()
 	defer m.Close()
 	m.currentPlugin = "webhook"
-	if err := m.state.DoString(`local matcha = require("matcha")
+	if err := m.state.DoString(`local mailrail = require("mailrail")
 failures = 0
-matcha.on("email_received", function(email)
-  local res, err = matcha.http({url = "` + srv.URL + `", method = "POST", body = "{}"})
+mailrail.on("email_received", function(email)
+  local res, err = mailrail.http({url = "` + srv.URL + `", method = "POST", body = "{}"})
   if err then failures = failures + 1 end
 end)`); err != nil {
 		t.Fatal(err)
@@ -125,10 +125,10 @@ func TestKeyBindingHTTPNotBudgeted(t *testing.T) {
 	m.httpBudget.windowStart = time.Now()
 	m.httpBudget.spent = hookHTTPBudget // exhausted
 	m.currentPlugin = "ai"
-	if err := m.state.DoString(`local matcha = require("matcha")
+	if err := m.state.DoString(`local mailrail = require("mailrail")
 ok = false
-matcha.bind_key("ctrl+r", "composer", "x", function()
-  local res, err = matcha.http({url = "` + srv.URL + `"})
+mailrail.bind_key("ctrl+r", "composer", "x", function()
+  local res, err = mailrail.http({url = "` + srv.URL + `"})
   ok = (err == nil and res.status == 200)
 end)`); err != nil {
 		t.Fatal(err)
@@ -149,8 +149,8 @@ func TestHookErrorsBecomeRateLimitedNotifications(t *testing.T) {
 	defer log.SetOutput(os.Stderr)
 
 	m.currentPlugin = "broken"
-	if err := m.state.DoString(`local matcha = require("matcha")
-matcha.on("composer_updated", function(state) error("boom") end)`); err != nil {
+	if err := m.state.DoString(`local mailrail = require("mailrail")
+mailrail.on("composer_updated", function(state) error("boom") end)`); err != nil {
 		t.Fatal(err)
 	}
 	m.currentPlugin = ""

@@ -3,9 +3,9 @@
 -- in a card at the top of the message, so you never have to hunt for them.
 -- Also shows the code in a notification when it arrives in the subject line.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-local cfg = matcha.settings({
+local cfg = mailrail.settings({
     notify = {
         type        = "boolean",
         default     = true,
@@ -82,28 +82,28 @@ local function card(code)
     local inner = math.max(#label, #spaced) + 4
     local border = { color = "42" }
     local function row(text, opts, len)
-        return matcha.style("│", border) .. "  " .. matcha.style(text, opts)
-            .. string.rep(" ", inner - 2 - len) .. matcha.style("│", border)
+        return mailrail.style("│", border) .. "  " .. mailrail.style(text, opts)
+            .. string.rep(" ", inner - 2 - len) .. mailrail.style("│", border)
     end
     return table.concat({
-        matcha.style("╭" .. string.rep("─", inner) .. "╮", border),
+        mailrail.style("╭" .. string.rep("─", inner) .. "╮", border),
         row(label, { color = "245", bold = true }, #label),
         row(spaced, { color = "42", bold = true }, #spaced),
-        matcha.style("╰" .. string.rep("─", inner) .. "╯", border),
+        mailrail.style("╰" .. string.rep("─", inner) .. "╯", border),
     }, "\n")
 end
 
-matcha.on("email_body_render", function(email, rendered, raw)
+mailrail.on("email_body_render", function(email, rendered, raw)
     local code = find_code(email.subject or "") or find_code(plain(raw))
     if not code then return nil end
     return card(code) .. "\n\n" .. rendered
 end)
 
-matcha.on("email_received", function(email)
+mailrail.on("email_received", function(email)
     if not cfg.notify then return end
     local code = find_code(email.subject or "")
     if not code then return end
-    matcha.notify(code, {
+    mailrail.notify(code, {
         title    = "Verification code · " .. (email.from or ""),
         duration = 10,
         kind     = "info",

@@ -4,13 +4,14 @@
 # attached to a GitHub pre-release; Snapcraft is pushed to the `candidate`
 # channel by the workflow. Driven by a real `vX.Y.Z-rcN` tag (not --snapshot).
 version: 2
+project_name: mailrail
 
 before:
   hooks:
     - go mod tidy
 
 builds:
-  - id: matcha
+  - id: mailrail
     main: .
     goos:
       - linux
@@ -74,28 +75,28 @@ release:
     > [!WARNING]
     > This is a **release candidate** for v1 — not a final release. Expect bugs and report them.
 
-    - **Homebrew:** `brew upgrade floatpane/matcha/matcha`
-    - **Snapcraft:** `snap install matcha --candidate`
+    - **Homebrew:** `brew upgrade dcaceresc/mailrail/mailrail`
+    - **Snapcraft:** `snap install mailrail --candidate`
 
 # Publish the RC to the Homebrew tap as the v1 cask. This intentionally points
-# the main matcha cask at the latest RC so release/v1 users can update via
-# `brew upgrade matcha@v1` during the stabilization period.
+# the main mailrail cask at the latest RC so release/v1 users can update via
+# `brew upgrade mailrail@v1` during the stabilization period.
 homebrew_casks:
-  - name: matcha@v1
-    binaries: [matcha]
+  - name: mailrail@v1
+    binaries: [mailrail]
     repository:
-      owner: floatpane
-      name: homebrew-matcha
+      owner: dcaceresc
+      name: homebrew-mailrail
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     commit_author:
-      name: Floatpane Bot
-      email: us@floatpane.com
+      name: Mailrail release bot
+      email: 5808328+dcaceresc@users.noreply.github.com
     description: "A beautiful and functional email client for your terminal."
-    homepage: "https://matcha.email"
+    homepage: "https://github.com/dcaceresc/mailrail"
     # Strip Apple quarantine xattr so unsigned binary runs without Gatekeeper prompt.
     hooks:
       post:
         install: |
           if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/matcha"]
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/mailrail"]
           end

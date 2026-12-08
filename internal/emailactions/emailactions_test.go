@@ -3,10 +3,10 @@ package emailactions
 import (
 	"testing"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/internal/emailstore"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/internal/emailstore"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 type fakeFolderInbox struct {

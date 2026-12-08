@@ -7,7 +7,7 @@ sidebar_position: 3
 
 ## First Launch
 
-On first launch, Matcha will prompt you to configure an email account. You'll need:
+On first launch, Mailrail will prompt you to configure an email account. You'll need:
 
 - Your email address
 - Your password (or app-specific password for Gmail/iCloud)
@@ -86,14 +86,14 @@ Visual mode allows you to select multiple emails and perform batch operations, s
 
 ## CLI Commands
 
-Matcha includes several CLI subcommands that work without launching the TUI.
+Mailrail includes several CLI subcommands that work without launching the TUI.
 
 ### Send Email
 
 Send an email directly from the command line:
 
 ```bash
-matcha send --to user@example.com --subject "Hello" --body "Hi there"
+mailrail send --to user@example.com --subject "Hello" --body "Hi there"
 ```
 
 This is useful for scripts, automation, and [AI agent integration](./Features/AI_AGENTS.md). See the full [CLI reference](./Features/CLI.md) for all options.
@@ -103,7 +103,7 @@ This is useful for scripts, automation, and [AI agent integration](./Features/AI
 Check for updates and install the latest version:
 
 ```bash
-matcha update
+mailrail update
 ```
 
 This command will:
@@ -117,7 +117,7 @@ This command will:
 Manage Gmail OAuth2 authorization:
 
 ```bash
-matcha gmail auth <email>     # Authorize a Gmail account
-matcha gmail token <email>    # Print a fresh access token
-matcha gmail revoke <email>   # Revoke stored tokens
+mailrail gmail auth <email>     # Authorize a Gmail account
+mailrail gmail token <email>    # Print a fresh access token
+mailrail gmail revoke <email>   # Revoke stored tokens
 ```

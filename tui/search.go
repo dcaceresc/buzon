@@ -7,8 +7,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/fetcher"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/fetcher"
 )
 
 const (

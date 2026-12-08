@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // End-to-end coverage for the maildir dispatch path in the fetcher package.

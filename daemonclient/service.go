@@ -12,16 +12,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/floatpane/matcha/backend"
-	_ "github.com/floatpane/matcha/backend/imap"    // register imap backend for directService
-	_ "github.com/floatpane/matcha/backend/jmap"    // register jmap backend for directService
-	_ "github.com/floatpane/matcha/backend/maildir" // register maildir backend for directService
-	_ "github.com/floatpane/matcha/backend/pop3"    // register pop3 backend for directService
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonrpc"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/internal/loglevel"
-	"github.com/floatpane/matcha/sender"
+	"github.com/dcaceresc/mailrail/backend"
+	_ "github.com/dcaceresc/mailrail/backend/imap"    // register imap backend for directService
+	_ "github.com/dcaceresc/mailrail/backend/jmap"    // register jmap backend for directService
+	_ "github.com/dcaceresc/mailrail/backend/maildir" // register maildir backend for directService
+	_ "github.com/dcaceresc/mailrail/backend/pop3"    // register pop3 backend for directService
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonrpc"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
+	"github.com/dcaceresc/mailrail/sender"
 )
 
 // Service abstracts daemon-backed vs direct email operations.

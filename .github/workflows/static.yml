@@ -50,11 +50,11 @@ jobs:
           KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
           echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
           echo "KEY_ID=$KEY_ID" >> "$GITHUB_ENV"
-          echo "GPGKey=$(gpg --export "$KEY_ID" | base64 -w0)" >> public/matcha.flatpakref
+          echo "GPGKey=$(gpg --export "$KEY_ID" | base64 -w0)" >> public/mailrail.flatpakref
 
       - name: Build Flatpak Repo
         run: |
-          flatpak-builder --user --install-deps-from=flathub --gpg-sign="$KEY_ID" --gpg-homedir="$GNUPGHOME" --repo=public/repo --force-clean build-dir com.floatpane.matcha.yaml
+          flatpak-builder --user --install-deps-from=flathub --gpg-sign="$KEY_ID" --gpg-homedir="$GNUPGHOME" --repo=public/repo --force-clean build-dir io.github.dcaceresc.mailrail.yaml
           flatpak build-update-repo --gpg-sign="$KEY_ID" --gpg-homedir="$GNUPGHOME" --generate-static-deltas public/repo
 
       - name: Setup Pages

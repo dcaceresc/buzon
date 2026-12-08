@@ -1,8 +1,8 @@
 -- char_counter.lua
 -- Shows a live character count in the composer help bar.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-matcha.on("composer_updated", function(state)
-    matcha.set_status("composer", state.body_len .. " chars")
+mailrail.on("composer_updated", function(state)
+    mailrail.set_status("composer", state.body_len .. " chars")
 end)

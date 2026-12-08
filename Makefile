@@ -2,7 +2,7 @@
 
 INSTALL_DIR ?= /usr/local/bin
 
-BINARY_NAME=matcha
+BINARY_NAME=mailrail
 BUILD_DIR=bin
 
 # Records demo.tape against a fake Maildir inbox into public/assets/demo.gif.

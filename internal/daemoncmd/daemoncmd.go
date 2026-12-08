@@ -6,16 +6,16 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/floatpane/matcha/config"
-	matchaDaemon "github.com/floatpane/matcha/daemon"
-	"github.com/floatpane/matcha/daemonclient"
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/config"
+	mailrailDaemon "github.com/dcaceresc/mailrail/daemon"
+	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
-// Run implements the CLI entrypoint for `matcha daemon <start|stop|status|run>`.
+// Run implements the CLI entrypoint for `mailrail daemon <start|stop|status|run>`.
 func Run(args []string) {
 	if len(args) == 0 {
-		log.Println("Usage: matcha daemon <start|stop|status|run>")
+		log.Println("Usage: mailrail daemon <start|stop|status|run>")
 		log.Println()
 		log.Println("Commands:")
 		log.Println("  start   Start the daemon in the background")
@@ -41,7 +41,7 @@ func Run(args []string) {
 
 func runStart() {
 	pidPath := daemonrpc.PIDPath()
-	if pid, running := matchaDaemon.IsRunning(pidPath); running {
+	if pid, running := mailrailDaemon.IsRunning(pidPath); running {
 		log.Printf("Daemon already running (PID %d)\n", pid)
 		return
 	}
@@ -67,7 +67,7 @@ func runStart() {
 
 func runStop() {
 	pidPath := daemonrpc.PIDPath()
-	pid, running := matchaDaemon.IsRunning(pidPath)
+	pid, running := mailrailDaemon.IsRunning(pidPath)
 	if !running {
 		log.Println("Daemon is not running")
 		return
@@ -89,7 +89,7 @@ func runStatus() {
 	client, err := daemonclient.Dial()
 	if err != nil {
 		pidPath := daemonrpc.PIDPath()
-		if pid, running := matchaDaemon.IsRunning(pidPath); running {
+		if pid, running := mailrailDaemon.IsRunning(pidPath); running {
 			log.Printf("Daemon running (PID %d) but not responding\n", pid)
 		} else {
 			log.Println("Daemon is not running")
@@ -116,7 +116,7 @@ func runRun() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
-	d := matchaDaemon.New(cfg)
+	d := mailrailDaemon.New(cfg)
 	if err := d.Run(); err != nil {
 		log.Fatalf("daemon error: %v", err)
 	}

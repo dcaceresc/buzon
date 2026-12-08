@@ -10,13 +10,13 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// ASCII logo for Matcha displayed during loading screens
+// ASCII logo for Mailrail displayed during loading screens
 const asciiLogo = `
-                	__       __
-   ____ ___  ____ _/ /______/ /_  ____ _
-  / __ '__ \/ __ '/ __/ ___/ __ \/ __ '/
- / / / / / / /_/ / /_/ /__/ / / / /_/ /
-/_/ /_/ /_/\__,_/\__/\___/_/ /_/\__,_/
+#   #  ###  ### #     ####   ###  ### #
+## ## #   #  #  #     #   # #   #  #  #
+# # # #####  #  #     ####  #####  #  #
+#   # #   #  #  #     #  #  #   #  #  #
+#   # #   # ### ##### #   # #   # ### #####
 `
 
 var (
@@ -88,7 +88,7 @@ func (m Status) View() tea.View {
 
 	// The size is not known yet: the logo and the spinner line as they
 	// always looked. renderLogo checks the plugin banner override (set via
-	// matcha.ui.set_banner) and falls back to the default asciiLogo.
+	// mailrail.ui.set_banner) and falls back to the default asciiLogo.
 	styledLogo := renderLogo(asciiLogo)
 
 	spinnerLine := fmt.Sprintf("   %s %s", m.spinner.View(), m.message)

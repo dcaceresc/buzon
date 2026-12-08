@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 func testContact(name, email string, lastUsed time.Time, useCount int) config.Contact {

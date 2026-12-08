@@ -1,8 +1,8 @@
 package fetchcmd
 
 import (
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // ProviderResolver resolves a backend provider for a given account.

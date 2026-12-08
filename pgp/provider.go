@@ -3,7 +3,7 @@ package pgp
 import (
 	"fmt"
 
-	"github.com/floatpane/matcha/config"
+	"github.com/dcaceresc/mailrail/config"
 )
 
 // PGPStatus is the cryptographic verification state of a received message.

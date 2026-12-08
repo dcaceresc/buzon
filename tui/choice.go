@@ -12,18 +12,18 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 // ASCII logo for the start screen
 const choiceLogo = `
-███╗   ███╗ █████╗ ████████╗ ██████╗ ██╗  ██╗ █████╗
-████╗ ████║██╔══██╗╚══██╔══╝██╔════╝ ██║  ██║██╔══██╗
-██╔████╔██║███████║   ██║   ██║      ███████║███████║
-██║╚██╔╝██║██╔══██║   ██║   ██║      ██╔══██║██╔══██║
-██║ ╚═╝ ██║██║  ██║   ██║   ╚██████╗ ██║  ██║██║  ██║
-╚═╝     ╚═╝╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝
+███  ███   █████   █████  ██       ██████    █████   █████  ██
+██ ███ █  ██   ██    █    ██       ██   ██  ██   ██    █    ██
+██  █  █  ███████    █    ██       ██████   ███████    █    ██
+██     █  ██   ██    █    ██       ██  ██   ██   ██    █    ██
+██     █  ██   ██  █████  ███████  ██   ██  ██   ██  █████  ███████
+───────────────────────────────────────────────────────────────────
 `
 
 // The menu card's rows are as wide as the longest of them (or the title)
@@ -812,7 +812,7 @@ func plainLogo(logo string) homeLogo {
 }
 
 // logoFor returns the logo to draw: the banner a plugin set with
-// matcha.ui.set_banner, else defaultLogo (homeScreenLogo or
+// mailrail.ui.set_banner, else defaultLogo (homeScreenLogo or
 // loadingScreenLogo).
 func logoFor(defaultLogo homeLogo) homeLogo {
 	if uiProvider == nil {

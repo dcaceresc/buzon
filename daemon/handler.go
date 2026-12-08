@@ -9,8 +9,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/floatpane/matcha/backend"
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/backend"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 	"github.com/google/uuid"
 )
 

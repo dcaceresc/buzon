@@ -1,5 +1,5 @@
 {
-  description = "matcha — a beautiful and functional email client for the terminal";
+  description = "mailrail — a beautiful and functional email client for the terminal";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -19,9 +19,9 @@
         in
         {
           packages = rec {
-            matcha = gomod2nixPkgs.buildGoApplication {
+            mailrail = gomod2nixPkgs.buildGoApplication {
               go = pkgs.go_1_26;
-              pname = "matcha";
+              pname = "mailrail";
               version = self.shortRev or "dev";
 
               src = ./.;
@@ -49,12 +49,12 @@
 
               meta = {
                 description = "A beautiful and functional email client for the terminal";
-                homepage = "https://github.com/floatpane/matcha";
+                homepage = "https://github.com/dcaceresc/mailrail";
                 license = pkgs.lib.licenses.mit;
-                mainProgram = "matcha";
+                mainProgram = "mailrail";
               };
             };
-            default = matcha;
+            default = mailrail;
           };
 
           devShells.default = pkgs.mkShell {
@@ -68,7 +68,7 @@
         }
       ) // {
       overlays.default = final: _prev: {
-        matcha = self.packages.${final.system}.matcha;
+        mailrail = self.packages.${final.system}.mailrail;
       };
     };
 }

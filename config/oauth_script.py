@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-OAuth2 helper for Matcha email client.
+OAuth2 helper for Mailrail email client.
 
 Handles the full OAuth2 flow for Gmail and Outlook:
   - Browser-based authorization
   - Localhost callback server for auth code capture
   - Token exchange and refresh
-  - Secure token storage in ~/.config/matcha/oauth_tokens/
+  - Secure token storage in ~/.config/mailrail/oauth_tokens/
 
 Usage:
   oauth.py auth   <email> [--provider gmail|outlook] [--client-id ID --client-secret SECRET]
@@ -67,7 +67,7 @@ PROVIDERS = {
         "credentials_help": [
             "To set up Outlook OAuth2:",
             "  1. Go to https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
-            "  2. Register a new application (any name, e.g. 'Matcha')",
+            "  2. Register a new application (any name, e.g. 'Mailrail')",
             "  3. Set a redirect URI: http://localhost:8189 (Web platform)",
             "  4. Under 'Certificates & secrets', create a new client secret",
             "  5. Under 'API permissions', add:",
@@ -89,7 +89,7 @@ REDIRECT_URI = f"http://localhost:{REDIRECT_PORT}"
 def get_token_dir():
     """Return the token storage directory, creating it if needed."""
     home = os.path.expanduser("~")
-    token_dir = os.path.join(home, ".config", "matcha", "oauth_tokens")
+    token_dir = os.path.join(home, ".config", "mailrail", "oauth_tokens")
     os.makedirs(token_dir, mode=0o700, exist_ok=True)
     return token_dir
 
@@ -122,8 +122,8 @@ def client_credentials_file_for(provider):
     home = os.path.expanduser("~")
     if provider == "gmail":
         # Keep backwards-compatible path for Gmail
-        return os.path.join(home, ".config", "matcha", "oauth_client.json")
-    return os.path.join(home, ".config", "matcha", f"oauth_client_{provider}.json")
+        return os.path.join(home, ".config", "mailrail", "oauth_client.json")
+    return os.path.join(home, ".config", "mailrail", f"oauth_client_{provider}.json")
 
 
 def load_client_credentials(provider):
@@ -132,7 +132,7 @@ def load_client_credentials(provider):
     if not os.path.exists(path):
         # Also try the generic path as fallback
         home = os.path.expanduser("~")
-        generic = os.path.join(home, ".config", "matcha", "oauth_client.json")
+        generic = os.path.join(home, ".config", "mailrail", "oauth_client.json")
         if provider != "gmail" and os.path.exists(generic):
             with open(generic, "r") as f:
                 data = json.load(f)
@@ -238,7 +238,7 @@ class OAuthCallbackHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(b"""
             <html><body style="font-family: sans-serif; text-align: center; padding-top: 50px;">
             <h2>Authorization successful!</h2>
-            <p>You can close this window and return to Matcha.</p>
+            <p>You can close this window and return to Mailrail.</p>
             </body></html>
             """)
         elif "error" in params:
@@ -431,7 +431,7 @@ def do_revoke(email):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="OAuth2 helper for Matcha")
+    parser = argparse.ArgumentParser(description="OAuth2 helper for Mailrail")
     subparsers = parser.add_subparsers(dest="command")
 
     # auth command

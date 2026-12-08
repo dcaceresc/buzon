@@ -15,16 +15,16 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/dcaceresc/mailrail/clib"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/daemonclient"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/gitmail"
+	"github.com/dcaceresc/mailrail/sender"
+	"github.com/dcaceresc/mailrail/tui"
 	calendar "github.com/floatpane/go-icalendar"
 	mailpatch "github.com/floatpane/go-mailpatch"
 	patchapply "github.com/floatpane/go-patchapply"
-	"github.com/floatpane/matcha/clib"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/daemonclient"
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/gitmail"
-	"github.com/floatpane/matcha/sender"
-	"github.com/floatpane/matcha/tui"
 	"github.com/google/uuid"
 )
 
@@ -123,7 +123,7 @@ func ExtractInlineImages(body string) (string, InlineImages) {
 			log.Printf("Could not read image file %s: %v", imgPath, err)
 			continue
 		}
-		cid := fmt.Sprintf("%s%s@%s", uuid.NewString(), filepath.Ext(imgPath), "matcha")
+		cid := fmt.Sprintf("%s%s@%s", uuid.NewString(), filepath.Ext(imgPath), "mailrail")
 		images[cid] = imgData
 		body = strings.Replace(body, imgPath, "cid:"+cid, 1)
 	}
@@ -268,7 +268,7 @@ func ResolveAccount(cfg *config.Config, from string) *config.Account {
 	return account
 }
 
-// RunSendCLI implements the CLI entrypoint for `matcha send`.
+// RunSendCLI implements the CLI entrypoint for `mailrail send`.
 // It sends an email non-interactively using a configured account.
 func RunSendCLI(args []string, exitFn func(int)) {
 	fs := flag.NewFlagSet("send", flag.ExitOnError)
@@ -288,7 +288,7 @@ func RunSendCLI(args []string, exitFn func(int)) {
 	fs.Var(&attachments, "attach", "Attachment file path (can be repeated)")
 
 	fs.Usage = func() {
-		log.Println("Usage: matcha send [flags]")
+		log.Println("Usage: mailrail send [flags]")
 		log.Println()
 		log.Println("Send an email non-interactively using a configured account.")
 		log.Println()
@@ -296,9 +296,9 @@ func RunSendCLI(args []string, exitFn func(int)) {
 		fs.PrintDefaults()
 		log.Println()
 		log.Println("Examples:")
-		log.Println(`  matcha send --to user@example.com --subject "Hello" --body "Hi there"`)
-		log.Println(`  echo "Body text" | matcha send --to user@example.com --subject "Hello" --body -`)
-		log.Println(`  matcha send --to user@example.com --subject "Report" --body "See attached" --attach report.pdf`)
+		log.Println(`  mailrail send --to user@example.com --subject "Hello" --body "Hi there"`)
+		log.Println(`  echo "Body text" | mailrail send --to user@example.com --subject "Hello" --body -`)
+		log.Println(`  mailrail send --to user@example.com --subject "Report" --body "See attached" --attach report.pdf`)
 	}
 
 	if err := fs.Parse(args); err != nil {
@@ -331,7 +331,7 @@ func RunSendCLI(args []string, exitFn func(int)) {
 		return
 	}
 	if !cfg.HasAccounts() {
-		log.Println("Error: no accounts configured. Run matcha to set up an account first.")
+		log.Println("Error: no accounts configured. Run mailrail to set up an account first.")
 		exitFn(1)
 		return
 	}

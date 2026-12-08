@@ -21,6 +21,6 @@ jobs:
           -d '{
             "username": "GitHub Releases",
             "avatar_url": "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png",
-            "content": "🚀 **A new Matcha release has been published!**\n\n**Release:** ${{ github.event.release.name }}\n\nCheck it out here: ${{ github.event.release.html_url }}"
+            "content": "🚀 **A new Mailrail release has been published!**\n\n**Release:** ${{ github.event.release.name }}\n\nCheck it out here: ${{ github.event.release.html_url }}"
           }' \
           $DISCORD_WEBHOOK_URL

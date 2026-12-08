@@ -5,7 +5,7 @@ sidebar_position: 2
 
 # iCloud Mail setup
 
-Matcha requires an app-specific password to access your iCloud Mail account. App-specific passwords are available only after two-factor authentication is turned on for your Apple Account.
+Mailrail requires an app-specific password to access your iCloud Mail account. App-specific passwords are available only after two-factor authentication is turned on for your Apple Account.
 
 ## 1. Enable two-factor authentication (if not enabled)
 
@@ -29,7 +29,7 @@ On a Mac, go to **System Settings > [your name] > Sign-In & Security** and enabl
 1. Sign in at [https://account.apple.com](https://account.apple.com).
 2. In the **Sign-In and Security** section, click **App-Specific Passwords**.
 3. Click **Generate an app-specific password**.
-4. Enter a label for the password (e.g., "Matcha").
+4. Enter a label for the password (e.g., "Mailrail").
 
 ![App-specific password creation](../assets/setup-guides/icloud/app-specific.png)
 
@@ -46,22 +46,22 @@ On a Mac, go to **System Settings > [your name] > Sign-In & Security** and enabl
 Treat this app-specific password as you would your primary password. Never share it or expose it publicly. The password sits locally on your device and is never shared with us.
 :::
 
-![Matcha Add Account view](../assets/setup-guides/icloud/matcha.png)
+![Mailrail Add Account view](../assets/setup-guides/icloud/mailrail.png)
 
-## 3. Open account setup in Matcha
+## 3. Open account setup in Mailrail
 
 
 
-From Matcha, open settings and choose to add a new account.
+From Mailrail, open settings and choose to add a new account.
 
-## 4. Enter iCloud credentials in Matcha
+## 4. Enter iCloud credentials in Mailrail
 
-In Matcha account setup:
+In Mailrail account setup:
 
 - Provider: icloud
 - Display name: The name that will appear on the emails you send
 - Username: Your iCloud email address (the email you use to sign in to your Apple Account)
-- Email Address: The iCloud email address used to fetch messages from (most likely the same as the Username). If you have multiple iCloud email addresses, or custom domain email addresses, you can add them as separate accounts in Matcha, each with the same app-specific password.
+- Email Address: The iCloud email address used to fetch messages from (most likely the same as the Username). If you have multiple iCloud email addresses, or custom domain email addresses, you can add them as separate accounts in Mailrail, each with the same app-specific password.
 - Password: The generated app-specific password (not your normal Apple Account password)
 
 ## Troubleshooting
@@ -70,4 +70,4 @@ In Matcha account setup:
 | --- | --- |
 | **Invalid credentials** | Verify you're using the app-specific password, not your regular Apple Account password. |
 | **"App-Specific Passwords" option missing** | Confirm two-factor authentication is enabled for your Apple Account. |
-| **Connection still fails** | At [account.apple.com](https://account.apple.com), revoke the current app-specific password and generate a new one. Then update your credentials in Matcha. |
+| **Connection still fails** | At [account.apple.com](https://account.apple.com), revoke the current app-specific password and generate a new one. Then update your credentials in Mailrail. |

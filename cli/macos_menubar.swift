@@ -2,33 +2,33 @@ import Cocoa
 import Darwin
 import UserNotifications
 
-// MatchaHelper — a macOS menu bar agent for the Matcha terminal email client.
+// MailrailHelper — a macOS menu bar agent for the Mailrail terminal email client.
 //
-// It connects to the running matcha daemon over its Unix domain socket and
+// It connects to the running mailrail daemon over its Unix domain socket and
 // speaks the same newline-delimited JSON-RPC protocol the TUI uses. From there
 // it:
 //   * shows the total unread count in the menu bar,
-//   * posts native notifications (with the Matcha icon) on new mail,
-//   * lists accounts in its dropdown so you can open Matcha in a terminal.
+//   * posts native notifications (with the Mailrail icon) on new mail,
+//   * lists accounts in its dropdown so you can open Mailrail in a terminal.
 //
-// The matcha binary path and notification icon path are templated in by the
+// The mailrail binary path and notification icon path are templated in by the
 // Go installer (cli/helper.go) before compilation.
 //
 // Compilation (standalone test): replace the two placeholders with literals and
-//   swiftc -O macos_menubar.swift -o MatchaHelper
+//   swiftc -O macos_menubar.swift -o MailrailHelper
 
-let matchaPath = "{{MATCHA_PATH}}"
+let mailrailPath = "{{MAILRAIL_PATH}}"
 let iconPath = "{{ICON_PATH}}"
 
 // Refresh the unread count at most this often as a backstop; event-driven
 // refreshes (new mail / sync) keep it current in between.
 let backstopRefreshInterval: TimeInterval = 180
 
-let logFilePath = "\(NSHomeDirectory())/Library/Logs/MatchaHelper.log"
+let logFilePath = "\(NSHomeDirectory())/Library/Logs/MailrailHelper.log"
 
 func logLine(_ message: String) {
     let line = "[\(Date())] \(message)\n"
-    FileHandle.standardError.write("MatchaHelper: \(message)\n".data(using: .utf8) ?? Data())
+    FileHandle.standardError.write("MailrailHelper: \(message)\n".data(using: .utf8) ?? Data())
     guard let data = line.data(using: .utf8) else { return }
     if let handle = FileHandle(forWritingAtPath: logFilePath) {
         handle.seekToEndOfFile()
@@ -48,7 +48,7 @@ final class DaemonClient {
     private let lock = NSLock()
     private var pending: [UInt64: (Any?) -> Void] = [:]
     private var readBuffer = Data()
-    private let readQueue = DispatchQueue(label: "email.matcha.helper.read")
+    private let readQueue = DispatchQueue(label: "email.mailrail.helper.read")
 
     var onEvent: ((String, [String: Any]) -> Void)?
     var onDisconnect: (() -> Void)?
@@ -236,11 +236,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var refetchPending = Set<String>()
 
     private var socketPath: String {
-        "\(NSHomeDirectory())/Library/Caches/matcha/daemon.sock"
+        "\(NSHomeDirectory())/Library/Caches/mailrail/daemon.sock"
     }
 
     override init() {
-        presencePath = "\(NSHomeDirectory())/Library/Caches/matcha/helper.presence"
+        presencePath = "\(NSHomeDirectory())/Library/Caches/mailrail/helper.presence"
         super.init()
     }
 
@@ -249,7 +249,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         // Request notification permission on launch. This is the only way macOS
         // lets an app become "allowed" — there's no API to self-enable. On a
         // fresh install the user gets a one-tap "Allow" prompt (after which
-        // banners are on by default); the Matcha icon comes from the bundle.
+        // banners are on by default); the Mailrail icon comes from the bundle.
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
@@ -314,7 +314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private func rebuildMenu() {
         let menu = NSMenu()
 
-        let header = NSMenuItem(title: "Matcha", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: "Mailrail", action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
@@ -331,7 +331,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             for account in accounts {
                 let unread = unreadByAccount[account.id] ?? 0
                 let title = unread > 0 ? "\(account.email) — \(unread) unread" : account.email
-                let item = NSMenuItem(title: title, action: #selector(openMatcha), keyEquivalent: "")
+                let item = NSMenuItem(title: title, action: #selector(openMailrail), keyEquivalent: "")
                 item.target = self
                 menu.addItem(item)
             }
@@ -339,7 +339,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
         menu.addItem(.separator())
 
-        let open = NSMenuItem(title: "Open Matcha", action: #selector(openMatcha), keyEquivalent: "o")
+        let open = NSMenuItem(title: "Open Mailrail", action: #selector(openMailrail), keyEquivalent: "o")
         open.target = self
         menu.addItem(open)
 
@@ -375,7 +375,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     private func startDaemon() {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: matchaPath)
+        process.executableURL = URL(fileURLWithPath: mailrailPath)
         process.arguments = ["daemon", "start"]
         do {
             try process.run()
@@ -514,7 +514,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         content.title = newCount > 1 ? "\(newCount) new messages" : "New mail"
         content.body = account.isEmpty ? "You have new mail" : "New mail for \(account)"
         content.sound = .default
-        // The Matcha app icon (the bundle icon) is shown on the banner by macOS
+        // The Mailrail app icon (the bundle icon) is shown on the banner by macOS
         // automatically, so no attachment is needed.
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { error in
@@ -533,18 +533,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         completionHandler([.banner, .sound])
     }
 
-    // Open Matcha when the user clicks the banner.
+    // Open Mailrail when the user clicks the banner.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        launchMatcha()
+        launchMailrail()
         completionHandler()
     }
 
     // MARK: Actions
 
-    @objc private func openMatcha() {
-        launchMatcha()
+    @objc private func openMailrail() {
+        launchMailrail()
     }
 
     @objc private func refreshClicked() {
@@ -559,15 +559,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NSApp.terminate(nil)
     }
 
-    // launchMatcha opens matcha in the user's default terminal via a temporary
+    // launchMailrail opens mailrail in the user's default terminal via a temporary
     // .command file (same mechanism as cli/macos_handler.swift).
-    private func launchMatcha() {
+    private func launchMailrail() {
         let tempDir = NSTemporaryDirectory()
-        let fileName = "matcha-open-\(UUID().uuidString).command"
+        let fileName = "mailrail-open-\(UUID().uuidString).command"
         let fileURL = URL(fileURLWithPath: tempDir).appendingPathComponent(fileName)
         let script = """
         #!/bin/bash
-        '\(matchaPath)'
+        '\(mailrailPath)'
         rm -- "$0"
         exit
         """
@@ -576,7 +576,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fileURL.path)
             NSWorkspace.shared.open(fileURL)
         } catch {
-            logLine("failed to launch matcha: \(error.localizedDescription)")
+            logLine("failed to launch mailrail: \(error.localizedDescription)")
         }
     }
 }

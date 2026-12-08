@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/floatpane/matcha/daemonrpc"
+	"github.com/dcaceresc/mailrail/daemonrpc"
 )
 
 // stubService records the calls the tests care about.

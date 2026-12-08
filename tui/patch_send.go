@@ -11,9 +11,9 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/gitmail"
-	"github.com/floatpane/matcha/theme"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/gitmail"
+	"github.com/dcaceresc/mailrail/theme"
 )
 
 const (

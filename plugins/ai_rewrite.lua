@@ -5,7 +5,7 @@
 -- Configuration: Set the API_URL, API_KEY, and MODEL variables below.
 -- Works with any OpenAI-compatible API (OpenAI, Ollama, llama.cpp, etc).
 
-local matcha        = require("matcha")
+local mailrail        = require("mailrail")
 
 -- Configuration
 local API_URL       = "http://localhost:11434/v1/chat/completions" -- Ollama default
@@ -29,11 +29,11 @@ Critical rules:
 - Match the tone and style requested by the user.
 - Keep similar length unless the user asks to shorten or expand.]]
 
-matcha.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
-    matcha.prompt("Rewrite instruction (e.g. 'make it more formal'):", function(instruction)
+mailrail.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
+    mailrail.prompt("Rewrite instruction (e.g. 'make it more formal'):", function(instruction)
         local body = state.body
         if body == "" then
-            matcha.notify("Nothing to rewrite", 2)
+            mailrail.notify("Nothing to rewrite", 2)
             return
         end
 
@@ -54,9 +54,9 @@ matcha.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
             headers["Authorization"] = "Bearer " .. API_KEY
         end
 
-        matcha.notify("Rewriting...", 10)
+        mailrail.notify("Rewriting...", 10)
 
-        local res, err = matcha.http({
+        local res, err = mailrail.http({
             url = API_URL,
             method = "POST",
             headers = headers,
@@ -64,12 +64,12 @@ matcha.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
         })
 
         if err then
-            matcha.notify("AI error: " .. err, 3)
+            mailrail.notify("AI error: " .. err, 3)
             return
         end
 
         if res.status ~= 200 then
-            matcha.notify("AI returned status " .. res.status, 3)
+            mailrail.notify("AI returned status " .. res.status, 3)
             return
         end
 
@@ -77,7 +77,7 @@ matcha.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
         -- Response format: {"choices":[{"message":{"content":"..."}}]}
         local content = res.body:match('"content"%s*:%s*"(.-)"')
         if not content then
-            matcha.notify("Could not parse AI response", 3)
+            mailrail.notify("Could not parse AI response", 3)
             return
         end
 
@@ -86,7 +86,7 @@ matcha.bind_key("ctrl+r", "composer", "ai rewrite", function(state)
         content = content:gsub('\\"', '"')
         content = content:gsub('\\\\', '\\')
 
-        matcha.set_compose_field("body", content)
-        matcha.notify("Email rewritten", 2)
+        mailrail.set_compose_field("body", content)
+        mailrail.notify("Email rewritten", 2)
     end)
 end)

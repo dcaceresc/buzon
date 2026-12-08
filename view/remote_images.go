@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/floatpane/matcha/clib"
-	"github.com/floatpane/matcha/internal/httpclient"
+	"github.com/dcaceresc/mailrail/clib"
+	"github.com/dcaceresc/mailrail/internal/httpclient"
 	"github.com/hashicorp/golang-lru/v2/simplelru"
 )
 
@@ -34,7 +34,7 @@ const (
 	remoteImageDeadline = 30 * time.Second
 
 	// Some hosts (e.g. upload.wikimedia.org) refuse Go's default agent.
-	remoteImageUserAgent = "matcha (+https://github.com/floatpane/matcha)"
+	remoteImageUserAgent = "mailrail (+https://github.com/dcaceresc/mailrail)"
 	remoteImageAccept    = "image/png,image/jpeg,image/gif,image/webp,image/bmp;q=0.9,*/*;q=0.5"
 )
 

@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/plugin"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/plugin"
 )
 
 // updatePlugins handles input for the plugins settings category. The view has
@@ -154,7 +154,7 @@ func (m *Settings) pluginsPage() settingsPage {
 		schemas := m.plugins.Schemas()
 		if len(schemas) == 0 {
 			page.header = lsStyles.muted.Render("No plugins declare configurable settings.")
-			page.note = lsStyles.faint.Render("Plugins use matcha.settings(...) to expose options.")
+			page.note = lsStyles.faint.Render("Plugins use mailrail.settings(...) to expose options.")
 			return page
 		}
 

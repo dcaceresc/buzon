@@ -1,11 +1,11 @@
 -- quick_label.lua
--- Demonstrates custom keyboard shortcuts with matcha.bind_key().
+-- Demonstrates custom keyboard shortcuts with mailrail.bind_key().
 -- Press ctrl+i in the inbox to show the selected email's subject.
 
-local matcha = require("matcha")
+local mailrail = require("mailrail")
 
-matcha.bind_key("ctrl+i", "inbox", "info", function(email)
+mailrail.bind_key("ctrl+i", "inbox", "info", function(email)
     if email then
-        matcha.notify(email.from .. ": " .. email.subject, 3)
+        mailrail.notify(email.from .. ": " .. email.subject, 3)
     end
 end)

@@ -6,9 +6,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/dcaceresc/mailrail/config"
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
-	"github.com/floatpane/matcha/config"
 )
 
 // fullSyncInterval is how often a folder is still fetched in full. The

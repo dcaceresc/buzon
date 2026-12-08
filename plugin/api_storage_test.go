@@ -17,9 +17,9 @@ func TestLuaStoreRoundTrip(t *testing.T) {
 	m.currentPlugin = "test_plugin"
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		matcha.store_set("token", "abc123")
-		result = matcha.store_get("token")
+		local mailrail = require("mailrail")
+		mailrail.store_set("token", "abc123")
+		result = mailrail.store_get("token")
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -37,8 +37,8 @@ func TestLuaStoreSetWithoutPluginContext(t *testing.T) {
 	defer m.Close()
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		matcha.store_set("token", "abc123")
+		local mailrail = require("mailrail")
+		mailrail.store_set("token", "abc123")
 	`)
 	if err == nil {
 		t.Fatal("expected store_set to fail without plugin context")
@@ -57,8 +57,8 @@ func TestLuaStoreDeleteWithoutPluginContextIsNoOp(t *testing.T) {
 	defer m.Close()
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		matcha.store_delete("token")
+		local mailrail = require("mailrail")
+		mailrail.store_delete("token")
 	`)
 	if err != nil {
 		t.Fatalf("expected store_delete to be silent without plugin context, got %v", err)
@@ -72,12 +72,12 @@ func TestLuaStorePluginsAreIsolated(t *testing.T) {
 	defer m.Close()
 
 	pluginA := writePlugin(t, t.TempDir(), "a.lua", `
-		local matcha = require("matcha")
-		matcha.store_set("shared", "a")
+		local mailrail = require("mailrail")
+		mailrail.store_set("shared", "a")
 	`)
 	pluginB := writePlugin(t, t.TempDir(), "b.lua", `
-		local matcha = require("matcha")
-		matcha.store_set("shared", "b")
+		local mailrail = require("mailrail")
+		mailrail.store_set("shared", "b")
 	`)
 
 	m.loadPlugin("plugin_a", pluginA)
@@ -115,15 +115,15 @@ func TestLuaStoreHookUsesRegisteredPluginContext(t *testing.T) {
 	defer m.Close()
 
 	pluginA := writePlugin(t, t.TempDir(), "a.lua", `
-		local matcha = require("matcha")
-		matcha.on("startup", function()
-			matcha.store_set("hook", "a")
+		local mailrail = require("mailrail")
+		mailrail.on("startup", function()
+			mailrail.store_set("hook", "a")
 		end)
 	`)
 	pluginB := writePlugin(t, t.TempDir(), "b.lua", `
-		local matcha = require("matcha")
-		matcha.on("startup", function()
-			matcha.store_set("hook", "b")
+		local mailrail = require("mailrail")
+		mailrail.on("startup", function()
+			mailrail.store_set("hook", "b")
 		end)
 	`)
 
@@ -142,15 +142,15 @@ func TestLuaStoreKeyBindingUsesRegisteredPluginContext(t *testing.T) {
 	defer m.Close()
 
 	pluginA := writePlugin(t, t.TempDir(), "a.lua", `
-		local matcha = require("matcha")
-		matcha.bind_key("ctrl+a", "inbox", "A", function()
-			matcha.store_set("binding", "a")
+		local mailrail = require("mailrail")
+		mailrail.bind_key("ctrl+a", "inbox", "A", function()
+			mailrail.store_set("binding", "a")
 		end)
 	`)
 	pluginB := writePlugin(t, t.TempDir(), "b.lua", `
-		local matcha = require("matcha")
-		matcha.bind_key("ctrl+b", "inbox", "B", function()
-			matcha.store_set("binding", "b")
+		local mailrail = require("mailrail")
+		mailrail.bind_key("ctrl+b", "inbox", "B", function()
+			mailrail.store_set("binding", "b")
 		end)
 	`)
 
@@ -177,12 +177,12 @@ func TestLuaStoreKeysAndDelete(t *testing.T) {
 	m.currentPlugin = "test_plugin"
 
 	err := m.state.DoString(`
-		local matcha = require("matcha")
-		matcha.store_set("a", "1")
-		matcha.store_set("b", "2")
-		matcha.store_delete("a")
-		keys = matcha.store_keys()
-		deleted = matcha.store_get("a")
+		local mailrail = require("mailrail")
+		mailrail.store_set("a", "1")
+		mailrail.store_set("b", "2")
+		mailrail.store_delete("a")
+		keys = mailrail.store_keys()
+		deleted = mailrail.store_get("a")
 	`)
 	if err != nil {
 		t.Fatal(err)

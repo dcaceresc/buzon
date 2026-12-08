@@ -4,7 +4,7 @@ The `tui` package contains all terminal user interface components built with the
 
 ## Architecture
 
-The TUI layer is the interactive frontend of Matcha. Each view implements the `tea.Model` interface (`Init`, `Update`, `View`) and communicates with other views through typed messages. The main application (`main.go`) orchestrates navigation between views by swapping the active model.
+The TUI layer is the interactive frontend of Mailrail. Each view implements the `tea.Model` interface (`Init`, `Update`, `View`) and communicates with other views through typed messages. The main application (`main.go`) orchestrates navigation between views by swapping the active model.
 
 ### Views
 
@@ -20,7 +20,7 @@ The TUI layer is the interactive frontend of Matcha. Each view implements the `t
 | `settings.go` | Settings panel for managing accounts (add/remove), configuring mailing lists, editing signatures, toggling image display, managing tips visibility, and setting up S/MIME certificates. |
 | `mailing_list.go` | Editor for creating and modifying mailing list groups (name + comma-separated email addresses). |
 | `choice.go` | Main menu / start screen. Presents account selection, navigation to inbox, compose, drafts, marketplace, sent, folders, trash/archive, and settings. |
-| `marketplace.go` | Plugin marketplace browser. Fetches the plugin registry from GitHub, displays a scrollable list with install status badges, and installs plugins on selection. Can run standalone (`matcha marketplace`) or from the main menu. |
+| `marketplace.go` | Plugin marketplace browser. Fetches the plugin registry from GitHub, displays a scrollable list with install status badges, and installs plugins on selection. Can run standalone (`mailrail marketplace`) or from the main menu. |
 | `filepicker.go` | File browser for selecting email attachments. Navigates the filesystem with directory listing and file selection. |
 | `command_palette.go` | Zed/VS Code-style command palette modal. Fuzzy-filters a context-aware list of commands (global navigation + the active view's actions) and dispatches the chosen command. Owned and triggered by the top-level model in `main.go`. |
 

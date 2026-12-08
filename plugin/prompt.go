@@ -11,7 +11,7 @@ type PendingPrompt struct {
 	plugin      string // plugin that requested the prompt (for storage and errors)
 }
 
-// luaPrompt implements matcha.prompt(placeholder, callback).
+// luaPrompt implements mailrail.prompt(placeholder, callback).
 // It requests a text input overlay in the TUI. When the user submits,
 // the callback is called with their input string.
 func (m *Manager) luaPrompt(L *lua.LState) int { //nolint:gocritic

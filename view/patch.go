@@ -5,9 +5,9 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/dcaceresc/mailrail/theme"
+	"github.com/dcaceresc/mailrail/view/diffview"
 	mailpatch "github.com/floatpane/go-mailpatch"
-	"github.com/floatpane/matcha/theme"
-	"github.com/floatpane/matcha/view/diffview"
 )
 
 // PatchInfo holds metadata about a detected patch in an email body.

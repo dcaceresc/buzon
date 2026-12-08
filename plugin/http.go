@@ -10,7 +10,7 @@ import (
 
 	lua "github.com/yuin/gopher-lua"
 
-	"github.com/floatpane/matcha/internal/httpclient"
+	"github.com/dcaceresc/mailrail/internal/httpclient"
 )
 
 const httpMaxBodySize = 1 << 20 // 1 MB
@@ -18,7 +18,7 @@ const httpMaxBodySize = 1 << 20 // 1 MB
 var httpClient = httpclient.New(httpclient.PluginCallTimeout)
 
 // Hooks run synchronously on the UI goroutine, and some fire once per fetched
-// email (email_received), so matcha.http calls made from hooks share a time
+// email (email_received), so mailrail.http calls made from hooks share a time
 // budget: at most hookHTTPBudget of request time per hookHTTPWindow. Once it
 // is spent, calls from hooks fail immediately instead of freezing the UI.
 // Calls from key bindings and prompts (explicit user actions) are exempt.
@@ -43,7 +43,7 @@ func (b *httpBudget) remaining(now time.Time) time.Duration {
 
 func (b *httpBudget) charge(d time.Duration) { b.spent += d }
 
-// luaHTTP implements matcha.http(options) — make an HTTP request.
+// luaHTTP implements mailrail.http(options) — make an HTTP request.
 //
 // options is a table with fields:
 //   - url     (string, required)
@@ -98,7 +98,7 @@ func (m *Manager) luaHTTP(L *lua.LState) int { //nolint:gocritic
 		left := m.httpBudget.remaining(time.Now())
 		if left <= 0 {
 			L.Push(lua.LNil)
-			L.Push(lua.LString("matcha.http: time budget for hooks exhausted (hooks run on the UI thread; use a key binding for slow requests)"))
+			L.Push(lua.LString("mailrail.http: time budget for hooks exhausted (hooks run on the UI thread; use a key binding for slow requests)"))
 			return 2
 		}
 		timeout = min(timeout, left)

@@ -3,8 +3,8 @@ package cliutil
 import (
 	"os"
 
-	"github.com/floatpane/matcha/fetcher"
-	"github.com/floatpane/matcha/internal/loglevel"
+	"github.com/dcaceresc/mailrail/fetcher"
+	"github.com/dcaceresc/mailrail/internal/loglevel"
 )
 
 // ParseGlobalFlags extracts root-level debug/log flags from the command line.

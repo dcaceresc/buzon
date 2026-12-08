@@ -51,10 +51,10 @@ function FloatpaneMark({ size = 20 }) {
   );
 }
 
-function MatchaWordmark() {
-  const [version, setVersion] = useState("v0.8.2");
+function MailrailWordmark() {
+  const [version, setVersion] = useState(null);
   useEffect(() => {
-    fetch("https://api.github.com/repos/floatpane/matcha/releases/latest")
+    fetch("https://api.github.com/repos/dcaceresc/mailrail/releases/latest")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && d.tag_name)
@@ -68,13 +68,13 @@ function MatchaWordmark() {
     <div className="wordmark">
       <img
         src="../assets/logo-transparent.png"
-        alt="Matcha logo"
+        alt="Mailrail logo"
         className="wm-logo"
         height={24}
         width={24}
       />
-      <span className="wm-name">matcha</span>
-      <span className="wm-dim">— {version}</span>
+      <span className="wm-name">mailrail</span>
+      {version && <span className="wm-dim">— {version}</span>}
     </div>
   );
 }
@@ -82,7 +82,7 @@ function MatchaWordmark() {
 function TopNav() {
   const [stars, setStars] = useState(null);
   useEffect(() => {
-    fetch("https://api.github.com/repos/floatpane/matcha")
+    fetch("https://api.github.com/repos/dcaceresc/mailrail")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && typeof d.stargazers_count === "number") {
@@ -95,13 +95,13 @@ function TopNav() {
   return (
     <header className="nav">
       <a href="#top" className="nav-brand">
-        <MatchaWordmark />
+        <MailrailWordmark />
       </a>
       <nav className="nav-links">
         <a href="#features">Features</a>
         <a href="#install">Install</a>
-        <a href="https://docs.matcha.email">Docs ↗</a>
-        <a href="https://github.com/floatpane/matcha" className="nav-github">
+        <a href="https://github.com/dcaceresc/mailrail/blob/master/docs/docs">Docs ↗</a>
+        <a href="https://github.com/dcaceresc/mailrail" className="nav-github">
           <span>GitHub</span>
           {stars && <span className="nav-star">★ {stars}</span>}
         </a>
@@ -116,8 +116,8 @@ function TopNav() {
 }
 
 function QuickStart() {
-  const CMD1 = "brew install --cask floatpane/matcha/matcha";
-  const CMD2 = "matcha";
+  const CMD1 = "go build -o mailrail .";
+  const CMD2 = "./mailrail";
   const [l1, setL1] = useState("");
   const [l2, setL2] = useState("");
   const [phase, setPhase] = useState("pre"); // pre → t1 → pause → t2 → done
@@ -178,7 +178,7 @@ function Hero() {
       <div className="hero-copy">
         <div className="hero-eyebrow">
           <span className="dot-live" />
-          <span>by floatpane · local-first · secure · no telemetry</span>
+          <span>terminal email · open source</span>
         </div>
         <h1 className="hero-h1">
           Email for people who
@@ -186,7 +186,7 @@ function Hero() {
           live in the <em>terminal.</em>
         </h1>
         <p className="hero-sub">
-          Matcha is a keyboard-native email client built for the shell.
+          Mailrail is a keyboard-native email client built for the shell.
           Multi-account IMAP, PGP encryption, markdown composing, and a CLI that
           pipes. One static binary. No cloud. No trackers.
         </p>
@@ -194,7 +194,7 @@ function Hero() {
           <a href="#install" className="btn btn-primary btn-lg">
             Install now
           </a>
-          <a href="https://docs.matcha.email" className="btn btn-ghost btn-lg">
+          <a href="https://github.com/dcaceresc/mailrail/blob/master/docs/docs" className="btn btn-ghost btn-lg">
             Read the docs <span className="btn-k">→</span>
           </a>
         </div>
@@ -250,13 +250,13 @@ const FEATURES = [
     k: "06",
     title: "Local-first drafts",
     body: "Every keystroke hits disk before it hits the wire. Close the laptop, open it anywhere, pick up mid-sentence.",
-    mono: "~/.cache/matcha/drafts",
+    mono: "~/.cache/mailrail/drafts",
   },
   {
     k: "07",
     title: "CLI that composes",
-    body: "Pipe errors into apologies. Send from scripts, CI, or cron. `matcha send` does one thing well.",
-    mono: "$ matcha send --to …",
+    body: "Pipe errors into apologies. Send from scripts, CI, or cron. `mailrail send` does one thing well.",
+    mono: "$ mailrail send --to …",
   },
   {
     k: "08",
@@ -267,8 +267,8 @@ const FEATURES = [
   {
     k: "09",
     title: "Full-disk encryption",
-    body: "Encrypt all local data with a password that is never stored — not on disk, not in the keyring. Matcha shows a lock screen on startup. Forget the password and there is no reset.",
-    mono: "matcha is locked\n> ••••••••\nenter: unlock",
+    body: "Encrypt all local data with a password that is never stored — not on disk, not in the keyring. Mailrail shows a lock screen on startup. Forget the password and there is no reset.",
+    mono: "mailrail is locked\n> ••••••••\nenter: unlock",
   },
 ];
 
@@ -285,7 +285,7 @@ function Features() {
           </h2>
         </div>
         <p className="section-head-r">
-          Matcha is opinionated. It won't follow you around the web, won't
+          Mailrail is opinionated. It won't follow you around the web, won't
           upsell you on credits, and won't sync your signatures to a SaaS. It
           reads mail. It writes mail. It stays out of the way.
         </p>
@@ -311,112 +311,22 @@ function Features() {
   );
 }
 
-const INSTALL_TABS = {
-  brew: {
-    plat: "macOS · Linux",
-    cmd: "$ brew install --cask floatpane/matcha/matcha\n$ matcha",
-  },
-  winget: {
-    plat: "Windows 10 / 11",
-    cmd: "$ winget install --id=floatpane.matcha\n$ matcha",
-  },
-  scoop: {
-    plat: "Windows",
-    cmd: "$ scoop install matcha\n$ matcha",
-  },
-  snap: { plat: "Ubuntu · Linux", cmd: "$ sudo snap install matcha\n$ matcha" },
-  flatpak: {
-    plat: "Linux",
-    cmd: "$ flatpak install https://matcha.email/matcha.flatpakref\n$ matcha",
-  },
-  aur: { plat: "Arch Linux", cmd: "$ yay -S matcha-client-bin\n$ matcha" },
-  nix: {
-    plat: "NixOS · any Nix",
-    cmd: "$ nix profile install github:floatpane/nix-matcha\n$ matcha",
-  },
-  nixpkgs: {
-    plat: "NixOS · nixpkgs",
-    cmd: "$ nix profile install nixpkgs#matcha\n$ matcha",
-  },
-};
-
 function Install() {
-  const [tab, setTab] = useState("brew");
-  const [meta, setMeta] = useState({
-    version: "0.8.2",
-    date: "apr 23, 2026",
-    size: null,
-  });
-  useEffect(() => {
-    fetch("https://api.github.com/repos/floatpane/matcha/releases/latest")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        const version = (d.tag_name || "").replace(/^v/, "") || "0.8.2";
-        const date = d.published_at
-          ? new Date(d.published_at)
-              .toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })
-              .toLowerCase()
-          : "apr 23, 2026";
-        const asset = (d.assets || []).find((a) => a.size) || null;
-        const size = asset
-          ? (asset.size / (1024 * 1024)).toFixed(1) + " MB"
-          : null;
-        setMeta({ version, date, size });
-      })
-      .catch(() => {});
-  }, []);
-  const t = INSTALL_TABS[tab];
   return (
     <section className="install" id="install">
       <div className="section-head reveal">
         <div className="section-head-l">
           <div className="section-eyebrow">§ install</div>
-          <h2 className="section-h2">
-            One binary.
-            <br />
-            <span className="dim">Pick your package manager.</span>
-          </h2>
+          <h2 className="section-h2">Build Mailrail.</h2>
         </div>
         <p className="section-head-r">
-          No runtime. Ships natively for macOS, Linux, Windows. Source and
-          issues at{" "}
-          <a
-            href="https://github.com/floatpane/matcha"
-            className="underline-link"
-          >
-            github.com/floatpane/matcha
-          </a>
-          .
+          See the <a href="https://github.com/dcaceresc/mailrail/blob/master/docs/docs/installation.md">installation guide</a> for platform details.
         </p>
       </div>
-      <div className="install-card reveal" style={{ transitionDelay: "0.15s" }}>
-        <div className="install-tabs">
-          {Object.keys(INSTALL_TABS).map((k) => (
-            <button
-              key={k}
-              onClick={() => setTab(k)}
-              className={"install-tab " + (tab === k ? "active" : "")}
-            >
-              {k}
-            </button>
-          ))}
-          <div className="install-tabs-spacer" />
-          <span className="install-plat">{t.plat}</span>
-        </div>
-        <pre className="install-code">{t.cmd}</pre>
-        <div className="install-foot">
-          <div>
-            <span className="dim">latest</span> {meta.version} · {meta.date}
-          </div>
-          <div>
-            <span className="dim">source</span> github.com/floatpane/matcha
-          </div>
-        </div>
+      <div className="install-card reveal">
+        <pre className="install-code">{
+          "$ git clone https://github.com/dcaceresc/mailrail.git\n$ cd mailrail\n$ go build -o mailrail .\n$ ./mailrail"
+        }</pre>
       </div>
     </section>
   );
@@ -434,9 +344,9 @@ function CTA() {
         </h2>
         <div className="cta-row reveal" style={{ transitionDelay: "0.24s" }}>
           <a href="#install" className="btn btn-primary btn-lg">
-            install matcha
+            install mailrail
           </a>
-          <a href="https://docs.matcha.email" className="btn btn-ghost btn-lg">
+          <a href="https://github.com/dcaceresc/mailrail/blob/master/docs/docs" className="btn btn-ghost btn-lg">
             read the docs →
           </a>
         </div>
@@ -450,11 +360,11 @@ function Footer() {
     <footer className="footer">
       <div className="footer-top">
         <div className="footer-brand">
-          <MatchaWordmark />
+          <MailrailWordmark />
           <p className="footer-tag">
             a keyboard-native email client.
             <br />
-            made with care by floatpane.
+            an independent open-source fork.
           </p>
         </div>
         <div className="footer-cols">
@@ -462,28 +372,21 @@ function Footer() {
             <div className="footer-h">product</div>
             <a href="#features">features</a>
             <a href="#install">install</a>
-            <a href="https://github.com/floatpane/matcha/releases">releases</a>
+            <a href="https://github.com/dcaceresc/mailrail/releases">releases</a>
           </div>
           <div>
             <div className="footer-h">resources</div>
-            <a href="https://docs.matcha.email">docs</a>
-            <a href="https://docs.matcha.email/Configuration">config</a>
-            <a href="https://docs.matcha.email/Features/CLI">cli</a>
-            <a href="https://github.com/floatpane/matcha/blob/master/SECURITY.md">
+            <a href="https://github.com/dcaceresc/mailrail/blob/master/docs/docs">docs</a>
+            <a href="https://github.com/dcaceresc/mailrail/blob/master/docs/docs/Configuration.md">config</a>
+            <a href="https://github.com/dcaceresc/mailrail/blob/master/docs/docs/Features/CLI.md">cli</a>
+            <a href="https://github.com/dcaceresc/mailrail/blob/master/SECURITY.md">
               security
             </a>
           </div>
           <div>
             <div className="footer-h">community</div>
-            <a href="https://github.com/floatpane/matcha">github</a>
-            <a href="https://discord.gg/RxNrJgfatk">discord</a>
-            <a href="https://fosstodon.org/@floatpane">mastodon</a>
-          </div>
-          <div>
-            <div className="footer-h">floatpane</div>
-            <a href="https://floatpane.com">website</a>
-            <a href="mailto:us@floatpane.com">contact</a>
-            <a href="mailto:support@floatpane.com">support</a>
+            <a href="https://github.com/dcaceresc/mailrail">github</a>
+            <a href="https://github.com/dcaceresc/mailrail/issues">issues</a>
           </div>
         </div>
       </div>
@@ -491,8 +394,7 @@ function Footer() {
         <div className="footer-copy">
           <FloatpaneMark size={16} />
           <span>
-            © {new Date().getFullYear()} floatpane · MIT licensed · no trackers
-            on this page
+            Original software © 2026 floatpane · MIT licensed
           </span>
         </div>
       </div>
@@ -515,4 +417,4 @@ function App() {
   );
 }
 
-window.MatchaApp = App;
+window.MailrailApp = App;

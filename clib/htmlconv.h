@@ -1,5 +1,5 @@
-#ifndef MATCHA_HTMLCONV_H
-#define MATCHA_HTMLCONV_H
+#ifndef MAILRAIL_HTMLCONV_H
+#define MAILRAIL_HTMLCONV_H
 
 #include <stddef.h>
 

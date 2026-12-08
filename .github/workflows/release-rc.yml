@@ -68,8 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${{ steps.compute.outputs.tag }}"
-          git config user.name "Floatpane Bot"
-          git config user.email "us@floatpane.com"
+          git config user.name "Mailrail automation"
+          git config user.email "5808328+dcaceresc@users.noreply.github.com"
           git tag -a "$TAG" -m "Release candidate $TAG"
           git push origin "$TAG"
 

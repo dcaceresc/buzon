@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/floatpane/matcha/i18n"
+	"github.com/dcaceresc/mailrail/i18n"
 )
 
 // setupTextKeys are the setup group's keys of the text the setup guide's

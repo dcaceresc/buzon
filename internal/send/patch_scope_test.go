@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/floatpane/matcha/config"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/config"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 func gitRun(t *testing.T, dir string, args ...string) string {

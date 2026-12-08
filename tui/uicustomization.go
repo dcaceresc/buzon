@@ -5,9 +5,9 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/mailrail/plugin"
+	"github.com/dcaceresc/mailrail/theme"
 	overlay "github.com/floatpane/bubble-overlay"
-	"github.com/floatpane/matcha/plugin"
-	"github.com/floatpane/matcha/theme"
 )
 
 // UIProvider is the interface the TUI uses to query plugin-driven UI
@@ -50,7 +50,7 @@ func overriddenT(key string) string {
 }
 
 // textOverride returns the text a plugin set for key with
-// matcha.ui.set_text, if any.
+// mailrail.ui.set_text, if any.
 func textOverride(key string) (string, bool) {
 	if uiProvider == nil {
 		return "", false
@@ -61,7 +61,7 @@ func textOverride(key string) (string, bool) {
 // --- Banner override integration -----------------------------------------
 
 // renderLogo returns the styled logo string for the startup/choice screen.
-// If a plugin has set a custom banner via matcha.ui.set_banner(), that string
+// If a plugin has set a custom banner via mailrail.ui.set_banner(), that string
 // is rendered with the same accent-colour styling as the default logo.
 // Otherwise the default logo is used.
 //
@@ -193,7 +193,7 @@ func joinComponentBlocks(components []plugin.CustomComponent) string {
 
 // componentOverlayStyle gives floating custom components a subtle border so
 // they are visually distinct from the underlying content. Plugins that want a
-// different look can pre-style their content with matcha.style before passing
+// different look can pre-style their content with mailrail.style before passing
 // it to add_component. rebuildFormStyles rebuilds it when the theme changes.
 var componentOverlayStyle = newComponentOverlayStyle()
 

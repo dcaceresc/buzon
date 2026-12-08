@@ -6,8 +6,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/mailrail/theme"
 	overlay "github.com/floatpane/bubble-overlay"
-	"github.com/floatpane/matcha/theme"
 )
 
 // The settings, drafts, marketplace and file picker screens share the

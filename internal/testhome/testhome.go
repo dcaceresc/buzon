@@ -1,4 +1,4 @@
-// Package testhome keeps tests away from the developer's real matcha
+// Package testhome keeps tests away from the developer's real mailrail
 // configuration, drafts and caches.
 package testhome
 
@@ -24,7 +24,7 @@ func homeEnv(home string) map[string]string {
 // and USERPROFILE, APPDATA and LOCALAPPDATA, which Windows uses instead. The
 // XDG directories are cleared. cleanup removes the directory.
 func Isolate() (cleanup func(), err error) {
-	home, err := os.MkdirTemp("", "matcha-test-home-*")
+	home, err := os.MkdirTemp("", "mailrail-test-home-*")
 	if err != nil {
 		return nil, err
 	}

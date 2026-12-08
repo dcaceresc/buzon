@@ -23,7 +23,7 @@ import (
 // unrelated process never makes that process look like the daemon. The lock
 // is on its own file because daemons from older versions delete daemon.pid
 // when they exit, even after a newer daemon has taken it over. daemon.pid is
-// still written, for older matcha binaries.
+// still written, for older mailrail binaries.
 
 // lockPath returns the lock file that goes with the PID file at pidPath.
 func lockPath(pidPath string) string {

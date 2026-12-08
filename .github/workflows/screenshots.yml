@@ -31,17 +31,17 @@ jobs:
 
       - name: Create Dummy Config
         run: |
-          mkdir -p ~/.config/matcha
-          cat <<EOF > ~/.config/matcha/config.json
+          mkdir -p ~/.config/mailrail
+          cat <<EOF > ~/.config/mailrail/config.json
           {
             "accounts": [
               {
                 "id": "demo-user",
-                "name": "Matcha Client",
-                "email": "matcha@floatpane.com",
+                "name": "Mailrail Client",
+                "email": "mailrail@example.com",
                 "password": "dummy-password",
                 "service_provider": "custom",
-                "fetch_email": "matcha@floatpane.com"
+                "fetch_email": "mailrail@example.com"
               }
             ]
           }
@@ -49,7 +49,7 @@ jobs:
 
       - name: Create Dummy Drafts
         run: |
-          cat <<EOF > ~/.config/matcha/drafts.json
+          cat <<EOF > ~/.config/mailrail/drafts.json
           {
             "drafts": [
               {
@@ -71,7 +71,7 @@ jobs:
           }
           EOF
 
-      - name: Build Matcha
+      - name: Build Mailrail
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -82,7 +82,7 @@ jobs:
 
           COMMIT=$(git rev-parse --short HEAD)
           DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
-          go build -ldflags="-s -w -X main.version=$LATEST_TAG -X main.commit=$COMMIT -X main.date=$DATE" -o matcha .
+          go build -ldflags="-s -w -X main.version=$LATEST_TAG -X main.commit=$COMMIT -X main.date=$DATE" -o mailrail .
           go build -o email_view ./screenshots/cmd/email_view
           go build -o inbox_view ./screenshots/cmd/inbox_view
 
@@ -92,7 +92,7 @@ jobs:
             [ "$tape" = "screenshots/common.tape" ] && continue
             sed -i 's|go run \./screenshots/cmd/email_view|./email_view|' "$tape"
             sed -i 's|go run \./screenshots/cmd/inbox_view|./inbox_view|' "$tape"
-            sed -i 's|go run \.|./matcha|' "$tape"
+            sed -i 's|go run \.|./mailrail|' "$tape"
           done
 
       - name: Install Dependencies

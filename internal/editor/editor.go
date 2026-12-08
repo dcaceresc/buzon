@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/floatpane/matcha/tui"
+	"github.com/dcaceresc/mailrail/tui"
 )
 
 // OpenExternalEditor writes the body to a temp file, opens $EDITOR, and reads back the result.
@@ -20,7 +20,7 @@ func OpenExternalEditor(body string) tea.Cmd {
 		editor = "vi"
 	}
 
-	tmpFile, err := os.CreateTemp("", "matcha-*.md")
+	tmpFile, err := os.CreateTemp("", "mailrail-*.md")
 	if err != nil {
 		return func() tea.Msg {
 			return tui.EditorFinishedMsg{Err: fmt.Errorf("creating temp file: %w", err)}

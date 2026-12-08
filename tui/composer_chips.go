@@ -344,7 +344,7 @@ func (m *Composer) toggleState(f int) (string, bool) {
 }
 
 // toggleLabel is the chip label of a crypto toggle: the text a plugin set
-// for the toggle's own key with matcha.ui.set_text, which named the toggle
+// for the toggle's own key with mailrail.ui.set_text, which named the toggle
 // before toggles were chips, else its action worded with its method (see
 // cryptoLabel).
 func toggleLabel(key, action, method string) string {
