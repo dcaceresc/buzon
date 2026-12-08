@@ -2,8 +2,8 @@ package view
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
-	"math/rand/v2"
 	"os"
 	"os/exec"
 	"strings"
@@ -195,7 +195,15 @@ const (
 	maxPlaceholderCells = 297
 )
 
-var placeholderHigh = uint32(rand.IntN(255) + 1) //nolint:gosec // not security sensitive
+var placeholderHigh = randomPlaceholderHigh()
+
+func randomPlaceholderHigh() uint32 {
+	var value [1]byte
+	for value[0] == 0 {
+		_, _ = rand.Read(value[:]) // Always fills the buffer or terminates the process.
+	}
+	return uint32(value[0])
+}
 
 // placeholderIDs hands out the low bytes, keyed by prepared image. An image
 // keeps its id while it is among the most recently used ones, so the
