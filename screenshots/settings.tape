@@ -20,8 +20,10 @@ Show
 
 Sleep 2s
 
-# Navigate to Settings (3rd item if no drafts, 4th if drafts exist)
-# In CI we create dummy drafts, so: Inbox -> Compose -> Drafts -> Settings
+# Open Settings after Inbox, Compose, Drafts, Google Chat and Marketplace.
+# The screenshot setup creates a draft, so Settings is the sixth entry.
+Down
+Sleep 300ms
 Down
 Sleep 300ms
 Down

@@ -20,8 +20,10 @@ Show
 
 Sleep 2s
 
-# Navigate to Settings (last item in menu)
-# Inbox -> Compose -> [Drafts if present] -> Settings
+# Open Settings after Inbox, Compose, Drafts, Google Chat and Marketplace.
+# The screenshot setup creates a draft, so Settings is the sixth entry.
+Down
+Sleep 300ms
 Down
 Sleep 300ms
 Down

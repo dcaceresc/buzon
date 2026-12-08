@@ -80,9 +80,7 @@ func (e homeEntry) label() string {
 }
 
 // homeEntries lists the home menu in its fixed order: Inbox, Compose,
-// Drafts (only while there are saved drafts), Marketplace, Settings. The
-// demo tapes reach entries by pressing Down a number of times, so the order
-// must not change.
+// Drafts (only while there are saved drafts), Google Chat, Marketplace, Settings.
 func homeEntries(drafts bool) []homeEntry {
 	entries := []homeEntry{
 		{icon: "", labelKey: "choice.inbox", open: func() tea.Msg { return GoToInboxMsg{} }},
@@ -92,6 +90,7 @@ func homeEntries(drafts bool) []homeEntry {
 		entries = append(entries, homeEntry{icon: "", labelKey: "choice.drafts", open: func() tea.Msg { return GoToDraftsMsg{} }})
 	}
 	return append(entries,
+		homeEntry{icon: "󰭹", labelKey: "google_chat.title", open: func() tea.Msg { return OpenGoogleChatMsg{} }},
 		homeEntry{icon: "", labelKey: "choice.marketplace", open: func() tea.Msg { return GoToMarketplaceMsg{} }},
 		homeEntry{icon: "", labelKey: "choice.settings", open: func() tea.Msg { return GoToSettingsMsg{} }},
 	)

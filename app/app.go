@@ -128,7 +128,9 @@ type Model struct {
 	oauthCh      chan tea.Msg
 	logPanel     *tui.LogPanel
 
-	palette *palette.Palette
+	palette            *palette.Palette
+	chat               *tui.GoogleChat
+	chatConsentOffered bool
 
 	pendingJobID  string
 	sendNotice    string
@@ -512,7 +514,7 @@ func (m *Model) logPanelHeight() int {
 // visibleImages returns the out-of-band images the current screen should
 // show. Images are hidden behind modal overlays and under toasts.
 func (m *Model) visibleImages() []tui.ScreenImage {
-	if m.palette.IsOpen() {
+	if m.chat != nil || m.palette.IsOpen() {
 		return nil
 	}
 	provider, ok := m.current.(tui.ImageProvider)
@@ -1259,7 +1261,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reuseView = true
 		return m, guardCmd(cmd)
 	}
-	if motion, ok := msg.(tea.MouseMotionMsg); ok && motion.Button == tea.MouseNone {
+	if motion, ok := msg.(tea.MouseMotionMsg); m.chat == nil && ok && motion.Button == tea.MouseNone {
 		return m, guardCmd(m.hover(motion.X, motion.Y))
 	}
 	m.notePointer(msg)
@@ -1516,6 +1518,52 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	searchWasActive := false
 	filterWasActive := false
 	splitWasOpen := false
+
+	switch msg := msg.(type) {
+	case tui.OpenGoogleChatMsg:
+		if m.chat != nil {
+			return m, nil
+		}
+		m.chat = tui.NewGoogleChat()
+		m.chat.Resize(m.width, m.height)
+		cmd := m.chat.Init(!m.chatConsentOffered, m.config != nil && !m.config.DisableDaemon)
+		m.chatConsentOffered = true
+		return m, cmd
+	case tui.GoogleChatResult:
+		if m.chat != nil {
+			return m, m.chat.Handle(msg)
+		}
+		return m, nil
+	}
+	if m.chat != nil {
+		switch msg := msg.(type) {
+		case tea.KeyPressMsg:
+			switch msg.String() {
+			case "ctrl+c":
+				m.chat.Close()
+				m.chat = nil
+				return m, m.requestQuit()
+			case "esc":
+				if !m.chat.Back() {
+					m.chat.Close()
+					m.chat = nil
+				}
+				return m, nil
+			}
+			if msg.String() == config.Keybinds.Global.Cancel && !m.chat.IsComposing() {
+				if !m.chat.Back() {
+					m.chat.Close()
+					m.chat = nil
+				}
+				return m, nil
+			}
+			return m, m.chat.Handle(msg)
+		case tea.MouseMsg, tea.PasteMsg:
+			return m, m.chat.Handle(msg)
+		case tea.WindowSizeMsg:
+			m.chat.Resize(msg.Width, msg.Height)
+		}
+	}
 
 	if _, ok := msg.(logEntryMsg); ok {
 		return m, waitForLogEntry(m.logCh)
@@ -3329,9 +3377,14 @@ func (m *Model) View() tea.View {
 
 // render composes the current view with the log panel and overlays.
 func (m *Model) render() tea.View {
-	v := m.current.View()
-	if m.showLogPanel {
-		v.Content = m.renderWithLogPanel(v.Content)
+	var v tea.View
+	if m.chat != nil {
+		v = m.chat.View()
+	} else {
+		v = m.current.View()
+		if m.showLogPanel {
+			v.Content = m.renderWithLogPanel(v.Content)
+		}
 	}
 	if m.palette.IsOpen() && m.palette.CommandPalette != nil {
 		v.Content = m.palette.Render(v.Content, m.width, m.contentHeight())
