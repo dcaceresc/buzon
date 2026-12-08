@@ -33,6 +33,7 @@ type Daemon struct {
 	// Per-client subscriptions: conn → set of "accountID:folder".
 	subscriptions map[*daemonrpc.Conn]map[string]struct{}
 	subMu         sync.RWMutex
+	chatWatches   map[*daemonrpc.Conn]context.CancelFunc
 
 	// IMAP IDLE watcher for push notifications.
 	idleWatcher *fetcher.IdleWatcher
@@ -61,6 +62,7 @@ func New(cfg *config.Config) *Daemon {
 		config:        cfg,
 		providers:     make(map[string]backend.Provider),
 		subscriptions: make(map[*daemonrpc.Conn]map[string]struct{}),
+		chatWatches:   make(map[*daemonrpc.Conn]context.CancelFunc),
 		idleWatcher:   fetcher.NewIdleWatcher(idleUpdates),
 		idleUpdates:   idleUpdates,
 		shutdown:      make(chan struct{}),
@@ -76,6 +78,10 @@ func New(cfg *config.Config) *Daemon {
 	d.server.OnDisconnect(func(conn *daemonrpc.Conn) {
 		d.subMu.Lock()
 		delete(d.subscriptions, conn)
+		if cancel := d.chatWatches[conn]; cancel != nil {
+			cancel()
+			delete(d.chatWatches, conn)
+		}
 		d.subMu.Unlock()
 		log.Println("daemon: client disconnected")
 	})
@@ -102,6 +108,7 @@ func (d *Daemon) registerHandlers() {
 	d.server.Handle(daemonrpc.MethodQueueEmail, d.handleQueueEmail)
 	d.server.Handle(daemonrpc.MethodCancelEmail, d.handleCancelEmail)
 	d.server.Handle(daemonrpc.MethodSearch, d.handleSearch)
+	d.server.Handle(daemonrpc.MethodWatchGoogleChat, d.handleWatchGoogleChat)
 }
 
 // Run starts the daemon: creates providers, starts the socket listener,

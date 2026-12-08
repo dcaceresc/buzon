@@ -33,17 +33,22 @@ func callTimeout(method string) time.Duration {
 
 // Client connects to the buzon daemon over a Unix domain socket.
 type Client struct {
-	conn    *daemonrpc.Conn
-	nextID  atomic.Uint64
-	pending map[uint64]chan *daemonrpc.Response
-	mu      sync.Mutex
-	events  chan *daemonrpc.Event
-	done    chan struct{}
-	closeMu sync.Mutex // serializes close(done) between Close and readLoop
+	conn           *daemonrpc.Conn
+	nextID         atomic.Uint64
+	pending        map[uint64]chan *daemonrpc.Response
+	mu             sync.Mutex
+	events         chan *daemonrpc.Event
+	losslessEvents bool
+	done           chan struct{}
+	closeMu        sync.Mutex // serializes close(done) between Close and readLoop
 }
 
 // Dial connects to the daemon socket.
 func Dial() (*Client, error) {
+	return dial(false)
+}
+
+func dial(losslessEvents bool) (*Client, error) {
 	sockPath := daemonrpc.SocketPath()
 	ctx, cancel := context.WithTimeout(context.Background(), dialTimeout)
 	defer cancel()
@@ -54,10 +59,11 @@ func Dial() (*Client, error) {
 	}
 
 	c := &Client{
-		conn:    daemonrpc.NewConn(conn),
-		pending: make(map[uint64]chan *daemonrpc.Response),
-		events:  make(chan *daemonrpc.Event, 64),
-		done:    make(chan struct{}),
+		conn:           daemonrpc.NewConn(conn),
+		pending:        make(map[uint64]chan *daemonrpc.Response),
+		events:         make(chan *daemonrpc.Event, 64),
+		losslessEvents: losslessEvents,
+		done:           make(chan struct{}),
 	}
 
 	go c.readLoop()
@@ -185,6 +191,14 @@ func (c *Client) readLoop() {
 		}
 
 		if msg.Event != nil {
+			if c.losslessEvents {
+				select {
+				case c.events <- msg.Event:
+				case <-c.done:
+					return
+				}
+				continue
+			}
 			select {
 			case c.events <- msg.Event:
 			default:
