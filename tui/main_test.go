@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/dcaceresc/buzon/i18n"
 	"github.com/dcaceresc/buzon/internal/testhome"
 	"github.com/floatpane/termimage"
 )
@@ -16,6 +17,10 @@ func TestMain(m *testing.M) {
 	// Image protocol detection changes inside tmux.
 	for _, key := range []string{"TMUX", "TMUX_PANE"} {
 		_ = os.Unsetenv(key)
+	}
+	// These UI assertions use English text.
+	if err := i18n.Init("en"); err != nil {
+		panic(err)
 	}
 	testhome.Main(m)
 }

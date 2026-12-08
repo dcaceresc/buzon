@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/i18n"
 	"github.com/dcaceresc/buzon/tui"
 )
 
@@ -38,15 +39,41 @@ func TestKeyActionEmptyBindingIsNil(t *testing.T) {
 	}
 }
 
+func TestPaletteDisplaysSpanishCommandsAndSearchesWithoutAccents(t *testing.T) {
+	manager := i18n.GetManager()
+	previous := manager.GetLanguage()
+	t.Cleanup(func() { _ = manager.SetLanguage(previous) })
+	if err := manager.SetLanguage("es"); err != nil {
+		t.Fatal(err)
+	}
+
+	p := New()
+	p.Open(BuildCommands(nil, nil, nil), 100, 30)
+	if rendered := ansi.Strip(p.Render("", 100, 30)); !strings.Contains(rendered, "Escribe un comando…") ||
+		!strings.Contains(rendered, "Configuración") {
+		t.Fatal("the palette should show the Spanish search field and command names")
+	}
+	for _, r := range "configuracion" {
+		p.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	cmd := p.SelectedCmd()
+	if cmd == nil {
+		t.Fatal("search without accents should find Configuración")
+	}
+	if _, ok := cmd().(tui.GoToSettingsMsg); !ok {
+		t.Fatal("the localized command should open settings")
+	}
+}
+
 // TestBuildPaletteCommandsAlwaysHasNav ensures global navigation commands are
 // present regardless of the active view, and that each has a runnable action.
 func TestBuildPaletteCommandsAlwaysHasNav(t *testing.T) {
 	cmds := BuildCommands(nil, nil, nil)
 
 	want := map[string]bool{
-		"Compose new email": false,
-		"Settings":          false,
-		"Quit Buzón":        false,
+		i18n.GetManager().T("palette.compose"):  false,
+		i18n.GetManager().T("palette.settings"): false,
+		i18n.GetManager().T("palette.quit"):     false,
 	}
 	for _, c := range cmds {
 		if _, ok := want[c.Title]; ok {
@@ -72,7 +99,7 @@ func TestBuildPaletteCommandsAlwaysHasNav(t *testing.T) {
 // key.
 func TestQuitCommandReplaysCtrlC(t *testing.T) {
 	for _, c := range BuildCommands(nil, nil, nil) {
-		if c.Title != "Quit Buzón" {
+		if c.Title != i18n.GetManager().T("palette.quit") {
 			continue
 		}
 		msg := c.Action()
@@ -154,7 +181,7 @@ func TestRemoteImagesOfferedOnlyForEmailsThatHaveThem(t *testing.T) {
 	t.Setenv("TERM", "xterm-kitty")
 	offers := func(v *tui.EmailView) bool {
 		for _, c := range BuildCommands(v, nil, nil) {
-			if c.Title == "Load remote images" {
+			if c.Title == i18n.GetManager().T("palette.load_remote_images") {
 				return true
 			}
 		}
@@ -256,7 +283,7 @@ func TestHandleMouseDragsTheScrollbar(t *testing.T) {
 }
 
 // TestHandleMouseClickOnAKeyHintPressesItsKey clicks the key hints under
-// the commands: "enter: run" and "esc: close" press their keys, which the
+// the commands: the run and close hints press their keys, which the
 // root handles as typed (so the palette stays open until it does), and the
 // navigation hint, which could not tell which way to move, does nothing.
 func TestHandleMouseClickOnAKeyHintPressesItsKey(t *testing.T) {
@@ -265,9 +292,9 @@ func TestHandleMouseClickOnAKeyHintPressesItsKey(t *testing.T) {
 	p.Open([]tui.PaletteCommand{{Title: "Only", Action: func() tea.Msg { return "only" }}}, screenW, screenH)
 	lines := strings.Split(ansi.Strip(p.Render("", screenW, screenH)), "\n")
 	for _, tc := range []struct{ label, press string }{
-		{"↑/↓: navigate", ""},
-		{"enter: run", "enter"},
-		{"esc: close", "esc"},
+		{"↑/↓:", ""},
+		{"enter:", "enter"},
+		{"esc:", "esc"},
 	} {
 		x, y := -1, -1
 		for row, line := range lines {

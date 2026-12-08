@@ -22,9 +22,6 @@ const (
 	emailImagesIcon      = ""
 )
 
-// emailRemoteLoadingNote stands in the footer while remote images load.
-const emailRemoteLoadingNote = "loading remote images…"
-
 // emailSizeGap separates an attachment's name from its size.
 const emailSizeGap = "   "
 
@@ -85,25 +82,25 @@ func (m *EmailView) hintsFor(attachmentsFocused bool) []keyHint {
 	switch {
 	case attachmentsFocused:
 		hints := hintsFromEntries([]helpEntry{
-			helpItem("", navArrowsLabel(), "navigate"),
-			helpItem("", keyEnter, "download"),
-			helpItem("", m.attachmentsBackKey(), "back to email body"),
+			helpItem("", navArrowsLabel(), t("key_hints.navigate")),
+			helpItem("", keyEnter, t("email_controls.download")),
+			helpItem("", m.attachmentsBackKey(), t("email_controls.back_to_body")),
 		})
 		return m.withPluginStatus(hints)
 	case m.readOnly:
 		entries := []helpEntry{
-			helpItem("", navArrowsLabel(), "scroll"),
-			helpItem("", joinKeys(kbKey(kb.Global.Cancel, "esc"), replySplitSwitchKey), "back to reply"),
+			helpItem("", navArrowsLabel(), t("email_controls.scroll")),
+			helpItem("", joinKeys(kbKey(kb.Global.Cancel, "esc"), replySplitSwitchKey), t("email_controls.back_to_reply")),
 		}
 		if m.imagesSupported {
-			entries = append(entries, helpItem("", kbKey(kb.Email.ToggleImages, "i"), "toggle images"))
+			entries = append(entries, helpItem("", kbKey(kb.Email.ToggleImages, "i"), t("email_controls.toggle_images")))
 		}
 		return hintsFromEntries(entries)
 	}
 	hints := m.remoteImageHints()
 	hints = append(hints, hintsFromEntries(m.actionEntries())...)
 	if m.imagesSupported {
-		hints = append(hints, hintsFromEntries([]helpEntry{helpItem(emailImagesIcon, kbKey(kb.Email.ToggleImages, "i"), "toggle images")})...)
+		hints = append(hints, hintsFromEntries([]helpEntry{helpItem(emailImagesIcon, kbKey(kb.Email.ToggleImages, "i"), t("email_controls.toggle_images"))})...)
 	}
 	for _, pk := range m.pluginKeyBindings {
 		hints = append(hints, keyHint{Key: pk.Key, Desc: pk.Description, Press: pressForLabel(pk.Key)})
@@ -118,22 +115,22 @@ func (m *EmailView) hintsFor(attachmentsFocused bool) []keyHint {
 func (m *EmailView) actionEntries() []helpEntry {
 	kb := config.Keybinds
 	entries := []helpEntry{
-		helpItem(emailReplyIcon, kbKey(kb.Email.Reply, "r"), "reply"),
-		helpItem(emailForwardIcon, kbKey(kb.Email.ReplyAll, "shift+r"), "reply all"),
-		helpItem(emailForwardIcon, kbKey(kb.Email.Forward, "f"), "forward"),
-		helpItem(emailDeleteIcon, kbKey(kb.Email.Delete, "d"), "delete"),
-		helpItem(emailArchiveIcon, kbKey(kb.Email.Archive, "a"), "archive"),
+		helpItem(emailReplyIcon, kbKey(kb.Email.Reply, "r"), t("email_controls.reply")),
+		helpItem(emailForwardIcon, kbKey(kb.Email.ReplyAll, "shift+r"), t("email_controls.reply_all")),
+		helpItem(emailForwardIcon, kbKey(kb.Email.Forward, "f"), t("email_controls.forward")),
+		helpItem(emailDeleteIcon, kbKey(kb.Email.Delete, "d"), t("email_controls.delete")),
+		helpItem(emailArchiveIcon, kbKey(kb.Email.Archive, "a"), t("email_controls.archive")),
 	}
 	if len(m.email.Attachments) > 0 {
-		entries = append(entries, helpItem(emailAttachmentsIcon, kbKey(kb.Email.FocusAttachments, "tab"), "focus attachments"))
+		entries = append(entries, helpItem(emailAttachmentsIcon, kbKey(kb.Email.FocusAttachments, "tab"), t("email_controls.focus_attachments")))
 	}
 	if !m.isPreviewMode {
-		entries = append(entries, helpItem(emailBackIcon, kbKey(kb.Global.Cancel, "esc"), "back to inbox"))
+		entries = append(entries, helpItem(emailBackIcon, kbKey(kb.Global.Cancel, "esc"), t("email_controls.back_to_inbox")))
 	}
 	if m.isPatch && m.patchInfo != nil && m.patchInfo.HasDiff {
-		entries = append(entries, helpItem(emailApplyPatchIcon, kbKey(kb.Email.ApplyPatch, "p"), "apply patch"))
+		entries = append(entries, helpItem(emailApplyPatchIcon, kbKey(kb.Email.ApplyPatch, "p"), t("email_controls.apply_patch")))
 	}
-	return append(entries, helpItem(emailSendPatchIcon, kbKey(kb.Email.SendPatch, "P"), "send patch"))
+	return append(entries, helpItem(emailSendPatchIcon, kbKey(kb.Email.SendPatch, "P"), t("email_controls.send_patch")))
 }
 
 // remoteImageHints is the hint for the email's remote images, when the
@@ -146,11 +143,11 @@ func (m *EmailView) remoteImageHints() []keyHint {
 	var entry helpEntry
 	switch {
 	case m.remoteImagesLoading:
-		return []keyHint{{Desc: emailRemoteLoadingNote}}
+		return []keyHint{{Desc: t("email_controls.loading_remote_images")}}
 	case !m.showRemoteImages && m.remoteImageCount > 0:
-		entry = helpItem(emailImagesIcon, m.loadRemoteImagesKey(), "load remote images")
+		entry = helpItem(emailImagesIcon, m.loadRemoteImagesKey(), t("email_controls.load_remote_images"))
 	case m.showRemoteImages && len(m.remoteFailed) > 0:
-		entry = helpItem(emailImagesIcon, m.loadRemoteImagesKey(), "retry remote images")
+		entry = helpItem(emailImagesIcon, m.loadRemoteImagesKey(), t("email_controls.retry_remote_images"))
 	default:
 		return nil
 	}

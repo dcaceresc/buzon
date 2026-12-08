@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/i18n"
 	"github.com/dcaceresc/buzon/view"
 )
 
@@ -23,6 +24,24 @@ import (
 func (m *EmailView) renderHelp() string {
 	lines := strings.Split(ansi.Strip(m.View().Content), "\n")
 	return strings.Join(lines[max(0, len(lines)-len(m.chrome().footer)):], "\n")
+}
+
+func TestReaderControlsFollowTheInterfaceLanguage(t *testing.T) {
+	manager := i18n.GetManager()
+	previous := manager.GetLanguage()
+	t.Cleanup(func() { _ = manager.SetLanguage(previous) })
+	reader := NewEmailView(fetcher.Email{Body: "Message", BodyMIMEType: "text/plain"}, 0, 150, 32, MailboxInbox, false)
+	_ = reader.renderHelp() // Exercise the layout cache across a language change.
+	if err := manager.SetLanguage("es"); err != nil {
+		t.Fatal(err)
+	}
+
+	footer := reader.renderHelp()
+	for _, text := range []string{"responder", "responder a todos", "reenviar", "archivar", "volver a la bandeja"} {
+		if !strings.Contains(footer, text) {
+			t.Errorf("reader footer is missing %q: %q", text, footer)
+		}
+	}
 }
 
 func TestRemoteImagePermissionIsPerMessageView(t *testing.T) {
@@ -445,7 +464,7 @@ func TestEmailViewLoadsRemoteImagesWhenItOpens(t *testing.T) {
 			if cmd == nil || !ev.remoteImagesLoading {
 				t.Fatal("the email did not start loading its remote images")
 			}
-			if help := ev.renderHelp(); !strings.Contains(help, emailRemoteLoadingNote) {
+			if help := ev.renderHelp(); !strings.Contains(help, "loading remote images…") {
 				t.Fatalf("the footer does not say that the remote images are loading: %q", help)
 			}
 			loaded, ok := cmd().(remoteImagesLoadedMsg)

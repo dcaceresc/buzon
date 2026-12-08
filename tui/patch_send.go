@@ -112,7 +112,7 @@ func (m *PatchSend) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case patchPreviewMsg:
 		m.working = false
 		if msg.err != nil {
-			m.errMsg = fmt.Sprintf("Error generating patch: %v", msg.err)
+			m.errMsg = fmt.Sprintf(i18nT("patch_controls.generation_failed"), msg.err)
 			return m, nil
 		}
 		m.errMsg = ""
@@ -124,7 +124,7 @@ func (m *PatchSend) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case patchCheckedMsg:
 		m.working = false
 		if msg.err != nil {
-			m.errMsg = fmt.Sprintf("Error generating patch: %v", msg.err)
+			m.errMsg = fmt.Sprintf(i18nT("patch_controls.generation_failed"), msg.err)
 			return m, nil
 		}
 		send := msg.send
@@ -263,7 +263,7 @@ func (m *PatchSend) previewPatch() tea.Cmd {
 	repoDir := strings.TrimSpace(m.repoInput.Value())
 	commitRange := strings.TrimSpace(m.commitInput.Value())
 	if repoDir == "" || commitRange == "" {
-		m.errMsg = "Repository and commit range are required"
+		m.errMsg = i18nT("patch_controls.repo_commit_required")
 		return nil
 	}
 	m.working = true
@@ -295,21 +295,21 @@ func (m *PatchSend) sendPatch() tea.Cmd {
 	cc := strings.TrimSpace(m.ccInput.Value())
 
 	if repoDir == "" {
-		m.errMsg = "Repository path is required"
+		m.errMsg = i18nT("patch_controls.repo_required")
 		return nil
 	}
 	if commitRange == "" {
-		m.errMsg = "Commit range is required"
+		m.errMsg = i18nT("patch_controls.range_required")
 		return nil
 	}
 	if to == "" {
-		m.errMsg = "Recipient (To) is required"
+		m.errMsg = i18nT("patch_controls.recipient_required")
 		return nil
 	}
 
 	absRepo, err := filepath.Abs(repoDir)
 	if err != nil {
-		m.errMsg = fmt.Sprintf("Invalid repo path: %v", err)
+		m.errMsg = fmt.Sprintf(i18nT("patch_controls.repo_invalid"), err)
 		return nil
 	}
 
@@ -356,7 +356,7 @@ func (m *PatchSend) View() tea.View {
 		Foreground(t.AccentText).
 		Background(t.AccentDark).
 		Padding(0, 1).
-		Render(" 📮 Send Git Patch ")
+		Render(i18nT("patch_controls.title"))
 
 	b.WriteString(title)
 	b.WriteString("\n\n")
@@ -364,10 +364,10 @@ func (m *PatchSend) View() tea.View {
 	// Account selector
 	if len(m.accounts) > 0 {
 		acc := &m.accounts[min(m.selectedAccount, len(m.accounts)-1)]
-		from := "From: " + acc.FormatFromHeader()
+		from := i18nT("patch_controls.from") + acc.FormatFromHeader()
 		fromStyle := lipgloss.NewStyle().Foreground(t.Secondary)
 		if m.focusIndex == psFocusFrom {
-			from = "From: ‹ " + acc.FormatFromHeader() + " ›"
+			from = i18nT("patch_controls.from_selected") + acc.FormatFromHeader() + " ›"
 			fromStyle = lipgloss.NewStyle().Foreground(t.Accent).Bold(true)
 		}
 		b.WriteString(fromStyle.Render(m.wrapToWidth(from)))
@@ -385,11 +385,11 @@ func (m *PatchSend) View() tea.View {
 	if m.focusIndex == psFocusSend {
 		buttonStyle = lipgloss.NewStyle().Foreground(t.Accent).Bold(true)
 	}
-	b.WriteString(buttonStyle.Render("[ Send Patch ]"))
+	b.WriteString(buttonStyle.Render(i18nT("patch_controls.send_button")))
 	b.WriteString("\n\n")
 
 	if m.working {
-		b.WriteString(lipgloss.NewStyle().Foreground(t.Secondary).PaddingLeft(2).Render("Generating patch…"))
+		b.WriteString(lipgloss.NewStyle().Foreground(t.Secondary).PaddingLeft(2).Render(i18nT("patch_controls.generating")))
 		b.WriteString("\n\n")
 	}
 
@@ -406,13 +406,13 @@ func (m *PatchSend) View() tea.View {
 
 	// Help
 	items := []helpEntry{
-		helpItem("", joinKeys("tab", navArrowsLabel()), "navigate"),
-		helpItem("", keyEnter, "send"),
-		helpItem("", "ctrl+p", "preview"),
-		helpItem("", cancelKey(), "cancel"),
+		helpItem("", joinKeys("tab", navArrowsLabel()), i18nT("patch_controls.navigate")),
+		helpItem("", keyEnter, i18nT("patch_controls.send")),
+		helpItem("", "ctrl+p", i18nT("patch_controls.preview")),
+		helpItem("", cancelKey(), i18nT("patch_controls.cancel")),
 	}
 	if m.focusIndex == psFocusFrom {
-		items = append(items, helpItem("", "←/→", "account"))
+		items = append(items, helpItem("", "←/→", i18nT("patch_controls.account")))
 	}
 	b.WriteString(helpStyle.Render(m.wrapToWidth(joinHelp(items...))))
 
@@ -427,7 +427,7 @@ func (m *PatchSend) previewView() tea.View {
 		Foreground(t.AccentText).
 		Background(t.AccentDark).
 		Padding(0, 1).
-		Render(" 📮 Patch Preview ")
+		Render(i18nT("patch_controls.preview_title"))
 
 	b.WriteString(title)
 	b.WriteString("\n\n")
@@ -435,8 +435,8 @@ func (m *PatchSend) previewView() tea.View {
 	b.WriteString("\n\n")
 
 	help := helpStyle.Render(m.wrapToWidth(joinHelp(
-		helpItem("", navArrowsLabel(), "scroll"),
-		helpItem("", cancelKey(), "back to form"),
+		helpItem("", navArrowsLabel(), i18nT("patch_controls.scroll")),
+		helpItem("", cancelKey(), i18nT("patch_controls.back_to_form")),
 	)))
 	b.WriteString(help)
 

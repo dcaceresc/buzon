@@ -3,6 +3,8 @@ package i18n
 import (
 	"fmt"
 	"sync"
+
+	"github.com/dcaceresc/buzon/config"
 )
 
 var (
@@ -25,7 +27,8 @@ func Init(defaultLang string) error {
 	var initErr error
 
 	managerOnce.Do(func() {
-		bundle := NewBundle(defaultLang)
+		// English is the base catalog for strings missing in the selected language.
+		bundle := NewBundle("en")
 
 		// Load all embedded translations
 		if err := LoadTranslations(bundle); err != nil {
@@ -57,8 +60,7 @@ func Init(defaultLang string) error {
 // GetManager returns the global manager instance.
 func GetManager() *Manager {
 	if globalManager == nil {
-		// Auto-initialize with English if not yet initialized
-		_ = Init("en")
+		_ = Init(config.DefaultLanguage)
 	}
 	return globalManager
 }

@@ -17,6 +17,9 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
+// DefaultLanguage is the interface language for a profile without a preference.
+const DefaultLanguage = "es"
+
 const keyringServiceName = "buzon-email-client"
 
 const (
@@ -201,10 +204,10 @@ func (c *Config) GetDateFormat() string {
 	return translateDateFormat(f)
 }
 
-// GetLanguage returns the configured language code, defaulting to "en".
+// GetLanguage returns the configured interface language or the default.
 func (c *Config) GetLanguage() string {
 	if c.Language == "" {
-		return "en"
+		return DefaultLanguage
 	}
 	return c.Language
 }
@@ -257,6 +260,24 @@ func translateDateFormat(f string) string {
 		}
 	}
 	return b.String()
+}
+
+// inferSavedIMAPProvider recovers older IMAP profiles saved without a provider.
+func inferSavedIMAPProvider(protocol, provider, username string) string {
+	if provider != "" || (protocol != "" && protocol != "imap") {
+		return provider
+	}
+	_, domain, _ := strings.Cut(strings.TrimSpace(username), "@")
+	switch strings.ToLower(domain) {
+	case "gmail.com", "googlemail.com":
+		return ProviderGmail
+	case "icloud.com", "me.com", "mac.com":
+		return ProviderICloud
+	case "outlook.com", "hotmail.com", "live.com", "msn.com":
+		return "outlook"
+	default:
+		return ""
+	}
 }
 
 // GetIMAPServer returns the IMAP server address for the account.
@@ -827,7 +848,7 @@ func LoadConfig() (*Config, error) {
 			ID:                 rawAcc.ID,
 			Name:               rawAcc.Name,
 			Email:              rawAcc.Email,
-			ServiceProvider:    rawAcc.ServiceProvider,
+			ServiceProvider:    inferSavedIMAPProvider(rawAcc.Protocol, rawAcc.ServiceProvider, rawAcc.Email),
 			FetchEmail:         rawAcc.FetchEmail,
 			SendAsEmail:        rawAcc.SendAsEmail,
 			IMAPServer:         rawAcc.IMAPServer,

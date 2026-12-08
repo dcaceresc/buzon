@@ -554,7 +554,7 @@ func settingsTip(text string, hidden bool) string {
 	if hidden || text == "" {
 		return ""
 	}
-	return "\n" + lsStyles.tip.Render("Tip: "+text)
+	return "\n" + lsStyles.tip.Render(t("settings_tips.prefix")+text)
 }
 
 // wrapBlock word-wraps s to width cells (width <= 0 leaves s untouched).

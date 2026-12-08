@@ -337,7 +337,7 @@ func renderCalendarInvite(event *calendar.Event, width int) string {
 	if width > 0 {
 		cardWidth = min(width, emailInviteMaxWidth)
 	}
-	card := Panel{Title: emailInviteGlyph + " Meeting Invite", Width: cardWidth, Height: panelMinBorderHeight, PadX: 1, Focused: true}
+	card := Panel{Title: emailInviteGlyph + t("calendar_invite.title"), Width: cardWidth, Height: panelMinBorderHeight, PadX: 1, Focused: true}
 	_, _, innerWidth, _ := card.Inner()
 	card.Lines = calendarInviteLines(event, innerWidth)
 	card.Height = len(card.Lines) + 2
@@ -352,13 +352,13 @@ func renderCalendarInvite(event *calendar.Event, width int) string {
 // the event's fields become spaces, so every field keeps to its row.
 func calendarInviteLines(event *calendar.Event, width int) []string {
 	lines := []string{
-		"Title:    " + normalizeInboxRowText(event.Summary),
-		"When:     " + formatEventTime(event.Start, event.End),
+		t("calendar_invite.event_title") + normalizeInboxRowText(event.Summary),
+		t("calendar_invite.when") + formatEventTime(event.Start, event.End),
 	}
 	if event.Location != "" {
-		lines = append(lines, "Where:    "+normalizeInboxRowText(event.Location))
+		lines = append(lines, t("calendar_invite.where")+normalizeInboxRowText(event.Location))
 	}
-	lines = append(lines, normalizeInboxRowText(fmt.Sprintf("Organizer: %s", event.Organizer)))
+	lines = append(lines, normalizeInboxRowText(fmt.Sprintf(t("calendar_invite.organizer"), event.Organizer)))
 	if event.Description != "" {
 		text := truncateString(normalizeInboxRowText(event.Description), 100)
 		desc := strings.Split(lipgloss.Wrap(text, max(1, width), ""), "\n")
@@ -366,7 +366,7 @@ func calendarInviteLines(event *calendar.Event, width int) []string {
 		lines = append(lines, desc[:min(len(desc), emailInviteDescLines)]...)
 	}
 	kb := config.Keybinds
-	rsvp := fmt.Sprintf("Press %s:Accept  %s:Decline  %s:Tentative",
+	rsvp := fmt.Sprintf(t("calendar_invite.rsvp"),
 		kbKey(kb.Email.RsvpAccept, "1"), kbKey(kb.Email.RsvpDecline, "2"), kbKey(kb.Email.RsvpTentative, "3"))
 	return append(lines, "", emailViewStyles.rsvp.Render(rsvp))
 }

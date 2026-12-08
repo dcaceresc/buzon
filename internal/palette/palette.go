@@ -6,6 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/export"
+	"github.com/dcaceresc/buzon/i18n"
 	"github.com/dcaceresc/buzon/tui"
 )
 
@@ -157,7 +158,7 @@ func BuildCommands(current tea.Model, folderInbox *tui.FolderInbox, cfg *config.
 	switch v := current.(type) {
 	case *tui.Composer:
 		cmds = append(cmds,
-			tui.PaletteCommand{Title: "Toggle CC/BCC fields", Keywords: "cc bcc carbon copy blind show hide", Action: func() tea.Msg { return tui.ToggleCcBccMsg{} }},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.toggle_cc_bcc"), Keywords: "cc bcc carbon copy blind show hide", Action: func() tea.Msg { return tui.ToggleCcBccMsg{} }},
 		)
 	case *tui.EmailView:
 		loadRemoteImagesKey := kb.Email.LoadRemoteImages
@@ -165,52 +166,52 @@ func BuildCommands(current tea.Model, folderInbox *tui.FolderInbox, cfg *config.
 			loadRemoteImagesKey = "I"
 		}
 		cmds = append(cmds,
-			tui.PaletteCommand{Title: "Reply", Hint: kb.Email.Reply, Keywords: "respond answer", Action: KeyAction(kb.Email.Reply)},
-			tui.PaletteCommand{Title: "Forward", Hint: kb.Email.Forward, Keywords: "fwd send on", Action: KeyAction(kb.Email.Forward)},
-			tui.PaletteCommand{Title: "Archive email", Hint: kb.Email.Archive, Keywords: "file store", Action: KeyAction(kb.Email.Archive)},
-			tui.PaletteCommand{Title: "Delete email", Hint: kb.Email.Delete, Keywords: "trash remove", Action: KeyAction(kb.Email.Delete)},
-			tui.PaletteCommand{Title: "Toggle images", Hint: kb.Email.ToggleImages, Keywords: "pictures show hide", Action: KeyAction(kb.Email.ToggleImages)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.reply"), Hint: kb.Email.Reply, Keywords: "respond answer", Action: KeyAction(kb.Email.Reply)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.forward"), Hint: kb.Email.Forward, Keywords: "fwd send on", Action: KeyAction(kb.Email.Forward)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.archive_email"), Hint: kb.Email.Archive, Keywords: "file store", Action: KeyAction(kb.Email.Archive)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.delete_email"), Hint: kb.Email.Delete, Keywords: "trash remove", Action: KeyAction(kb.Email.Delete)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.toggle_images"), Hint: kb.Email.ToggleImages, Keywords: "pictures show hide", Action: KeyAction(kb.Email.ToggleImages)},
 		)
 		if v.OffersRemoteImages() {
 			cmds = append(cmds,
-				tui.PaletteCommand{Title: "Load remote images", Hint: loadRemoteImagesKey, Keywords: "remote content privacy tracking", Action: KeyAction(loadRemoteImagesKey)},
+				tui.PaletteCommand{Title: i18n.GetManager().T("palette.load_remote_images"), Hint: loadRemoteImagesKey, Keywords: "remote content privacy tracking", Action: KeyAction(loadRemoteImagesKey)},
 			)
 		}
 		if !v.IsPreviewMode() && splitEnabled {
 			cmds = append(cmds,
-				tui.PaletteCommand{Title: "Change to split view", Keywords: "split pane preview side by side layout", Action: func() tea.Msg { return tui.OpenSplitFromFullscreenMsg{} }},
+				tui.PaletteCommand{Title: i18n.GetManager().T("palette.enable_split"), Keywords: "split pane preview side by side layout", Action: func() tea.Msg { return tui.OpenSplitFromFullscreenMsg{} }},
 			)
 		}
 		cmds = append(cmds, EmailExportCommands(v, folderInbox)...)
 	case *tui.Inbox, *tui.FolderInbox:
 		cmds = append(cmds,
-			tui.PaletteCommand{Title: "Refresh", Hint: kb.Inbox.Refresh, Keywords: "reload sync fetch", Action: KeyAction(kb.Inbox.Refresh)},
-			tui.PaletteCommand{Title: "Search mail", Hint: kb.Inbox.Search, Keywords: "find query", Action: KeyAction(kb.Inbox.Search)},
-			tui.PaletteCommand{Title: "Filter", Hint: kb.Inbox.Filter, Keywords: "narrow", Action: KeyAction(kb.Inbox.Filter)},
-			tui.PaletteCommand{Title: "Toggle threaded view", Hint: kb.Inbox.ToggleThreaded, Keywords: "conversation thread", Action: KeyAction(kb.Inbox.ToggleThreaded)},
-			tui.PaletteCommand{Title: "Select / visual mode", Hint: kb.Inbox.VisualMode, Keywords: "multi batch", Action: KeyAction(kb.Inbox.VisualMode)},
-			tui.PaletteCommand{Title: "Archive selected", Hint: kb.Inbox.Archive, Keywords: "file store", Action: KeyAction(kb.Inbox.Archive)},
-			tui.PaletteCommand{Title: "Delete selected", Hint: kb.Inbox.Delete, Keywords: "trash remove", Action: KeyAction(kb.Inbox.Delete)},
-			tui.PaletteCommand{Title: "Move to folder", Hint: kb.Folder.Move, Keywords: "file relocate", Action: KeyAction(kb.Folder.Move)},
-			tui.PaletteCommand{Title: "Jump to folder", Keywords: "navigate switch folder go", Action: func() tea.Msg { return tui.JumpToFolderMsg{} }},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.refresh"), Hint: kb.Inbox.Refresh, Keywords: "reload sync fetch", Action: KeyAction(kb.Inbox.Refresh)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.search"), Hint: kb.Inbox.Search, Keywords: "find query", Action: KeyAction(kb.Inbox.Search)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.filter"), Hint: kb.Inbox.Filter, Keywords: "narrow", Action: KeyAction(kb.Inbox.Filter)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.toggle_threaded"), Hint: kb.Inbox.ToggleThreaded, Keywords: "conversation thread", Action: KeyAction(kb.Inbox.ToggleThreaded)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.visual_mode"), Hint: kb.Inbox.VisualMode, Keywords: "multi batch", Action: KeyAction(kb.Inbox.VisualMode)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.archive_selected"), Hint: kb.Inbox.Archive, Keywords: "file store", Action: KeyAction(kb.Inbox.Archive)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.delete_selected"), Hint: kb.Inbox.Delete, Keywords: "trash remove", Action: KeyAction(kb.Inbox.Delete)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.move_to_folder"), Hint: kb.Folder.Move, Keywords: "file relocate", Action: KeyAction(kb.Folder.Move)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.jump_to_folder"), Keywords: "navigate switch folder go", Action: func() tea.Msg { return tui.JumpToFolderMsg{} }},
 		)
 		if fi, ok := current.(*tui.FolderInbox); ok && fi.HasSplitPreview() {
 			if fi.IsVerticalSplit() {
 				cmds = append(cmds,
-					tui.PaletteCommand{Title: "Change layout to horizontal", Keywords: "split pane orientation layout side by side", Action: func() tea.Msg { return tui.ToggleSplitOrientationMsg{} }},
+					tui.PaletteCommand{Title: i18n.GetManager().T("palette.horizontal"), Keywords: "split pane orientation layout side by side", Action: func() tea.Msg { return tui.ToggleSplitOrientationMsg{} }},
 				)
 			} else {
 				cmds = append(cmds,
-					tui.PaletteCommand{Title: "Change layout to vertical", Keywords: "split pane orientation layout stacked top bottom", Action: func() tea.Msg { return tui.ToggleSplitOrientationMsg{} }},
+					tui.PaletteCommand{Title: i18n.GetManager().T("palette.vertical"), Keywords: "split pane orientation layout stacked top bottom", Action: func() tea.Msg { return tui.ToggleSplitOrientationMsg{} }},
 				)
 			}
 			cmds = append(cmds,
-				tui.PaletteCommand{Title: "Open in full screen", Keywords: "fullscreen full screen maximize expand", Action: func() tea.Msg { return tui.OpenFullscreenFromSplitMsg{} }},
+				tui.PaletteCommand{Title: i18n.GetManager().T("palette.fullscreen"), Keywords: "fullscreen full screen maximize expand", Action: func() tea.Msg { return tui.OpenFullscreenFromSplitMsg{} }},
 			)
 			if ev := fi.GetPreviewPane(); ev != nil {
 				if ev.OffersRemoteImages() {
 					cmds = append(cmds,
-						tui.PaletteCommand{Title: "Load remote images", Keywords: "remote content privacy tracking preview", Action: func() tea.Msg { return tui.LoadRemoteImagesMsg{} }},
+						tui.PaletteCommand{Title: i18n.GetManager().T("palette.load_remote_images"), Keywords: "remote content privacy tracking preview", Action: func() tea.Msg { return tui.LoadRemoteImagesMsg{} }},
 					)
 				}
 				cmds = append(cmds, EmailExportCommands(ev, folderInbox)...)
@@ -219,15 +220,15 @@ func BuildCommands(current tea.Model, folderInbox *tui.FolderInbox, cfg *config.
 	}
 
 	cmds = append(cmds,
-		tui.PaletteCommand{Title: "Compose new email", Keywords: "write new mail send", Action: func() tea.Msg { return tui.GoToSendMsg{} }},
-		tui.PaletteCommand{Title: "Go to Inbox", Keywords: "mail folders", Action: func() tea.Msg { return tui.GoToInboxMsg{} }},
-		tui.PaletteCommand{Title: "Drafts", Keywords: "saved unsent", Action: func() tea.Msg { return tui.GoToDraftsMsg{} }},
-		tui.PaletteCommand{Title: "Plugin marketplace", Keywords: "plugins install extensions", Action: func() tea.Msg { return tui.GoToMarketplaceMsg{} }},
-		tui.PaletteCommand{Title: "Settings", Keywords: "preferences config accounts theme", Action: func() tea.Msg { return tui.GoToSettingsMsg{} }},
-		tui.PaletteCommand{Title: "Main menu", Keywords: "home start choice", Action: func() tea.Msg { return tui.GoToChoiceMenuMsg{} }},
+		tui.PaletteCommand{Title: i18n.GetManager().T("palette.compose"), Keywords: "write new mail send", Action: func() tea.Msg { return tui.GoToSendMsg{} }},
+		tui.PaletteCommand{Title: i18n.GetManager().T("palette.inbox"), Keywords: "mail folders", Action: func() tea.Msg { return tui.GoToInboxMsg{} }},
+		tui.PaletteCommand{Title: i18n.GetManager().T("palette.drafts"), Keywords: "saved unsent", Action: func() tea.Msg { return tui.GoToDraftsMsg{} }},
+		tui.PaletteCommand{Title: i18n.GetManager().T("palette.marketplace"), Keywords: "plugins install extensions", Action: func() tea.Msg { return tui.GoToMarketplaceMsg{} }},
+		tui.PaletteCommand{Title: i18n.GetManager().T("palette.settings"), Keywords: "preferences config accounts theme", Action: func() tea.Msg { return tui.GoToSettingsMsg{} }},
+		tui.PaletteCommand{Title: i18n.GetManager().T("palette.main_menu"), Keywords: "home start choice", Action: func() tea.Msg { return tui.GoToChoiceMenuMsg{} }},
 		// Quit replays ctrl+c so it takes the app's normal quit path, which
 		// saves an open draft and shuts the service down before exiting.
-		tui.PaletteCommand{Title: "Quit Buzón", Hint: quitBinding, Keywords: "exit close", Action: KeyAction(quitBinding)},
+		tui.PaletteCommand{Title: i18n.GetManager().T("palette.quit"), Hint: quitBinding, Keywords: "exit close", Action: KeyAction(quitBinding)},
 	)
 	return cmds
 }
@@ -259,16 +260,16 @@ func EmailExportCommands(ev *tui.EmailView, folderInbox *tui.FolderInbox) []tui.
 	}
 
 	formatCommands := []tui.PaletteCommand{
-		{Title: "Export as HTML", Keywords: "export save html file", Action: exportAction("html")},
-		{Title: "Export as Markdown", Keywords: "export save markdown md file", Action: exportAction("markdown")},
-		{Title: "Export as EML", Keywords: "export save eml raw rfc822 original file", Action: exportAction("eml")},
+		{Title: i18n.GetManager().T("palette.export_html"), Keywords: "export save html file", Action: exportAction("html")},
+		{Title: i18n.GetManager().T("palette.export_markdown"), Keywords: "export save markdown md file", Action: exportAction("markdown")},
+		{Title: i18n.GetManager().T("palette.export_eml"), Keywords: "export save eml raw rfc822 original file", Action: exportAction("eml")},
 	}
 
 	return []tui.PaletteCommand{
-		{Title: "Export as…", Keywords: "export save html markdown md eml raw rfc822 original file", Action: func() tea.Msg {
+		{Title: i18n.GetManager().T("palette.export_as"), Keywords: "export save html markdown md eml raw rfc822 original file", Action: func() tea.Msg {
 			return tui.OpenPaletteMsg{Commands: formatCommands}
 		}},
-		{Title: "Open in browser", Keywords: "open browser web view original", Action: openInBrowserAction},
+		{Title: i18n.GetManager().T("palette.open_in_browser"), Keywords: "open browser web view original", Action: openInBrowserAction},
 	}
 }
 

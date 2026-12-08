@@ -43,14 +43,6 @@ func resolveAccount(fromEmail string) (*config.Config, *config.Account, error) {
 		return nil, nil, fmt.Errorf("could not load config: %w", err)
 	}
 
-	// Initialize i18n if not already initialized, set language based on configuration/env
-	// GetManager() auto-initializes with English if not already initialized
-	if i18n.GetManager() == nil {
-		if err := i18n.Init("en"); err != nil {
-			fprintf(ErrOut, "warning: failed to initialize i18n: %v\n", err)
-		}
-	}
-
 	if manager := i18n.GetManager(); manager != nil {
 		lang := i18n.DetectLanguage(cfg)
 		if err := manager.SetLanguage(lang); err != nil {

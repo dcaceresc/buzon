@@ -383,36 +383,7 @@ Simple in-memory string cache with RWMutex for thread safety.
 
 **File:** `detector.go`
 
-Detection priority:
-
-1. **Config file:** `language = "uk"` in `~/.config/buzon/config.toml`
-2. **Environment:** `LANG`, `LC_ALL`, `LC_MESSAGES`
-3. **System locale:** OS-specific detection
-4. **Default:** Falls back to `"en"`
-
-```go
-func DetectLanguage(cfg *config.Config) string {
-    // 1. Check config
-    if cfg.Language != "" && isValidLanguage(cfg.Language) {
-        return cfg.Language
-    }
-    
-    // 2. Check environment
-    if lang := detectFromEnv(); lang != "" {
-        return lang
-    }
-    
-    // 3. Check system
-    if lang := detectFromSystem(); lang != "" {
-        return lang
-    }
-    
-    // 4. Default
-    return "en"
-}
-```
-
-Normalizes language codes: `en_US.UTF-8` → `en`, `uk_UA` → `uk`
+Buzón uses the saved `language` in `~/.config/buzon/config.json`. A profile without a saved language starts in Spanish (`es`). Regional codes such as `en_US.UTF-8` are normalized to `en`.
 
 ## Adding/Editing Languages
 

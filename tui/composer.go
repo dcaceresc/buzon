@@ -557,7 +557,7 @@ func (m *Composer) installPGPKeyCmd(email string) tea.Cmd {
 	return func() tea.Msg {
 		cfgDir, err := config.GetConfigDir()
 		if err != nil {
-			return pgpKeyInstalledMsg{email: email, notice: NotifyMsg{Message: "PGP: could not determine config directory"}}
+			return pgpKeyInstalledMsg{email: email, notice: NotifyMsg{Message: t("editor_labels.pgp_config_missing")}}
 		}
 		pgpDir := cfgDir + "/pgp"
 		entity, err := pgp.LookupWKD(email)
@@ -567,7 +567,7 @@ func (m *Composer) installPGPKeyCmd(email string) tea.Cmd {
 		if err := pgp.CacheWKDKey(pgpDir, email, entity); err != nil {
 			return pgpKeyInstalledMsg{email: email, notice: NotifyMsg{Message: fmt.Sprintf("PGP: could not save key for %s", email)}}
 		}
-		return pgpKeyInstalledMsg{email: email, ok: true, notice: InfoNotifyMsg{Message: fmt.Sprintf("PGP key downloaded for %s", email), Duration: 2}}
+		return pgpKeyInstalledMsg{email: email, ok: true, notice: InfoNotifyMsg{Message: fmt.Sprintf(t("editor_labels.pgp_downloaded"), email), Duration: 2}}
 	}
 }
 
@@ -1179,7 +1179,7 @@ func (m *Composer) Update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		}
 		if msg.source == "wkd" {
 			return m, func() tea.Msg {
-				return InfoNotifyMsg{Message: fmt.Sprintf("PGP key found for %s", msg.email), Duration: 2}
+				return InfoNotifyMsg{Message: fmt.Sprintf(t("editor_labels.pgp_found"), msg.email), Duration: 2}
 			}
 		}
 		return m, nil

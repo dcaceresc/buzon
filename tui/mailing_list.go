@@ -27,13 +27,13 @@ func NewMailingListEditor() *MailingListEditor {
 	tiStyles := ThemedTextInputStyles()
 
 	name := textinput.New()
-	name.Placeholder = "e.g., Team"
+	name.Placeholder = t("editor_labels.mailing_list_name_example")
 	name.Prompt = "" // the label column names the field instead
 	name.SetStyles(tiStyles)
 	name.Focus()
 
 	addr := textinput.New()
-	addr.Placeholder = "e.g., alice@example.com, bob@example.com"
+	addr.Placeholder = t("editor_labels.mailing_list_email_example")
 	addr.Prompt = "" // the label column names the field instead
 	addr.SetStyles(tiStyles)
 

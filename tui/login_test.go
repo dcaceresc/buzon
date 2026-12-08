@@ -9,7 +9,72 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/dcaceresc/buzon/i18n"
 )
+
+func TestAddAccountShowsSpanishHelp(t *testing.T) {
+	manager := i18n.GetManager()
+	t.Cleanup(func() { _ = manager.SetLanguage("en") })
+	if err := manager.SetLanguage("es"); err != nil {
+		t.Fatal(err)
+	}
+
+	m := NewLogin(false)
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	for _, tc := range []struct {
+		field int
+		text  string
+	}{
+		{inputProtocol, "Usa ←/→ para elegir el protocolo"},
+		{inputPassword, "Tu contraseña"},
+	} {
+		m.focusField(tc.field)
+		view := m.View().Content
+		if !strings.Contains(ansi.Strip(view), tc.text) {
+			t.Errorf("field %d is missing help %q", tc.field, tc.text)
+		}
+		footer := footerText(view)
+		for _, hint := range []string{"tab: siguiente campo", "esc: atrás"} {
+			if !strings.Contains(footer, hint) {
+				t.Errorf("field %d footer %q is missing %q", tc.field, footer, hint)
+			}
+		}
+	}
+}
+
+func TestLoginRequiresIMAPProviderBeforeSaving(t *testing.T) {
+	for _, provider := range []string{"", " ", "unknown"} {
+		t.Run(provider, func(t *testing.T) {
+			m := sizedLogin(100, 30)
+			m.inputs[inputProvider].SetValue(provider)
+			visible := m.visibleFields()
+			m.focusField(visible[len(visible)-1])
+
+			_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+			if cmd != nil {
+				if _, saves := cmd().(Credentials); saves {
+					t.Fatal("account was saved with an invalid provider")
+				}
+			}
+			if m.focusIndex != inputProvider || !strings.Contains(ansi.Strip(m.View().Content), "Choose a provider:") {
+				t.Fatal("expected the provider to be focused with a validation message")
+			}
+
+			m.inputs[inputProvider].SetValue(" Gmail ")
+			m.updateFlags()
+			visible = m.visibleFields()
+			m.focusField(visible[len(visible)-1])
+			_, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+			if cmd == nil {
+				t.Fatal("account with a valid provider was not submitted")
+			}
+			creds, ok := cmd().(Credentials)
+			if !ok || creds.Provider != "gmail" {
+				t.Fatalf("expected Gmail credentials, got %#v", creds)
+			}
+		})
+	}
+}
 
 func TestLoginProtocolControlCycles(t *testing.T) {
 	m := NewLogin(true)
