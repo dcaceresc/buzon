@@ -20,7 +20,7 @@ func WatchGoogleChat(ctx context.Context, args daemonrpc.WatchGoogleChatParams, 
 	defer client.Close()
 	stop := context.AfterFunc(ctx, func() { _ = client.Close() })
 	defer stop()
-	if err := client.CallTimeout(daemonrpc.MethodWatchGoogleChat, args, nil, 5*time.Second); err != nil {
+	if err := client.CallTimeout(daemonrpc.MethodWatchGoogleChatAccount, args, nil, 5*time.Second); err != nil {
 		return
 	}
 

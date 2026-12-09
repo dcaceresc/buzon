@@ -28,9 +28,10 @@ import (
 // TestMain keeps the tests away from the developer's real buzon config and
 // caches.
 func TestMain(m *testing.M) {
-	// Image protocol detection changes inside tmux.
+	// Tests provide their own terminal identity and multiplexer environment.
 	_ = os.Unsetenv("TMUX")
 	_ = os.Unsetenv("TMUX_PANE")
+	_ = os.Unsetenv("TERM_PROGRAM")
 	// These UI assertions use English text.
 	if err := i18n.Init("en"); err != nil {
 		panic(err)

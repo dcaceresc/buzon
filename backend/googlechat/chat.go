@@ -20,7 +20,7 @@ import (
 	"time"
 
 	"github.com/dcaceresc/buzon/config"
-	"github.com/zalando/go-keyring"
+
 	"golang.org/x/oauth2"
 )
 
@@ -40,6 +40,7 @@ var (
 
 const (
 	keyringService = "buzon-google-chat"
+	scopeEmail     = "https://www.googleapis.com/auth/userinfo.email"
 	scopeSpaces    = "https://www.googleapis.com/auth/chat.spaces.readonly"
 	scopeMessages  = "https://www.googleapis.com/auth/chat.messages.readonly"
 	scopeMembers   = "https://www.googleapis.com/auth/chat.memberships.readonly"
@@ -49,16 +50,18 @@ const (
 )
 
 type Service struct {
-	config oauth2.Config
-	client *http.Client
-	scopes []string
-	path   string
-	self   string
+	config  oauth2.Config
+	client  *http.Client
+	scopes  []string
+	path    string
+	self    string
+	account Account
 }
 
 type savedGrant struct {
-	RefreshToken string `json:"refresh_token"`
-	Scope        string `json:"scope"`
+	RefreshToken string  `json:"refresh_token"`
+	Scope        string  `json:"scope"`
+	Profile      Account `json:"profile,omitempty"`
 }
 
 // ResponseError exposes provider codes while keeping the provider's free-form
@@ -97,11 +100,17 @@ type User struct {
 }
 
 type Message struct {
-	Name        string
-	Text        string
-	CreateTime  time.Time
-	Sender      User
-	LocalAuthor bool `json:"-"`
+	Name         string
+	Text         string
+	CreateTime   time.Time
+	Sender       User
+	LocalAuthor  bool          `json:"-"`
+	Attachments  []Attachment  `json:"attachment,omitempty"`
+	AttachedGIFs []AttachedGIF `json:"attachedGifs,omitempty"`
+}
+
+type AttachedGIF struct {
+	URI string `json:"uri"`
 }
 
 type Page[T any] struct {
@@ -128,15 +137,7 @@ func ClientPath() string {
 	return filepath.Join(dir, "google-chat-client.json")
 }
 
-func Open(ctx context.Context) (*Service, error) {
-	path, err := filepath.Abs(ClientPath())
-	if err != nil {
-		return nil, ErrClient
-	}
-	return OpenPath(ctx, path)
-}
-
-func OpenPath(ctx context.Context, path string) (*Service, error) {
+func openClient(path string) (*Service, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, ErrClient
@@ -153,29 +154,13 @@ func OpenPath(ctx context.Context, path string) (*Service, error) {
 	s := &Service{path: path, config: oauth2.Config{
 		ClientID:     file.Installed.ID,
 		ClientSecret: file.Installed.Secret,
-		Scopes:       []string{"openid", scopeSpaces, scopeMessages, scopeMembers, scopeSend},
+		Scopes:       []string{"openid", scopeSpaces, scopeMessages, scopeMembers, scopeSend, scopeEmail},
 		Endpoint: oauth2.Endpoint{
 			AuthURL:   "https://accounts.google.com/o/oauth2/v2/auth",
 			TokenURL:  "https://oauth2.googleapis.com/token",
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}}
-	stored, err := keyring.Get(keyringService, s.config.ClientID)
-	switch {
-	case errors.Is(err, keyring.ErrNotFound):
-	case err != nil:
-		return nil, ErrStore
-	default:
-		grant := savedGrant{RefreshToken: stored}
-		if strings.HasPrefix(stored, "{") {
-			grant = savedGrant{}
-			if json.Unmarshal([]byte(stored), &grant) != nil || grant.RefreshToken == "" {
-				return nil, ErrStore
-			}
-		}
-		s.scopes = strings.Fields(grant.Scope)
-		s.setToken(ctx, &oauth2.Token{RefreshToken: grant.RefreshToken, Expiry: time.Unix(1, 0)})
-	}
 	return s, nil
 }
 
@@ -185,6 +170,9 @@ func (s *Service) ClientFile() string { return s.path }
 
 // CurrentUser identifies the signed-in account without comparing display names.
 func (s *Service) CurrentUser(ctx context.Context) string {
+	if s.account.Subject != "" {
+		return "users/" + s.account.Subject
+	}
 	if s.self != "" {
 		return s.self
 	}
@@ -200,6 +188,9 @@ func (s *Service) NeedsAuthorization() bool {
 		return true
 	}
 	for _, scope := range s.config.Scopes {
+		if scope == scopeEmail {
+			continue // Existing authorized accounts can keep their current grant.
+		}
 		if !slices.Contains(s.scopes, scope) {
 			return true
 		}
@@ -209,16 +200,6 @@ func (s *Service) NeedsAuthorization() bool {
 
 func (s *Service) CanSend() bool {
 	return s.Connected() && slices.Contains(s.scopes, scopeSend)
-}
-
-func (s *Service) Disconnect() error {
-	if err := keyring.Delete(keyringService, s.config.ClientID); err != nil && !errors.Is(err, keyring.ErrNotFound) {
-		return ErrStore
-	}
-	s.client = nil
-	s.scopes = nil
-	s.self = ""
-	return nil
 }
 
 func oauthContext(ctx context.Context) context.Context {
@@ -318,15 +299,26 @@ func (s *Service) listMessages(ctx context.Context, space, page string, query ur
 	return Page[Message]{Items: data.Messages, Next: data.NextPageToken}, err
 }
 
-// SendMessage posts a text message in the selected conversation. The caller
+// SendMessage posts a message in the selected conversation. The caller
 // supplies a stable request ID when retrying the same message.
-func (s *Service) SendMessage(ctx context.Context, space, text, requestID string) (Message, error) {
-	if !spaceName.MatchString(space) || strings.TrimSpace(text) == "" || requestID == "" {
+func (s *Service) SendMessage(ctx context.Context, space, text, requestID string, refs ...AttachmentDataRef) (Message, error) {
+	if !spaceName.MatchString(space) || (strings.TrimSpace(text) == "" && len(refs) == 0) || requestID == "" {
 		return Message{}, ErrNetwork
 	}
+	type uploadedAttachment struct {
+		Data AttachmentDataRef `json:"attachmentDataRef"`
+	}
+	attachments := make([]uploadedAttachment, 0, len(refs))
+	for _, ref := range refs {
+		if ref.AttachmentUploadToken == "" {
+			return Message{}, ErrAttachment
+		}
+		attachments = append(attachments, uploadedAttachment{Data: ref})
+	}
 	body, err := json.Marshal(struct {
-		Text string `json:"text"`
-	}{Text: text})
+		Text        string               `json:"text,omitempty"`
+		Attachments []uploadedAttachment `json:"attachment,omitempty"`
+	}{Text: text, Attachments: attachments})
 	if err != nil {
 		return Message{}, ErrNetwork
 	}

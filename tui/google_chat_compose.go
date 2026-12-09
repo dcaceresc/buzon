@@ -13,6 +13,8 @@ const (
 	chatEditor chatComposeFocus = iota
 	chatSendButton
 	chatEmojiButton
+	chatAttachButton
+	chatHistoryFocus
 	chatComposeFocusCount
 )
 
@@ -22,6 +24,9 @@ func (m *GoogleChat) focusCompose(focus chatComposeFocus) {
 		m.editor.Focus()
 	} else {
 		m.editor.Blur()
+	}
+	if focus == chatHistoryFocus {
+		m.focusHistory()
 	}
 }
 
@@ -42,6 +47,28 @@ func (m *GoogleChat) handleCompose(msg tea.Msg) tea.Cmd {
 			case chatEmojiButton:
 				m.openEmojiPicker()
 				return nil
+			case chatHistoryFocus:
+				return m.openHistoryAttachments()
+			case chatAttachButton:
+				m.selectChatFile()
+				return nil
+			}
+		case "up", "down":
+			if m.composeFocus == chatHistoryFocus {
+				delta := 1
+				if msg.String() == "up" {
+					delta = -1
+				}
+				m.moveHistorySelection(delta)
+				return nil
+			}
+		case "alt+a":
+			m.showChatAttachments()
+			return nil
+		case "delete":
+			if m.composeFocus == chatAttachButton {
+				m.removeChatFile()
+				return nil
 			}
 		case "ctrl+o":
 			return m.authorize()
@@ -51,7 +78,7 @@ func (m *GoogleChat) handleCompose(msg tea.Msg) tea.Cmd {
 			if msg.String() == "pgup" && m.body.AtTop() && m.messages.Next != "" {
 				return m.loadMessages(m.messages.Next)
 			}
-			m.body, _ = m.body.Update(msg)
+			m.scrollHistory(msg)
 			return nil
 		}
 	case tea.MouseClickMsg:
@@ -59,7 +86,7 @@ func (m *GoogleChat) handleCompose(msg tea.Msg) tea.Cmd {
 			return m.clickComposer(msg.X, msg.Y)
 		}
 	case tea.MouseWheelMsg:
-		m.body, _ = m.body.Update(msg)
+		m.scrollHistory(msg)
 		return nil
 	}
 	if m.composeFocus == chatEditor {
@@ -82,10 +109,19 @@ func (m *GoogleChat) composeButtons(width int) (string, []chatButtonSpan) {
 	sendStart := max(0, width-sendWidth)
 	spans := []chatButtonSpan{{sendStart, width, chatSendButton}}
 	row := strings.Repeat(" ", sendStart) + ansi.Truncate(send, width, "")
+	start := sendStart
 	if emojiWidth+1 <= sendStart {
 		emojiStart := sendStart - emojiWidth - 1
 		row = strings.Repeat(" ", emojiStart) + emoji + " " + send
 		spans = append(spans, chatButtonSpan{emojiStart, emojiStart + emojiWidth, chatEmojiButton})
+		start = emojiStart
+	}
+	attach := renderComposerButton("+ "+t("composer.attach"), m.composeFocus == chatAttachButton && !m.sending, false)
+	attachWidth := ansi.StringWidth(attach)
+	if attachWidth+1 <= start {
+		left := start - attachWidth - 1
+		row = strings.Repeat(" ", left) + attach + " " + row[start:]
+		spans = append(spans, chatButtonSpan{left, left + attachWidth, chatAttachButton})
 	}
 	return row, spans
 }
@@ -94,7 +130,7 @@ func (m *GoogleChat) clickComposer(x, y int) tea.Cmd {
 	panel := m.composePanel()
 	left, top, width, rows := panel.Inner()
 	x -= m.width - panel.Width + left
-	y -= m.historyPanel().Height + top
+	y -= m.historyPanel().Height + top + m.accountBarRows()
 	if x < 0 || x >= width || y < 0 || y >= rows {
 		return nil
 	}
@@ -105,10 +141,14 @@ func (m *GoogleChat) clickComposer(x, y int) tea.Cmd {
 				continue
 			}
 			m.focusCompose(button.focus)
-			if button.focus == chatSendButton {
+			switch button.focus {
+			case chatSendButton:
 				return m.sendMessage()
+			case chatEmojiButton:
+				m.openEmojiPicker()
+			case chatAttachButton:
+				m.selectChatFile()
 			}
-			m.openEmojiPicker()
 			return nil
 		}
 		return nil

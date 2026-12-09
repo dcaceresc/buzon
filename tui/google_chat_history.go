@@ -1,0 +1,174 @@
+package tui
+
+import (
+	"sort"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/dcaceresc/buzon/backend/googlechat"
+)
+
+// Selection follows the message when wrapping or inline previews move its rows.
+type chatHistoryKey struct {
+	message      string
+	unnamedIndex int
+}
+
+type chatHistoryItem struct {
+	key        chatHistoryKey
+	first, end int
+	files      []googlechat.Attachment
+}
+
+func (m *GoogleChat) historyBodyRect() (x, y, width, height int) {
+	panel := m.historyPanel()
+	x, y, width, height = panel.Inner()
+	x += m.width - panel.Width
+	y += m.accountBarRows()
+	if width > 2 {
+		x += 2
+		width -= 2
+	}
+	return
+}
+
+func (m *GoogleChat) historyRowAt(x, y int) (int, bool) {
+	panel := m.historyPanel()
+	left, top, width, height := panel.Inner()
+	left += m.width - panel.Width
+	top += m.accountBarRows()
+	if x < left || x >= left+width || y < top || y >= top+height {
+		return 0, false
+	}
+	return m.body.YOffset() + y - top, true
+}
+
+func (m *GoogleChat) renderHistoryLines(panelWidth int) []string {
+	lines := strings.Split(m.body.View(), "\n")
+	top := m.body.YOffset()
+	item, ok := m.selectedHistoryItem()
+	focused := ok && m.composeFocus == chatHistoryFocus
+	for i, line := range lines {
+		row := top + i
+		selected := focused && row >= item.first && row < item.end
+		if panelWidth > 2 {
+			marked := selected && row == max(top, item.first)
+			line = selectionMarker(marked) + " " + line
+		}
+		// A text-cell background change can erase out-of-band Sixel.
+		// The attachment label carries the selection color.
+		lines[i] = paintRow(line, panelWidth, selected && !m.attachmentHits[row].preview, false)
+	}
+	return lines
+}
+
+func (m *GoogleChat) selectedHistoryItem() (chatHistoryItem, bool) {
+	if m.historySelected < 0 || m.historySelected >= len(m.historyItems) {
+		return chatHistoryItem{}, false
+	}
+	return m.historyItems[m.historySelected], true
+}
+
+func (m *GoogleChat) restoreHistorySelection(key chatHistoryKey) {
+	for i, item := range m.historyItems {
+		if item.key == key {
+			m.historySelected = i
+			return
+		}
+	}
+	m.historySelected = min(m.historySelected, len(m.historyItems)-1)
+}
+
+func (m *GoogleChat) focusHistory() {
+	if _, ok := m.selectedHistoryItem(); !ok {
+		m.selectLastVisibleHistoryItem()
+	}
+	m.keepHistorySelectionVisible()
+}
+
+func (m *GoogleChat) selectLastVisibleHistoryItem() {
+	bottom := m.body.YOffset() + m.body.Height()
+	m.historySelected = sort.Search(len(m.historyItems), func(i int) bool {
+		return m.historyItems[i].first >= bottom
+	}) - 1
+}
+
+func (m *GoogleChat) followingHistoryTail() bool {
+	return m.composeFocus != chatHistoryFocus && m.body.AtBottom()
+}
+
+func (m *GoogleChat) keepHistorySelectionVisible() {
+	if m.composeFocus != chatHistoryFocus {
+		return
+	}
+	item, ok := m.selectedHistoryItem()
+	if !ok {
+		return
+	}
+	top, height := m.body.YOffset(), m.body.Height()
+	fits := item.end-item.first <= height
+	switch {
+	case fits && item.first < top || item.end <= top:
+		m.body.SetYOffset(item.first)
+	case fits && item.end > top+height:
+		m.body.SetYOffset(item.end - height)
+	case item.first >= top+height:
+		m.body.SetYOffset(item.first - height + 1)
+	}
+}
+
+func (m *GoogleChat) moveHistorySelection(delta int) {
+	if len(m.historyItems) == 0 {
+		return
+	}
+	if m.historySelected < 0 {
+		m.focusHistory()
+		return
+	}
+	m.historySelected = max(0, min(m.historySelected+delta, len(m.historyItems)-1))
+	m.keepHistorySelectionVisible()
+}
+
+func (m *GoogleChat) scrollHistory(msg tea.Msg) {
+	m.body, _ = m.body.Update(msg)
+	if m.composeFocus == chatHistoryFocus {
+		item, ok := m.selectedHistoryItem()
+		top := m.body.YOffset()
+		if !ok || item.end <= top || item.first >= top+m.body.Height() {
+			m.selectLastVisibleHistoryItem()
+		}
+	}
+}
+
+func (m *GoogleChat) selectHistoryRow(row int) bool {
+	index := sort.Search(len(m.historyItems), func(i int) bool {
+		return m.historyItems[i].end > row
+	})
+	if index == len(m.historyItems) || row < m.historyItems[index].first {
+		return false
+	}
+	m.historySelected = index
+	m.focusCompose(chatHistoryFocus)
+	return true
+}
+
+func (m *GoogleChat) openHistoryAttachments() tea.Cmd {
+	item, ok := m.selectedHistoryItem()
+	if !ok {
+		return nil
+	}
+	switch len(item.files) {
+	case 0:
+		return nil
+	case 1:
+		return m.openHistoryFile(item.files[0])
+	default:
+		m.attachmentDialog = &chatAttachmentDialog{files: item.files}
+		return nil
+	}
+}
+
+func (m *GoogleChat) openHistoryFile(file googlechat.Attachment) tea.Cmd {
+	m.attachmentDialog = &chatAttachmentDialog{files: []googlechat.Attachment{file}}
+	return m.openChatFile(m.attachmentDialog, file)
+}

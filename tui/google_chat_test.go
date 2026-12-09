@@ -305,3 +305,46 @@ func TestChatEmojiCategoriesAndSingleRecentAreKeyboardAccessible(t *testing.T) {
 		t.Fatalf("the sole recent emoji was not reinserted: %q", m.editor.Value())
 	}
 }
+
+func TestChatOwnMessageLabelsUseLocalDateOrTime(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(92, 28)
+	m.self = "users/self"
+	mine := googlechat.User{Name: m.self, DisplayName: "Nombre propio", Email: "propio@example.test"}
+	today := time.Now()
+	old := today.AddDate(0, 0, -1)
+	m.applyMessages([]googlechat.Message{
+		{Name: "old", CreateTime: old, Sender: mine, Text: "Mensaje anterior"},
+		{Name: "today", CreateTime: today, Sender: mine, Text: "Mensaje de hoy"},
+	}, false, true)
+	lines := strings.Split(ansi.Strip(m.body.View()), "\n")
+	if strings.TrimSpace(lines[0]) != old.Format("2006-01-02") || strings.TrimSpace(lines[3]) != today.Format("15:04") {
+		t.Fatalf("unexpected own-message headings: %q", lines)
+	}
+	body := strings.Join(lines, "\n")
+	if strings.Contains(body, mine.DisplayName) || strings.Contains(body, mine.Email) {
+		t.Fatal("the history exposed the local sender's name or address")
+	}
+}
+
+func TestFindChatConversationUsesTheSelectedContact(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.Resize(96, 22)
+	m.spaces = googlechat.Page[googlechat.Space]{Items: []googlechat.Space{
+		{Name: "spaces/first", DisplayName: "Equipo"},
+		{Name: "spaces/second", Peer: googlechat.User{DisplayName: "Ana", Email: "ana@example.test"}},
+	}, Next: "next-page"}
+	show := m.FindConversation()
+	if show == nil {
+		t.Fatal("conversation command did not open a picker")
+	}
+	picker, ok := show().(ChatPaletteMsg)
+	if !ok || picker.View != m || len(picker.Commands) != 4 || picker.Commands[1].Title != "Ana <ana@example.test>" {
+		t.Fatalf("unexpected picker: %+v", picker)
+	}
+	if cmd := m.Handle(picker.Commands[1].Action()); cmd == nil || m.room == nil || m.room.Name != "spaces/second" {
+		t.Fatal("the selected contact did not open directly")
+	}
+}

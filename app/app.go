@@ -18,6 +18,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/dcaceresc/buzon/backend"
 	_ "github.com/dcaceresc/buzon/backend/imap"    // register the IMAP backend
 	_ "github.com/dcaceresc/buzon/backend/jmap"    // register the JMAP backend
@@ -437,6 +438,9 @@ func (m *Model) Init() tea.Cmd {
 	// border colors are derived from it (see the tea.BackgroundColorMsg
 	// case in reconcile).
 	cmd := tea.Batch(m.current.Init(), tea.RequestBackgroundColor)
+	if probe := view.HerdrKittyQuery(); probe != "" {
+		cmd = tea.Batch(cmd, tea.Raw(probe))
+	}
 	if m.showLogPanel && m.logCh != nil {
 		cmd = tea.Batch(cmd, waitForLogEntry(m.logCh))
 	}
@@ -514,15 +518,22 @@ func (m *Model) logPanelHeight() int {
 // visibleImages returns the out-of-band images the current screen should
 // show. Images are hidden behind modal overlays and under toasts.
 func (m *Model) visibleImages() []tui.ScreenImage {
-	if m.chat != nil || m.palette.IsOpen() {
+	if m.palette.IsOpen() {
 		return nil
 	}
-	provider, ok := m.current.(tui.ImageProvider)
-	if !ok {
-		return nil
+	var provider tui.ImageProvider
+	maxRow := m.contentHeight()
+	if m.chat != nil {
+		provider = m.chat
+		maxRow = m.height
+	} else {
+		var ok bool
+		provider, ok = m.current.(tui.ImageProvider)
+		if !ok {
+			return nil
+		}
 	}
 	images := provider.VisibleImages()
-	maxRow := m.contentHeight()
 	kept := images[:0:0]
 	for _, img := range images {
 		if img.Row >= 0 && img.Row+img.Rows <= maxRow {
@@ -1282,6 +1293,12 @@ func (m *Model) reconcile(msg tea.Msg) (tea.Model, tea.Cmd) {
 		msg = hint.Key
 	}
 	var pre tea.Cmd
+	if reply, ok := msg.(uv.KittyGraphicsEvent); ok {
+		if !view.ConfirmHerdrKitty(reply.Options.ID, string(reply.Payload)) {
+			return m, nil
+		}
+		msg = tui.ImageProtocolChangedMsg{}
+	}
 	switch msg := msg.(type) {
 	case tui.GraphicsPaintMsg:
 		return m, m.graphics.Paint(msg)
@@ -1335,6 +1352,9 @@ func (m *Model) reconcile(msg tea.Msg) (tea.Model, tea.Cmd) {
 	model, cmd := m.update(msg)
 
 	cmds := []tea.Cmd{pre, cmd}
+	if m.chat != nil && !m.quitting {
+		cmds = append(cmds, m.chat.LoadVisiblePreviews())
+	}
 	switch {
 	case viewChanged(previous, m.current):
 		if m.width > 0 {
@@ -1522,13 +1542,28 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	switch msg := msg.(type) {
 	case tui.OpenGoogleChatMsg:
 		if m.chat != nil {
+			if msg.FindConversation {
+				return m, m.chat.FindConversation()
+			}
 			return m, nil
 		}
 		m.chat = tui.NewGoogleChat()
+		if m.config != nil {
+			m.chat.SetImagePreferences(m.config.DisableImages, m.config.AutoLoadRemoteImages)
+			m.chat.SetEmailAccounts(m.config.Accounts)
+		}
 		m.chat.Resize(m.width, m.height)
 		cmd := m.chat.Init(!m.chatConsentOffered, m.config != nil && !m.config.DisableDaemon)
 		m.chatConsentOffered = true
+		if msg.FindConversation {
+			cmd = tea.Batch(cmd, m.chat.FindConversation())
+		}
 		return m, cmd
+	case tui.ChatPaletteMsg:
+		if m.chat == msg.View && m.chat != nil {
+			return m, m.palette.Open(msg.Commands, m.width, m.contentHeight())
+		}
+		return m, nil
 	case tui.GoogleChatResult:
 		if m.chat != nil {
 			return m, m.chat.Handle(msg)
@@ -1537,13 +1572,27 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	}
 	if m.chat != nil {
 		switch msg := msg.(type) {
+		case tui.ImageProtocolChangedMsg:
+			m.chat.RefreshImageProtocol()
+		case tea.WindowSizeMsg:
+			m.chat.Resize(msg.Width, msg.Height)
+		}
+	}
+	if m.chat != nil && !m.palette.IsOpen() {
+		switch msg := msg.(type) {
 		case tea.KeyPressMsg:
+			if msg.String() == config.Keybinds.Global.CommandPalette {
+				return m, m.chat.FindConversation()
+			}
 			switch msg.String() {
 			case "ctrl+c":
 				m.chat.Close()
 				m.chat = nil
 				return m, m.requestQuit()
 			case "esc":
+				if m.chat.OpenAttachmentDialog() {
+					return m, m.chat.Handle(msg)
+				}
 				if !m.chat.Back() {
 					m.chat.Close()
 					m.chat = nil
@@ -1560,8 +1609,6 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			return m, m.chat.Handle(msg)
 		case tea.MouseMsg, tea.PasteMsg:
 			return m, m.chat.Handle(msg)
-		case tea.WindowSizeMsg:
-			m.chat.Resize(msg.Width, msg.Height)
 		}
 	}
 
@@ -1605,6 +1652,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		// The palette is modal: mouse events never reach the view below.
 		if mouse, ok := msg.(tea.MouseMsg); ok {
 			return m, m.palette.HandleMouse(mouse)
+		}
+		if _, ok := msg.(tea.PasteMsg); ok && m.chat != nil {
+			return m, m.palette.Update(msg)
 		}
 	} else if keyMsg, ok := msg.(tea.KeyPressMsg); ok &&
 		config.Keybinds.Global.CommandPalette != "" &&

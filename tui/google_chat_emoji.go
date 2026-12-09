@@ -271,7 +271,7 @@ func (m *GoogleChat) emojiLayout() chatEmojiLayout {
 	composer := m.composePanel()
 	x, y, width, rows := composer.Inner()
 	anchorX := m.width - composer.Width + x
-	anchorY := m.historyPanel().Height + y + max(0, rows-1)
+	anchorY := m.accountBarRows() + m.historyPanel().Height + y + max(0, rows-1)
 	_, spans := m.composeButtons(width)
 	for _, span := range spans {
 		if span.focus == chatEmojiButton {

@@ -7,12 +7,16 @@ import (
 )
 
 const (
-	MethodWatchGoogleChat   = "WatchGoogleChat"
-	EventGoogleChatMessages = "GoogleChatMessages"
+	MethodWatchGoogleChat = "WatchGoogleChat"
+	// Older daemons omit attachment data from messages.
+	MethodWatchGoogleChatMedia   = "WatchGoogleChatMedia"
+	MethodWatchGoogleChatAccount = "WatchGoogleChatAccount"
+	EventGoogleChatMessages      = "GoogleChatMessages"
 )
 
 type WatchGoogleChatParams struct {
 	ClientPath string    `json:"client_path"`
+	AccountID  string    `json:"account_id,omitempty"`
 	Space      string    `json:"space"`
 	Since      time.Time `json:"since"`
 }

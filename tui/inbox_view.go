@@ -358,10 +358,14 @@ func (m *Inbox) tabSpans() []inboxTabSpan {
 		}
 		limit = max(limit, ansi.StringWidth(labels[i]))
 	}
-	if tabRowWidth(labels, counts, limit) > m.width {
+	return layoutAccountTabs(labels, counts, limit, m.width)
+}
+
+func layoutAccountTabs(labels, counts []string, limit, width int) []inboxTabSpan {
+	if tabRowWidth(labels, counts, limit) > width {
 		clear(counts)
 	}
-	for limit > inboxTabMinLabel && tabRowWidth(labels, counts, limit) > m.width {
+	for limit > inboxTabMinLabel && tabRowWidth(labels, counts, limit) > width {
 		limit--
 	}
 	spans := make([]inboxTabSpan, len(labels))
@@ -399,13 +403,17 @@ func tabRowWidth(labels, counts []string, limit int) int {
 // selection background, the hovered one (index hovered) on the hover
 // background, the others muted; the unread counts are faint.
 func (m *Inbox) renderTabs(hovered int) string {
+	return renderAccountTabs(m.tabSpans(), m.activeTabIndex, hovered)
+}
+
+func renderAccountTabs(spans []inboxTabSpan, active, hovered int) string {
 	var b strings.Builder
-	for i, span := range m.tabSpans() {
+	for i, span := range spans {
 		if i > 0 {
 			b.WriteByte(' ')
 		}
 		label := inboxStyles.muted
-		if i == m.activeTabIndex {
+		if i == active {
 			label = inboxStyles.activeTab
 		}
 		pill, width := " "+label.Render(span.label)+" ", span.x1-span.x0
@@ -413,7 +421,7 @@ func (m *Inbox) renderTabs(hovered int) string {
 			pill += inboxStyles.folderCount.Render(span.count) + " "
 		}
 		switch i {
-		case m.activeTabIndex:
+		case active:
 			b.WriteString(paintRow(pill, width, true, false))
 		case hovered:
 			b.WriteString(paintRow(pill, width, false, true))

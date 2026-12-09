@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -17,10 +18,18 @@ import (
 	"github.com/dcaceresc/buzon/backend/googlechat"
 	"github.com/dcaceresc/buzon/daemonclient"
 	"github.com/dcaceresc/buzon/daemonrpc"
+	"github.com/dcaceresc/buzon/view"
 	"github.com/google/uuid"
 )
 
-type OpenGoogleChatMsg struct{}
+type OpenGoogleChatMsg struct {
+	FindConversation bool
+}
+
+type ChatPaletteMsg struct {
+	View     *GoogleChat
+	Commands []PaletteCommand
+}
 
 type GoogleChatResult struct {
 	view  *GoogleChat
@@ -37,33 +46,49 @@ type chatDraft struct {
 	text          string
 	lastSubmitted string
 	requestID     string
+	files         []string
+	uploads       []googlechat.AttachmentDataRef
 }
 
-// GoogleChat reads and sends text over a single OAuth connection.
+// GoogleChat reads and sends messages over a single OAuth connection.
 type GoogleChat struct {
-	ctx              context.Context
-	cancel           context.CancelFunc
-	service          *googlechat.Service
-	spaces           googlechat.Page[googlechat.Space]
-	messages         googlechat.Page[googlechat.Message]
-	selected         int
-	room             *googlechat.Space
-	self             string
-	useDaemon        bool
-	watch            *chatWatch
-	openedAt         time.Time
-	body             viewport.Model
-	editor           textarea.Model
-	composeFocus     chatComposeFocus
-	emoji            *chatEmojiPicker
-	emojiRecent      []emojiChoice
-	drafts           map[string]chatDraft
-	sending          bool
-	sendError        error
-	width, height    int
-	loading          bool
-	waitingForGoogle bool
-	err              error
+	ctx                           context.Context
+	cancel                        context.CancelFunc
+	service                       *googlechat.Service
+	spaces                        googlechat.Page[googlechat.Space]
+	messages                      googlechat.Page[googlechat.Message]
+	selected                      int
+	room                          *googlechat.Space
+	self                          string
+	useDaemon                     bool
+	watch                         *chatWatch
+	openedAt                      time.Time
+	body                          viewport.Model
+	historyItems                  []chatHistoryItem
+	historySelected               int
+	editor                        textarea.Model
+	composeFocus                  chatComposeFocus
+	emoji                         *chatEmojiPicker
+	attachmentDialog              *chatAttachmentDialog
+	imageProtocol                 view.ImageProtocol
+	inlineImages                  []chatImagePlacement
+	inlinePreviews                *chatInlinePreviews
+	attachmentHits                map[int]chatFileHit
+	disableImages, autoLoadRemote bool
+	emojiRecent                   []emojiChoice
+	drafts                        map[string]chatDraft
+	accountDrafts                 map[string]map[string]chatDraft
+	mailAccountEmails             []string
+	linkedChatAccounts            []googlechat.Account
+	accountTabs                   []chatAccountTab
+	pendingChatEmail              string
+	sending                       bool
+	sendError                     error
+	width, height                 int
+	loading                       bool
+	waitingForGoogle              bool
+	findConversation              bool
+	err                           error
 }
 
 func NewGoogleChat() *GoogleChat {
@@ -76,7 +101,7 @@ func NewGoogleChat() *GoogleChat {
 	editor.SetStyles(ThemedTextAreaStyles())
 	editor.SetVirtualCursor(false)
 	editor.CharLimit = 32000
-	return &GoogleChat{ctx: ctx, cancel: cancel, body: body, editor: editor, drafts: make(map[string]chatDraft)}
+	return &GoogleChat{ctx: ctx, cancel: cancel, body: body, historySelected: -1, editor: editor, imageProtocol: view.ActiveImageProtocol(), drafts: make(map[string]chatDraft), accountDrafts: make(map[string]map[string]chatDraft)}
 }
 
 func (m *GoogleChat) Init(autoAuthorize, useDaemon bool) tea.Cmd {
@@ -84,10 +109,20 @@ func (m *GoogleChat) Init(autoAuthorize, useDaemon bool) tea.Cmd {
 	m.useDaemon = useDaemon
 	return func() tea.Msg {
 		service, err := googlechat.Open(m.ctx)
+		var accounts []googlechat.Account
+		if err == nil {
+			accounts, err = service.Accounts()
+		}
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			m.loading = false
 			m.service, m.err = service, err
 			if err == nil {
+				m.linkedChatAccounts = accounts
+				m.syncChatAccountTabs()
+				if !service.Connected() && len(m.mailAccountEmails) > 0 {
+					m.pendingChatEmail = m.mailAccountEmails[0]
+					return nil
+				}
 				if autoAuthorize && service.NeedsAuthorization() {
 					return m.authorize()
 				}
@@ -118,6 +153,7 @@ func (m *GoogleChat) Back() bool {
 	}
 	m.leaveEditor()
 	m.stopWatch()
+	m.resetInlinePreviews()
 	m.room = nil
 	m.err = nil
 	m.messages = googlechat.Page[googlechat.Message]{}
@@ -126,6 +162,9 @@ func (m *GoogleChat) Back() bool {
 
 func (m *GoogleChat) Resize(width, height int) {
 	m.width, m.height = width, height
+	if dialog := m.attachmentDialog; dialog != nil && dialog.picker != nil {
+		m.setChatFilePicker(dialog.picker)
+	}
 	m.resizeHistory()
 }
 
@@ -142,9 +181,24 @@ func (m *GoogleChat) loadSpaces(page string) tea.Cmd {
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			m.loading, m.err = false, err
 			if err == nil {
+				if m.findConversation && page != "" {
+					spaces.Items = append(m.spaces.Items, spaces.Items...)
+				}
 				m.spaces = spaces
 				m.self = self
 				m.selected = 0
+				if m.room != nil {
+					for i, space := range m.spaces.Items {
+						if space.Name == m.room.Name {
+							m.selected = i
+							break
+						}
+					}
+				}
+				if m.findConversation {
+					m.findConversation = false
+					return m.conversationPalette()
+				}
 			}
 			return nil
 		}}
@@ -185,7 +239,7 @@ func (m *GoogleChat) startWatch() tea.Cmd {
 			last = newest
 		}
 	}
-	args := daemonrpc.WatchGoogleChatParams{ClientPath: m.service.ClientFile(), Space: m.room.Name, Since: last}
+	args := daemonrpc.WatchGoogleChatParams{ClientPath: m.service.ClientFile(), AccountID: m.service.Account().ID, Space: m.room.Name, Since: last}
 	useDaemon := m.useDaemon
 	go func() {
 		defer close(watch.updates)
@@ -208,7 +262,7 @@ func (m *GoogleChat) startWatch() tea.Cmd {
 		if ctx.Err() != nil {
 			return
 		}
-		service, err := googlechat.OpenPath(ctx, args.ClientPath)
+		service, err := googlechat.OpenAccount(ctx, args.ClientPath, args.AccountID)
 		if err == nil {
 			service.Watch(ctx, args.Space, last, emit)
 		}
@@ -245,7 +299,7 @@ func (m *GoogleChat) stopWatch() {
 }
 
 func (m *GoogleChat) applyMessages(incoming []googlechat.Message, older, forceBottom bool) {
-	atBottom := m.body.AtBottom()
+	atBottom := m.followingHistoryTail()
 	offset, previousRows := m.body.YOffset(), m.body.TotalLineCount()
 	m.messages.Items = mergeChatMessages(m.messages.Items, incoming)
 	m.renderMessages()
@@ -257,6 +311,7 @@ func (m *GoogleChat) applyMessages(incoming []googlechat.Message, older, forceBo
 	default:
 		m.body.SetYOffset(offset)
 	}
+	m.keepHistorySelectionVisible()
 }
 
 func mergeChatMessages(existing, incoming []googlechat.Message) []googlechat.Message {
@@ -286,15 +341,16 @@ func (m *GoogleChat) authorize() tea.Cmd {
 	}
 	m.loading, m.waitingForGoogle, m.err = true, true, nil
 	returnText := t("google_chat.return_to_app")
+	service, ctx, email := *m.service, m.ctx, m.pendingChatEmail
 	return func() tea.Msg {
-		err := m.service.Authorize(m.ctx, returnText)
+		err := service.AuthorizeEmail(ctx, returnText, email)
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			m.loading, m.waitingForGoogle, m.err = false, false, err
 			if err == nil {
-				m.room = nil
-				m.self = ""
-				m.messages = googlechat.Page[googlechat.Message]{}
-				return m.loadSpaces("")
+				find := m.findConversation
+				cmd := m.activateChatAccount(&service)
+				m.findConversation = find
+				return cmd
 			}
 			if m.service.Connected() && len(m.spaces.Items) == 0 {
 				return m.loadSpaces("")
@@ -310,19 +366,29 @@ func (m *GoogleChat) authorize() tea.Cmd {
 func (m *GoogleChat) disconnect() tea.Cmd {
 	m.stopWatch()
 	m.loading, m.err = true, nil
+	service, ctx := *m.service, m.ctx
+	id := service.Account().ID
 	return func() tea.Msg {
-		err := m.service.Disconnect()
+		err := service.Disconnect()
+		var next *googlechat.Service
+		if err == nil {
+			next, err = googlechat.Open(ctx)
+			if next == nil {
+				next = service.NewAccount()
+			}
+		}
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			m.loading, m.err = false, err
-			if err == nil {
-				clear(m.drafts)
-				m.spaces = googlechat.Page[googlechat.Space]{}
-				m.messages = googlechat.Page[googlechat.Message]{}
-				m.room = nil
-				m.self = ""
-				return nil
+			if next == nil {
+				return m.startWatch()
 			}
-			return m.startWatch()
+			m.linkedChatAccounts = slices.DeleteFunc(m.linkedChatAccounts, func(account googlechat.Account) bool { return account.ID == id })
+			cmd := m.activateChatAccount(next)
+			delete(m.accountDrafts, id)
+			if err != nil {
+				m.err = err
+			}
+			return cmd
 		}}
 	}
 }
@@ -337,10 +403,30 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 	if m.sending {
 		return nil
 	}
+	if m.attachmentDialog != nil {
+		return m.handleAttachmentDialog(msg)
+	}
 	if m.emoji != nil {
 		return m.handleEmojiPicker(msg)
 	}
+	if key, ok := msg.(tea.KeyPressMsg); ok {
+		if key.String() == "alt+s" {
+			return m.chooseChatAccount()
+		}
+		if delta := m.chatAccountKeyDelta(key.String()); delta != 0 && m.accountBarRows() > 0 {
+			return m.selectChatAccountTab(m.activeChatAccountTab() + delta)
+		}
+	}
 	if click, ok := msg.(tea.MouseClickMsg); ok && click.Button == tea.MouseLeft {
+		if click.Y == 0 && m.accountBarRows() > 0 {
+			first, spans := m.chatTabSpans()
+			for i, span := range spans {
+				if click.X >= span.x0 && click.X < span.x1 {
+					return m.selectChatAccountTab(first + i)
+				}
+			}
+			return nil
+		}
 		if click.Y == m.height-1 && m.footerRows() > 0 {
 			_, hits := m.footer()
 			if i := hintAt(hits, click.X); i >= 0 {
@@ -350,6 +436,7 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 		if !m.loading && m.listVisible() {
 			panel := m.listPanel()
 			x, y, width, height := panel.Inner()
+			y += m.accountBarRows()
 			index := m.listOffset(height) + click.Y - y
 			if click.X >= x && click.X < x+width && click.Y >= y && click.Y < y+height && index < len(m.spaces.Items) {
 				m.selected = index
@@ -370,6 +457,14 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	if m.room != nil {
+		if click, ok := msg.(tea.MouseClickMsg); ok && click.Button == tea.MouseLeft && m.err == nil {
+			if row, ok := m.historyRowAt(click.X, click.Y); ok && m.selectHistoryRow(row) {
+				if hit, ok := m.historyAttachmentAt(click.X, click.Y); ok {
+					return m.openHistoryFile(hit.file)
+				}
+				return nil
+			}
+		}
 		return m.handleCompose(msg)
 	}
 	if key, ok := msg.(tea.KeyPressMsg); ok {
@@ -390,6 +485,9 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 				return m.loadSpaces(m.spaces.Next)
 			}
 		case "enter":
+			if m.pendingChatEmail != "" && !m.service.Connected() {
+				return m.authorize()
+			}
 			if len(m.spaces.Items) != 0 {
 				return m.openSpace()
 			}
@@ -406,6 +504,7 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 
 func (m *GoogleChat) openSpace() tea.Cmd {
 	m.stopWatch()
+	m.resetInlinePreviews()
 	if m.room != nil {
 		m.leaveEditor()
 	}
@@ -413,7 +512,9 @@ func (m *GoogleChat) openSpace() tea.Cmd {
 	m.room = &space
 	m.openedAt = time.Now()
 	m.messages = googlechat.Page[googlechat.Message]{}
-	m.body.SetContent("")
+	m.historyItems = m.historyItems[:0]
+	m.historySelected = -1
+	m.renderMessages()
 	m.beginCompose()
 	return m.loadMessages("")
 }
@@ -438,23 +539,26 @@ func (m *GoogleChat) sendMessage() tea.Cmd {
 	draft := m.drafts[room]
 	draft.text = m.editor.Value()
 	submitted := strings.TrimSpace(draft.text)
-	if submitted == "" {
+	if submitted == "" && len(draft.files) == 0 {
 		return nil
 	}
 	if m.service != nil && !m.service.CanSend() {
 		m.sendError = googlechat.ErrScope
 		return nil
 	}
-	if submitted != draft.lastSubmitted {
+	if draft.requestID == "" || submitted != draft.lastSubmitted {
 		draft.lastSubmitted, draft.requestID = submitted, uuid.NewString()
 	}
 	m.drafts[room] = draft
 	m.sending, m.sendError = true, nil
+	service, ctx := m.service, m.ctx
 	return func() tea.Msg {
-		message, err := m.service.SendMessage(m.ctx, room, submitted, draft.requestID)
+		uploads, message, err := sendChatDraft(ctx, service, room, submitted, draft)
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			m.sending, m.sendError = false, err
 			if err != nil {
+				draft.uploads = uploads
+				m.drafts[room] = draft
 				return nil
 			}
 			delete(m.drafts, room)
@@ -485,6 +589,9 @@ func (m *GoogleChat) View() tea.View {
 	if m.width <= 0 || m.height <= 0 {
 		return tea.NewView("")
 	}
+	if m.attachmentDialog != nil {
+		return m.renderAttachmentDialog()
+	}
 	m.resizeHistory()
 
 	var content string
@@ -495,6 +602,10 @@ func (m *GoogleChat) View() tea.View {
 		content = m.renderConversation()
 	default:
 		content = m.renderList()
+	}
+	if m.accountBarRows() > 0 {
+		first, spans := m.chatTabSpans()
+		content = renderAccountTabs(spans, m.activeChatAccountTab()-first, -1) + "\n" + content
 	}
 	if m.footerRows() > 0 {
 		footer, _ := m.footer()
@@ -509,7 +620,7 @@ func (m *GoogleChat) View() tea.View {
 		x, y, width, height := panel.Inner()
 		if cursor.Position.X < width && cursor.Position.Y < height {
 			cursor.Position.X += x + m.width - panel.Width
-			cursor.Position.Y += y + m.historyPanel().Height
+			cursor.Position.Y += y + m.historyPanel().Height + m.accountBarRows()
 			screen.Cursor = cursor
 		}
 	}
@@ -525,11 +636,37 @@ func (m *GoogleChat) footerRows() int {
 
 func (m *GoogleChat) footer() (string, []hintHit) {
 	hints := []helpEntry{helpItem("", "esc", t("google_chat.back"))}
+	if len(m.accountTabs) > 1 {
+		keys := "←/→"
+		if m.room != nil && m.composeFocus != chatHistoryFocus {
+			keys = "Alt+←/→"
+		}
+		hints = append(hints, helpItem("", keys, t("google_chat.accounts")))
+	}
 	switch {
 	case m.sending:
 		hints = nil
 	case m.room != nil:
-		hints = append(hints, helpItem("", "tab", t("google_chat.controls")))
+		hints = append(hints, helpItem("", "tab", t("google_chat.controls")), helpItem("", "alt+s", t("google_chat.accounts")))
+		if len(m.receivedChatFiles()) != 0 {
+			hints = append(hints, helpItem("", "alt+a", t("google_chat.received_files")))
+		}
+		switch m.composeFocus {
+		case chatEditor:
+			hints = append(hints, helpItem("", "shift+tab", t("google_chat.history")))
+		case chatHistoryFocus:
+			hints = append(hints, helpItem("", "↑ ↓", t("google_chat.navigate_history")))
+			if item, ok := m.selectedHistoryItem(); ok && len(item.files) > 0 {
+				label := "google_chat.received_files"
+				if len(item.files) == 1 && m.chatImagePreviewAllowed(item.files[0]) {
+					label = "google_chat.open_image"
+				}
+				hints = append(hints, helpItem("", "enter", t(label)))
+			}
+		}
+		if m.composeFocus == chatAttachButton && len(m.drafts[m.room.Name].files) != 0 {
+			hints = append(hints, helpItem("", "delete", t("google_chat.remove_file")))
+		}
 		if m.messages.Next != "" {
 			hints = append(hints, helpItem("", "pgup", t("google_chat.more")))
 		}
@@ -537,6 +674,7 @@ func (m *GoogleChat) footer() (string, []hintHit) {
 			hints = append(hints, helpItem("", "ctrl+o", t("google_chat.authorize")))
 		}
 	case !m.loading && m.service != nil:
+		hints = append(hints, helpItem("", "alt+s", t("google_chat.accounts")))
 		if !m.service.Connected() {
 			hints = append(hints, helpItem("", "c", t("google_chat.connect")))
 		} else {
@@ -570,10 +708,13 @@ func (m *GoogleChat) listVisible() bool { return m.room == nil || m.split() }
 func (m *GoogleChat) listPanel() Panel {
 	panel := Panel{
 		Title: t("google_chat.title"), Width: m.width,
-		Height: m.height - m.footerRows(), Focused: m.room == nil,
+		Height: m.height - m.footerRows() - m.accountBarRows(), Focused: m.room == nil,
 	}
 	if m.split() {
 		panel.Width = m.width / 3
+	}
+	if m.accountBarRows() == 0 && m.service != nil && m.service.Connected() {
+		panel.Info = chatAccountLabel(m.service.Account())
 	}
 	if total := len(m.spaces.Items); total > 0 {
 		panel.Footer = inboxCount(m.selected+1) + "/" + inboxCount(total)
@@ -584,7 +725,7 @@ func (m *GoogleChat) listPanel() Panel {
 func (m *GoogleChat) historyPanel() Panel {
 	panel := Panel{
 		Title: t("google_chat.history"), Width: m.width,
-		Height: m.height - m.footerRows() - m.composeHeight(), Focused: m.room != nil && !m.editor.Focused(),
+		Height: m.height - m.footerRows() - m.accountBarRows() - m.composeHeight(), Focused: m.room != nil && m.composeFocus == chatHistoryFocus,
 		PadX: 1,
 	}
 	if m.split() {
@@ -601,34 +742,35 @@ func (m *GoogleChat) historyPanel() Panel {
 }
 
 func (m *GoogleChat) resizeHistory() {
-	_, _, width, height := m.historyPanel().Inner()
+	_, _, width, height := m.historyBodyRect()
 	width, height = max(1, width), max(1, height)
 	if width == m.body.Width() && height == m.body.Height() {
 		return
 	}
-	atBottom := m.body.AtBottom()
+	atBottom := m.followingHistoryTail()
 	widthChanged := width != m.body.Width()
 	m.body.SetWidth(width)
 	m.body.SetHeight(height)
-	if widthChanged {
+	if widthChanged || m.inlinePreviews != nil {
 		m.renderMessages()
 	}
 	if atBottom {
 		m.body.GotoBottom()
 	}
+	m.keepHistorySelectionVisible()
 }
 
 func (m *GoogleChat) composeHeight() int {
 	if m.room == nil {
 		return 0
 	}
-	return min(7, max(0, m.height-m.footerRows()-1))
+	return min(7, max(0, m.height-m.footerRows()-m.accountBarRows()-1))
 }
 
 func (m *GoogleChat) composePanel() Panel {
 	return Panel{
 		Title: t("google_chat.compose"), Height: m.composeHeight(),
-		Width: m.historyPanel().Width, PadX: 1, Focused: true,
+		Width: m.historyPanel().Width, PadX: 1, Focused: m.composeFocus != chatHistoryFocus,
 	}
 }
 
@@ -644,11 +786,27 @@ func (m *GoogleChat) renderConversation() string {
 			status = strings.Split(ansi.Wrap(m.sendErrorText(), max(1, width), ""), "\n")
 			status = status[:min(len(status), rows-2)]
 		}
+		var files string
+		if paths := m.drafts[m.room.Name].files; len(paths) != 0 && rows-len(status) > 2 {
+			names := make([]string, 0, len(paths))
+			for _, path := range paths {
+				names = append(names, chatText(filepath.Base(path), false))
+			}
+			files = ansi.Truncate("📎 "+strings.Join(names, " · "), width, "…")
+		}
 		m.editor.SetWidth(max(1, width))
 		if rows > 0 {
-			m.editor.SetHeight(max(1, rows-len(status)-1))
+			editorRows := rows - len(status) - 1
+			if files != "" {
+				editorRows--
+			}
+			m.editor.SetHeight(max(1, editorRows))
 			if rows > 1 {
-				editorLines := append(strings.Split(m.editor.View(), "\n"), status...)
+				editorLines := fitLines(strings.Split(m.editor.View(), "\n"), width, editorRows)
+				if files != "" {
+					editorLines = append(editorLines, files)
+				}
+				editorLines = append(editorLines, status...)
 				buttons, _ := m.composeButtons(width)
 				panel.Lines = append(fitLines(editorLines, width, rows-1), buttons)
 			} else {
@@ -669,6 +827,10 @@ func (m *GoogleChat) sendErrorText() string {
 		key = "google_chat.app_config"
 	case errors.Is(m.sendError, googlechat.ErrAccess):
 		key = "google_chat.send_denied"
+	case errors.Is(m.sendError, googlechat.ErrAttachmentSize):
+		key = "google_chat.file_too_large"
+	case errors.Is(m.sendError, googlechat.ErrAttachment):
+		key = "google_chat.file_invalid"
 	case errors.Is(m.sendError, googlechat.ErrMessageSize):
 		key = "google_chat.send_too_long"
 	case errors.Is(m.sendError, googlechat.ErrQuota):
@@ -717,6 +879,9 @@ func (m *GoogleChat) listStatus() string {
 	case m.loading:
 		return inboxBusyGlyph + " " + t("google_chat.loading")
 	case m.service != nil && !m.service.Connected():
+		if m.pendingChatEmail != "" {
+			return fmt.Sprintf(t("google_chat.connect_mail_account"), m.pendingChatEmail)
+		}
 		return t("google_chat.connect_prompt")
 	default:
 		return t("google_chat.empty_spaces")
@@ -737,7 +902,7 @@ func (m *GoogleChat) renderHistory() string {
 	case len(m.messages.Items) == 0:
 		status = t("google_chat.empty_messages")
 	default:
-		panel.Lines = strings.Split(m.body.View(), "\n")
+		panel.Lines = m.renderHistoryLines(width)
 		panel.Scroll = &Scrollbar{
 			Offset: m.body.YOffset(), Total: m.body.TotalLineCount(), Visible: height,
 		}
@@ -768,6 +933,8 @@ func (m *GoogleChat) errorText() string {
 	switch {
 	case errors.Is(m.err, googlechat.ErrClient):
 		return fmt.Sprintf(t("google_chat.missing_client"), chatText(googlechat.ClientPath(), false))
+	case errors.Is(m.err, googlechat.ErrAccountMismatch):
+		return t("google_chat.account_mismatch")
 	case errors.Is(m.err, googlechat.ErrStore):
 		return t("google_chat.keyring")
 	case errors.Is(m.err, googlechat.ErrScope):
@@ -825,34 +992,85 @@ func chatUserLabel(user googlechat.User) string {
 }
 
 func (m *GoogleChat) renderMessages() {
-	blocks := make([]string, 0, len(m.messages.Items))
-	for _, message := range m.messages.Items {
-		who := chatUserLabel(message.Sender)
-		if who == "" && m.room != nil && m.room.Peer.Name != "" && message.Sender.Name == m.room.Peer.Name {
-			who = chatUserLabel(m.room.Peer)
-		}
-		if who == "" {
-			who = t("google_chat.unknown_sender")
-		}
-		if !message.CreateTime.IsZero() {
-			who += " · " + message.CreateTime.Local().Format("2006-01-02 15:04")
-		}
+	selected, hadSelection := m.selectedHistoryItem()
+	m.historyItems = m.historyItems[:0]
+	var lines []string
+	m.attachmentHits = make(map[int]chatFileHit)
+	m.inlineImages = m.inlineImages[:0]
+	width := max(1, m.body.Width())
+	bubbleWidth := max(1, width*3/4)
+	now := time.Now()
+	for index, message := range m.messages.Items {
+		own := message.LocalAuthor || m.self != "" && message.Sender.Name == m.self
+		heading := m.messageHeading(message, own, now)
 		text := chatText(message.Text, true)
-		if text == "" {
+		files := chatMessageFiles(message)
+		if text == "" && len(files) == 0 {
 			text = t("google_chat.no_text")
 		}
-		width := max(1, m.body.Width())
-		bubbleWidth := max(1, width*3/4)
-		block := inboxStyles.activeTab.Render(who) + "\n" + text
-		lines := strings.Split(ansi.Hardwrap(ansi.Wrap(block, bubbleWidth, ""), bubbleWidth, true), "\n")
-		if message.LocalAuthor || m.self != "" && message.Sender.Name == m.self {
-			for i, line := range lines {
-				lines[i] = strings.Repeat(" ", max(0, width-ansi.StringWidth(line))) + line
+		var body []string
+		if heading != "" {
+			body = append(body, inboxStyles.activeTab.Render(heading))
+		}
+		if text != "" {
+			body = append(body, text)
+		}
+		if len(lines) > 0 {
+			lines = append(lines, "")
+		}
+		key := chatHistoryKey{message: message.Name}
+		if message.Name == "" {
+			key.unnamedIndex = index
+		}
+		first := len(lines)
+		if len(body) != 0 {
+			block := strings.Join(body, "\n")
+			wrapped := ansi.Hardwrap(ansi.Wrap(block, bubbleWidth, ""), bubbleWidth, true)
+			for _, line := range strings.Split(wrapped, "\n") {
+				lines = append(lines, alignChatLine(line, width, own))
 			}
 		}
-		blocks = append(blocks, strings.Join(lines, "\n"))
+		for _, file := range files {
+			lines = m.appendChatAttachment(lines, file, width, bubbleWidth, own)
+		}
+		m.historyItems = append(m.historyItems, chatHistoryItem{key: key, first: first, end: len(lines), files: files})
 	}
-	m.body.SetContent(strings.Join(blocks, "\n\n"))
+	m.body.SetContent(strings.Join(lines, "\n"))
+	if hadSelection {
+		m.restoreHistorySelection(selected.key)
+	}
+}
+
+func (m *GoogleChat) messageHeading(message googlechat.Message, own bool, now time.Time) string {
+	stamp := ""
+	if !message.CreateTime.IsZero() {
+		sent := message.CreateTime.In(now.Location())
+		pattern := "2006-01-02"
+		if sent.Year() == now.Year() && sent.YearDay() == now.YearDay() {
+			pattern = "15:04"
+		}
+		stamp = sent.Format(pattern)
+	}
+	if own {
+		return stamp
+	}
+	who := chatUserLabel(message.Sender)
+	if who == "" && m.room != nil && m.room.Peer.Name != "" && message.Sender.Name == m.room.Peer.Name {
+		who = chatUserLabel(m.room.Peer)
+	}
+	if who == "" {
+		who = t("google_chat.unknown_sender")
+	}
+	if stamp != "" {
+		return who + " · " + stamp
+	}
+	return who
+}
+func alignChatLine(line string, width int, own bool) string {
+	if own {
+		return strings.Repeat(" ", max(0, width-ansi.StringWidth(line))) + line
+	}
+	return line
 }
 
 func chatText(value string, multiline bool) string {

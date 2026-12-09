@@ -38,3 +38,32 @@ func TestGoogleChatOpensFromPaletteAndReturns(t *testing.T) {
 		t.Fatal("leaving Chat did not restore the previous view")
 	}
 }
+
+func TestGoogleChatDirectConversationCommandIsAvailable(t *testing.T) {
+	m := newTestModel(t)
+	m.current = &recordingView{}
+	m.Update(palette.KeyMsgFromBinding(config.Keybinds.Global.CommandPalette))
+	for _, char := range "go to google chat conversation" {
+		m.Update(tea.KeyPressMsg{Code: char, Text: string(char)})
+	}
+	_, cmd := m.Update(palette.KeyMsgFromBinding("enter"))
+	if cmd == nil {
+		t.Fatal("the command palette did not find the direct conversation command")
+	}
+	msg, ok := cmd().(tui.OpenGoogleChatMsg)
+	if !ok || !msg.FindConversation {
+		t.Fatal("the palette should request the chat conversation picker")
+	}
+	m.Update(msg)
+	m.Update(tui.ChatPaletteMsg{View: m.chat, Commands: []tui.PaletteCommand{
+		{Title: "Team", Action: func() tea.Msg { return "team" }},
+		{Title: "Ana <ana@example.test>", Action: func() tea.Msg { return "ana" }},
+	}})
+	for _, char := range "ana@" {
+		m.Update(tea.KeyPressMsg{Code: char, Text: string(char)})
+	}
+	_, cmd = m.Update(palette.KeyMsgFromBinding("enter"))
+	if cmd == nil || cmd() != "ana" {
+		t.Fatal("the active chat must route keyboard input to its conversation picker")
+	}
+}

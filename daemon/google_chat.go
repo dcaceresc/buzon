@@ -20,7 +20,12 @@ func (d *Daemon) handleWatchGoogleChat(ctx context.Context, conn *daemonrpc.Conn
 	}
 
 	watchCtx, cancel := context.WithCancel(ctx)
-	service, err := googlechat.OpenPath(watchCtx, args.ClientPath)
+	var service *googlechat.Service
+	if args.AccountID == "" {
+		service, err = googlechat.OpenPath(watchCtx, args.ClientPath)
+	} else {
+		service, err = googlechat.OpenAccount(watchCtx, args.ClientPath, args.AccountID)
+	}
 	if err != nil || !service.Connected() {
 		cancel()
 		return nil, googlechat.ErrAccess

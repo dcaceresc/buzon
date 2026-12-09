@@ -109,6 +109,8 @@ func (d *Daemon) registerHandlers() {
 	d.server.Handle(daemonrpc.MethodCancelEmail, d.handleCancelEmail)
 	d.server.Handle(daemonrpc.MethodSearch, d.handleSearch)
 	d.server.Handle(daemonrpc.MethodWatchGoogleChat, d.handleWatchGoogleChat)
+	d.server.Handle(daemonrpc.MethodWatchGoogleChatMedia, d.handleWatchGoogleChat)
+	d.server.Handle(daemonrpc.MethodWatchGoogleChatAccount, d.handleWatchGoogleChat)
 }
 
 // Run starts the daemon: creates providers, starts the socket listener,

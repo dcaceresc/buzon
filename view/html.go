@@ -334,6 +334,9 @@ func SixelSupported() bool {
 
 // imageProtocolSupported checks if any supported image protocol terminal is detected.
 func imageProtocolSupported() bool {
+	if inHerdrPane() {
+		return herdrKitty.Load()
+	}
 	return sixelSupported() || kittySupported() || ghosttySupported() || monstarSupported() || iterm2Supported() ||
 		weztermSupported() || waystSupported() || warpSupported() || konsoleSupported() ||
 		(inTmux() && tmuxClientHasPlaceholders())
@@ -588,7 +591,7 @@ func (r *RenderedBody) Finalize(text string) (string, []ImagePlacement) {
 		}
 		switch img.protocol {
 		case ImageProtocolHalfBlock:
-			for j, row := range strings.Split(img.data, "\n") {
+			for j, row := range img.textRows() {
 				if i+j >= len(lines) {
 					lines = append(lines, row)
 					continue
@@ -597,7 +600,7 @@ func (r *RenderedBody) Finalize(text string) (string, []ImagePlacement) {
 			}
 		case ImageProtocolKittyPlaceholder:
 			// The cells are text; the placement only carries the upload.
-			for j, row := range kittyPlaceholderRows(img.id, img.cols, img.rows) {
+			for j, row := range img.textRows() {
 				if i+j >= len(lines) {
 					lines = append(lines, row)
 					continue
@@ -606,16 +609,7 @@ func (r *RenderedBody) Finalize(text string) (string, []ImagePlacement) {
 			}
 			fallthrough
 		case ImageProtocolKitty, ImageProtocolSixel:
-			placements = append(placements, ImagePlacement{
-				Line:     i,
-				Rows:     img.rows,
-				Cols:     img.cols,
-				Encoded:  img.data,
-				ID:       img.id,
-				Protocol: img.protocol,
-				PixelW:   img.pixelW,
-				PixelH:   img.pixelH,
-			})
+			placements = append(placements, img.placement(i))
 		case ImageProtocolNone:
 		}
 	}

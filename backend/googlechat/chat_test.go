@@ -11,11 +11,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dcaceresc/buzon/internal/testhome"
 	"github.com/zalando/go-keyring"
 	"golang.org/x/oauth2"
 )
 
 func TestChatAuthorizationStoredSeparately(t *testing.T) {
+	testhome.Use(t, t.TempDir())
 	keyring.MockInit()
 	path := filepath.Join(t.TempDir(), "client.json")
 	if err := os.WriteFile(path, []byte(`{"installed":{"client_id":"chat-client","client_secret":"desktop-secret"}}`), 0600); err != nil {
@@ -40,7 +42,7 @@ func TestChatAuthorizationStoredSeparately(t *testing.T) {
 	token := (&oauth2.Token{RefreshToken: "new-chat-token"}).WithExtra(map[string]any{
 		"scope": strings.Join(service.config.Scopes, " "),
 	})
-	if err := service.storeAuthorization(ctx, token); err != nil {
+	if err := service.storeAuthorization(ctx, token, Account{Subject: "123456", Email: "legacy@example.test"}); err != nil {
 		t.Fatal(err)
 	}
 	service, err = Open(ctx)
@@ -228,5 +230,86 @@ func TestSendErrorsIdentifyGoogleConfigurationAndPermissionFailures(t *testing.T
 				t.Fatal("diagnostic exposed provider message content")
 			}
 		})
+	}
+}
+
+func TestChatAccountGrantsAndActiveAccountStaySeparate(t *testing.T) {
+	testhome.Use(t, t.TempDir())
+	keyring.MockInit()
+	path := filepath.Join(t.TempDir(), "client.json")
+	if err := os.WriteFile(path, []byte(`{"installed":{"client_id":"multiple-chat","client_secret":"fixture"}}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("BUZON_GOOGLE_CHAT_CLIENT", path)
+	ctx := t.Context()
+	base, err := Open(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	create := func(subject, email, refresh string) *Service {
+		t.Helper()
+		service := base.NewAccount()
+		token := (&oauth2.Token{RefreshToken: refresh}).WithExtra(map[string]any{"scope": strings.Join(service.config.Scopes, " ")})
+		if err := service.storeAuthorization(ctx, token, Account{Subject: subject, Email: email}); err != nil {
+			t.Fatal(err)
+		}
+		return service
+	}
+	first := create("101", "first@example.test", "refresh-first")
+	second := create("202", "second@example.test", "refresh-second")
+	accounts, err := base.Accounts()
+	if err != nil || len(accounts) != 2 || first.Account().ID == second.Account().ID {
+		t.Fatalf("expected separate Chat accounts: %+v, %v", accounts, err)
+	}
+	active, err := Open(ctx)
+	if err != nil || active.Account() != second.Account() {
+		t.Fatalf("last authorized account was not restored: %v", err)
+	}
+	if err := first.RememberAccount(); err != nil {
+		t.Fatal(err)
+	}
+	active, err = Open(ctx)
+	if err != nil || active.Account() != first.Account() {
+		t.Fatalf("selected account was not restored: %v", err)
+	}
+	// The background watch reopens the requested account, even while
+	// another account is the default.
+	watched, err := OpenAccount(ctx, path, second.Account().ID)
+	if err != nil || watched.Account() != second.Account() || watched.CurrentUser(ctx) != "users/202" {
+		t.Fatalf("could not reopen the watched account: %v", err)
+	}
+	for _, tc := range []struct {
+		service *Service
+		refresh string
+	}{
+		{first, "refresh-first"}, {second, "refresh-second"},
+	} {
+		grant, err := base.readGrant(tc.service.Account().ID)
+		if err != nil || grant.RefreshToken != tc.refresh {
+			t.Fatalf("wrong credentials for %s", tc.service.Account().Email)
+		}
+	}
+	wrongToken := (&oauth2.Token{RefreshToken: "wrong"}).WithExtra(map[string]any{"scope": strings.Join(first.config.Scopes, " ")})
+	if err := first.storeAuthorization(ctx, wrongToken, Account{Subject: "202"}); !errors.Is(err, ErrAccountMismatch) {
+		t.Fatalf("renewal did not reject a different Google identity: %v", err)
+	}
+	if err := first.Disconnect(); err != nil {
+		t.Fatal(err)
+	}
+	active, err = Open(ctx)
+	if err != nil || active.Account() != second.Account() {
+		t.Fatalf("disconnecting one account should leave the other connected: %v", err)
+	}
+}
+
+func TestChatMailAuthorizationMatchesTheSelectedAddress(t *testing.T) {
+	if !matchesChatEmail("first@example.test", "First@example.test") ||
+		!matchesChatEmail("", "different@example.test") {
+		t.Fatal("the selected address should match without regard to case, while standalone sign-in can use any address")
+	}
+	if matchesChatEmail("first@example.test", "second@example.test") ||
+		matchesChatEmail("first@example.test", "") {
+		t.Fatal("a different or missing Google address cannot authorize the selected mail tab")
 	}
 }

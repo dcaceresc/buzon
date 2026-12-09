@@ -178,6 +178,7 @@ func TestHandleMouseClickOutsideCloses(t *testing.T) {
 }
 
 func TestRemoteImagesOfferedOnlyForEmailsThatHaveThem(t *testing.T) {
+	t.Setenv("TERM_PROGRAM", "")
 	t.Setenv("TERM", "xterm-kitty")
 	offers := func(v *tui.EmailView) bool {
 		for _, c := range BuildCommands(v, nil, nil) {

@@ -3,18 +3,15 @@ package googlechat
 import (
 	"context"
 	"crypto/subtle"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"os/exec"
 	"runtime"
-	"slices"
 	"strings"
 	"time"
 
-	"github.com/zalando/go-keyring"
 	"golang.org/x/oauth2"
 )
 
@@ -27,6 +24,10 @@ type callbackResult struct {
 
 // Authorize opens the consent screen and receives the exchange code on loopback.
 func (s *Service) Authorize(viewCtx context.Context, returnText string) error {
+	return s.AuthorizeEmail(viewCtx, returnText, "")
+}
+
+func (s *Service) AuthorizeEmail(viewCtx context.Context, returnText, email string) error {
 	ctx, cancel := context.WithTimeout(viewCtx, 5*time.Minute)
 	defer cancel()
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
@@ -53,8 +54,13 @@ func (s *Service) Authorize(viewCtx context.Context, returnText string) error {
 		}
 	}()
 
-	target := cfg.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oauth2.AccessTypeOffline,
-		oauth2.SetAuthURLParam("prompt", "select_account consent"))
+	options := []oauth2.AuthCodeOption{oauth2.S256ChallengeOption(verifier), oauth2.AccessTypeOffline}
+	prompt := "select_account consent"
+	if email != "" {
+		prompt = "consent"
+		options = append(options, oauth2.SetAuthURLParam("login_hint", email))
+	}
+	target := cfg.AuthCodeURL(state, append(options, oauth2.SetAuthURLParam("prompt", prompt))...)
 	if err := openBrowser(target); err != nil {
 		return ErrBrowser
 	}
@@ -78,7 +84,21 @@ func (s *Service) Authorize(viewCtx context.Context, returnText string) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return s.storeAuthorization(viewCtx, token)
+		candidate := &Service{config: s.config}
+		candidate.setToken(ctx, token)
+		var identity struct{ Sub, Email, Name string }
+		if err := candidate.request(ctx, http.MethodGet, userInfoAPI, nil, &identity); err != nil {
+			return err
+		}
+		if !matchesChatEmail(email, identity.Email) {
+			return ErrAccountMismatch
+		}
+		if s.Connected() && s.account.Subject == "" {
+			if current := s.CurrentUser(ctx); current != "users/"+identity.Sub {
+				return ErrAccountMismatch
+			}
+		}
+		return s.storeAuthorization(viewCtx, token, Account{Subject: identity.Sub, Email: identity.Email, Name: identity.Name})
 	case <-ctx.Done():
 		return ctx.Err()
 	case <-done:
@@ -86,23 +106,8 @@ func (s *Service) Authorize(viewCtx context.Context, returnText string) error {
 	}
 }
 
-func (s *Service) storeAuthorization(ctx context.Context, token *oauth2.Token) error {
-	scope, _ := token.Extra("scope").(string)
-	granted := strings.Fields(scope)
-	if !slices.Contains(granted, scopeSpaces) || !slices.Contains(granted, scopeMessages) {
-		return ErrScope
-	}
-	stored, err := json.Marshal(savedGrant{RefreshToken: token.RefreshToken, Scope: scope})
-	if err != nil {
-		return ErrStore
-	}
-	if err := keyring.Set(keyringService, s.config.ClientID, string(stored)); err != nil {
-		return ErrStore
-	}
-	s.scopes = granted
-	s.self = ""
-	s.setToken(ctx, token)
-	return nil
+func matchesChatEmail(expected, authorized string) bool {
+	return expected == "" || strings.EqualFold(expected, authorized)
 }
 
 func callback(state, returnText string, results chan<- callbackResult) http.Handler {
