@@ -22,8 +22,9 @@ func (m *GoogleChat) FindConversation() tea.Cmd {
 }
 
 func (m *GoogleChat) conversationPalette() tea.Cmd {
-	commands := make([]PaletteCommand, 0, len(m.spaces.Items)+1)
-	for _, space := range m.spaces.Items {
+	spaces := m.visibleSpaces()
+	commands := make([]PaletteCommand, 0, len(spaces)+1)
+	for _, space := range spaces {
 		commands = append(commands, PaletteCommand{
 			Title: m.spaceLabel(space),
 			Action: func() tea.Msg {
@@ -31,7 +32,7 @@ func (m *GoogleChat) conversationPalette() tea.Cmd {
 					if m.loading || m.sending || m.attachmentDialog != nil {
 						return nil
 					}
-					for i, current := range m.spaces.Items {
+					for i, current := range m.visibleSpaces() {
 						if current.Name == space.Name {
 							m.selected = i
 							return m.openSpace()

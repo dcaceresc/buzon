@@ -129,12 +129,13 @@ func (m *GoogleChat) importChatGIF(dialog *chatAttachmentDialog, download func(c
 				m.importedGIFs = make(map[string]struct{})
 			}
 			m.importedGIFs[path] = struct{}{}
+			m.importedGIFData[path] = data
 			draft := m.drafts[room]
 			draft.files = append(draft.files, path)
 			draft.requestID = ""
 			m.drafts[room] = draft
 			m.attachmentDialog, m.sendError = nil, nil
-			return nil
+			return m.debounceChatDraft()
 		}}
 	}
 }
@@ -173,6 +174,7 @@ func (m *GoogleChat) releaseImportedGIF(path string) {
 	if _, owned := m.importedGIFs[path]; owned {
 		if err := os.Remove(path); err == nil || errors.Is(err, os.ErrNotExist) {
 			delete(m.importedGIFs, path)
+			delete(m.importedGIFData, path)
 		}
 	}
 }

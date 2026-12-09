@@ -88,10 +88,11 @@ func (e *ResponseError) Diagnostic() string {
 }
 
 type Space struct {
-	Name        string
-	DisplayName string
-	SpaceType   string
-	Peer        User `json:"-"`
+	Name           string
+	DisplayName    string
+	SpaceType      string
+	LastActiveTime time.Time
+	Peer           User `json:"-"`
 }
 
 type User struct {

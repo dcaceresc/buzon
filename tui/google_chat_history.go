@@ -3,6 +3,7 @@ package tui
 import (
 	"sort"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/dcaceresc/buzon/backend/googlechat"
@@ -126,18 +127,22 @@ func (m *GoogleChat) keepHistorySelectionVisible(keepEnd bool) {
 }
 
 func (m *GoogleChat) moveHistorySelection(delta int) {
+	m.readLimit = time.Time{}
 	if len(m.historyItems) == 0 {
 		return
 	}
 	if m.historySelected < 0 {
 		m.focusHistory()
+		m.readVisibleHistory()
 		return
 	}
 	m.historySelected = max(0, min(m.historySelected+delta, len(m.historyItems)-1))
 	m.keepHistorySelectionVisible(delta > 0 && m.historySelected == len(m.historyItems)-1)
+	m.readVisibleHistory()
 }
 
 func (m *GoogleChat) scrollHistory(msg tea.Msg) {
+	m.readLimit = time.Time{}
 	m.body, _ = m.body.Update(msg)
 	if m.composeFocus == chatHistoryFocus {
 		item, ok := m.selectedHistoryItem()
@@ -145,6 +150,7 @@ func (m *GoogleChat) scrollHistory(msg tea.Msg) {
 		if !ok || item.end <= top || item.first >= top+m.body.Height() {
 			m.selectLastVisibleHistoryItem()
 		}
+		m.readVisibleHistory()
 	}
 }
 
@@ -156,6 +162,7 @@ func (m *GoogleChat) selectHistoryRow(row int) bool {
 		return false
 	}
 	m.historySelected = index
+	m.readLimit = time.Time{}
 	m.focusCompose(chatHistoryFocus)
 	return true
 }

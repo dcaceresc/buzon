@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -84,14 +85,21 @@ func (m *GoogleChat) setChatFilePicker(picker tea.Model) {
 func (m *GoogleChat) OpenAttachmentDialog() bool { return m.attachmentDialog != nil }
 
 func (m *GoogleChat) removeChatFile() {
+	m.removeDraftFile(len(m.drafts[m.room.Name].files) - 1)
+}
+
+func (m *GoogleChat) removeDraftFile(index int) {
 	draft := m.drafts[m.room.Name]
-	if len(draft.files) > 0 {
-		m.releaseImportedGIF(draft.files[len(draft.files)-1])
-		draft.files = draft.files[:len(draft.files)-1]
-		draft.uploads = draft.uploads[:min(len(draft.uploads), len(draft.files))]
+	if index >= 0 && index < len(draft.files) {
+		path := draft.files[index]
+		m.releaseImportedGIF(path)
+		delete(draft.missing, path)
+		draft.files = slices.Delete(draft.files, index, index+1)
+		draft.uploads = draft.uploads[:min(len(draft.uploads), index)]
 		draft.requestID = ""
 		m.drafts[m.room.Name] = draft
 		m.sendError = nil
+		m.saveChatDraftNow()
 	}
 }
 
@@ -151,6 +159,7 @@ func (m *GoogleChat) handleAttachmentDialog(msg tea.Msg) tea.Cmd {
 					m.drafts[m.room.Name] = draft
 					m.sendError = nil
 					m.attachmentDialog = nil
+					return m.debounceChatDraft()
 				case SaveFileSelectedMsg:
 					dialog.picker = nil
 					return m.saveChatFile(dialog, result.Path)

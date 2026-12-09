@@ -18,10 +18,21 @@ type chatNotifications struct {
 
 	count    int
 	toastGen int
+	last     googlechat.Notification
+	activity tui.ChatActivity
 }
 
-type chatNotificationsMsg struct{ count int }
+type chatNotificationsMsg struct {
+	count    int
+	messages []googlechat.Notification
+}
 type clearChatNotificationMsg struct{ gen int }
+type openChatNotificationMsg struct{ target googlechat.Notification }
+type chatNotificationAccountMsg struct {
+	target  googlechat.Notification
+	service *googlechat.Service
+	err     error
+}
 
 func (m *Model) initChatNotifications() tea.Cmd {
 	ctx, cancel := context.WithCancel(context.Background())
@@ -46,7 +57,7 @@ func (n *chatNotifications) pollCmd(delay time.Duration) tea.Cmd {
 			case <-timer.C:
 			}
 		}
-		return chatNotificationsMsg{count: poller.Poll(ctx)}
+		return chatNotificationsMsg{messages: poller.PollMessages(ctx)}
 	}
 }
 
@@ -56,15 +67,64 @@ func (m *Model) receiveChatNotifications(msg chatNotificationsMsg) tea.Cmd {
 		return nil
 	}
 	next := n.pollCmd(googlechat.NotificationInterval)
-	if msg.count == 0 {
+	var updateActivity tea.Cmd
+	if len(msg.messages) != 0 {
+		if m.chat != nil {
+			updateActivity = m.chat.ApplyActivity(msg.messages)
+		} else {
+			n.activity.Add(msg.messages)
+		}
+		for _, item := range msg.messages {
+			if !item.Created.Before(n.last.Created) {
+				n.last = item
+			}
+		}
+	}
+	count := msg.count + len(msg.messages)
+	if count == 0 {
 		return next
 	}
-	n.count += msg.count
+	n.count += count
 	n.toastGen++
 	gen := n.toastGen
-	return tea.Batch(next, tea.Tick(4*time.Second, func(time.Time) tea.Msg {
+	return tea.Batch(next, updateActivity, tea.Tick(4*time.Second, func(time.Time) tea.Msg {
 		return clearChatNotificationMsg{gen: gen}
 	}))
+}
+
+func (m *Model) withChatNotificationCommand(commands []tui.PaletteCommand) []tui.PaletteCommand {
+	target := m.chatNotifications.last
+	if target.Message == "" {
+		return commands
+	}
+	return append(commands, tui.PaletteCommand{
+		Title:    i18n.GetManager().T("google_chat.open_notification"),
+		Keywords: "new message notification chat aviso reciente",
+		Action:   func() tea.Msg { return openChatNotificationMsg{target: target} },
+	})
+}
+
+func (m *Model) resolveChatNotification(target googlechat.Notification) tea.Cmd {
+	ctx := m.chatNotifications.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return func() tea.Msg {
+		service, err := googlechat.OpenAccount(ctx, googlechat.ClientPath(), target.AccountID)
+		return chatNotificationAccountMsg{target: target, service: service, err: err}
+	}
+}
+
+func (m *Model) newGoogleChat() *tui.GoogleChat {
+	chat := tui.NewGoogleChat()
+	chat.SetActivity(&m.chatNotifications.activity)
+	if m.config != nil {
+		chat.SetImagePreferences(m.config.DisableImages, m.config.AutoLoadRemoteImages)
+		chat.SetEmailAccounts(m.config.Accounts)
+		chat.SetDaemonEnabled(!m.config.DisableDaemon)
+	}
+	chat.Resize(m.width, m.height)
+	return chat
 }
 
 func (n *chatNotifications) toast() tui.Toast {

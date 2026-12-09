@@ -1567,6 +1567,22 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			m.chatNotifications.count = 0
 		}
 		return m, nil
+	case openChatNotificationMsg:
+		return m, m.resolveChatNotification(msg.target)
+	case chatNotificationAccountMsg:
+		if m.quitting {
+			return m, nil
+		}
+		if msg.err != nil || msg.service == nil || !msg.service.Connected() {
+			return m, m.showErrorCmd(i18n.GetManager().T("google_chat.notification_account_unavailable"))
+		}
+		if m.chat == nil {
+			m.chat = m.newGoogleChat()
+		}
+		if !m.chat.CanOpenNotification() {
+			return m, m.showErrorCmd(i18n.GetManager().T("google_chat.notification_busy"))
+		}
+		return m, m.chat.OpenNotification(msg.service, msg.target)
 	case tui.OpenGoogleChatMsg:
 		if m.chat != nil {
 			if msg.FindConversation {
@@ -1574,12 +1590,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 			return m, nil
 		}
-		m.chat = tui.NewGoogleChat()
-		if m.config != nil {
-			m.chat.SetImagePreferences(m.config.DisableImages, m.config.AutoLoadRemoteImages)
-			m.chat.SetEmailAccounts(m.config.Accounts)
-		}
-		m.chat.Resize(m.width, m.height)
+		m.chat = m.newGoogleChat()
 		cmd := m.chat.Init(!m.chatConsentOffered, m.config != nil && !m.config.DisableDaemon)
 		m.chatConsentOffered = true
 		if msg.FindConversation {
@@ -1611,8 +1622,11 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		switch msg := msg.(type) {
 		case tea.KeyPressMsg:
 			if binding := config.Keybinds.Global.CommandPalette; binding != "" && msg.String() == binding {
+				var commands []tui.PaletteCommand
 				if m.chat.CanOpenCommands() {
-					commands := append(m.chat.PaletteCommands(), palette.NavigationCommands(false)...)
+					commands = append(m.chat.PaletteCommands(), palette.NavigationCommands(false)...)
+				}
+				if commands = m.withChatNotificationCommand(commands); len(commands) != 0 {
 					return m, m.palette.Open(commands, m.width, m.paletteHeight())
 				}
 				return m, nil
@@ -1687,10 +1701,14 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		}
 	} else if keyMsg, ok := msg.(tea.KeyPressMsg); ok &&
 		config.Keybinds.Global.CommandPalette != "" &&
-		keyMsg.String() == config.Keybinds.Global.CommandPalette &&
-		palette.Allowed(m.current) {
-		cmd := m.palette.Open(palette.BuildCommands(m.current, m.folderInbox, m.config), m.width, m.contentHeight())
-		return m, cmd
+		keyMsg.String() == config.Keybinds.Global.CommandPalette {
+		var commands []tui.PaletteCommand
+		if palette.Allowed(m.current) {
+			commands = palette.BuildCommands(m.current, m.folderInbox, m.config)
+		}
+		if commands = m.withChatNotificationCommand(commands); len(commands) != 0 {
+			return m, m.palette.Open(commands, m.width, m.contentHeight())
+		}
 	}
 
 	// Judge the screen before it handles the key: Update may close an

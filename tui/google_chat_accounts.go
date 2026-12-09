@@ -91,6 +91,7 @@ func (m *GoogleChat) changeChatAccount(authorize bool, load func(context.Context
 	if m.loading || m.sending || m.reacting || m.emoji != nil || m.attachmentDialog != nil {
 		return nil
 	}
+	m.closeMessageSearch()
 	m.loading, m.waitingForGoogle, m.err = true, authorize, nil
 	ctx := m.ctx
 	return func() tea.Msg {
@@ -110,6 +111,8 @@ func (m *GoogleChat) changeChatAccount(authorize bool, load func(context.Context
 }
 
 func (m *GoogleChat) activateChatAccount(service *googlechat.Service) tea.Cmd {
+	m.closeMessageSearch()
+	m.unreadOnly = false
 	m.stopWatch()
 	m.resetInlinePreviews()
 	if m.room != nil {

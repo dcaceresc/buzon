@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -27,7 +28,9 @@ func (m *GoogleChat) focusCompose(focus chatComposeFocus) {
 		m.editor.Blur()
 	}
 	if focus == chatHistoryFocus {
+		m.readLimit = time.Time{}
 		m.focusHistory()
+		m.readVisibleHistory()
 	}
 }
 
@@ -96,8 +99,12 @@ func (m *GoogleChat) handleCompose(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 	if m.composeFocus == chatEditor {
+		before := m.editor.Value()
 		var cmd tea.Cmd
 		m.editor, cmd = m.editor.Update(msg)
+		if before != m.editor.Value() {
+			cmd = tea.Batch(cmd, m.debounceChatDraft())
+		}
 		return cmd
 	}
 	return nil

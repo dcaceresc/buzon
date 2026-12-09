@@ -42,6 +42,18 @@ func (m *GoogleChat) PaletteCommands() []PaletteCommand {
 		return commands
 	}
 	add("google_chat.refresh", "ctrl+r", "recargar reload sync actualizar", m.refreshChatView)
+	add("google_chat.search_messages", "", "buscar search texto text historial", m.openMessageSearch)
+	if m.unreadOnly {
+		add("google_chat.show_all", "", "all todos", m.toggleUnread)
+	} else {
+		add("google_chat.only_unread", "", "unread actividad", m.toggleUnread)
+	}
+	if m.contextHistory {
+		add("google_chat.recent_messages", "", "recent recientes fin", m.openRecentChatMessages)
+	}
+	if m.room != nil && len(m.drafts[m.room.Name].files) != 0 {
+		add("google_chat.manage_draft_files", "", "quitar adjunto remove attachment borrador", m.manageDraftFiles)
+	}
 	if m.room == nil || m.listFocused() {
 		return commands
 	}

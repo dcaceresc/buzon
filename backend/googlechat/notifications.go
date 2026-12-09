@@ -37,6 +37,13 @@ type notificationSpace struct {
 	retry   notificationRetry
 }
 
+type Notification struct {
+	AccountID string
+	Space     string
+	Message   string
+	Created   time.Time
+}
+
 type notificationRetry struct {
 	delay time.Duration
 	after time.Time
@@ -75,12 +82,16 @@ func discoverNotificationAccounts() (*Service, []Account, error) {
 // Poll counts newly received messages across accounts. The poller keeps
 // message identifiers for deduplication.
 func (p *NotificationPoller) Poll(ctx context.Context) int {
+	return len(p.PollMessages(ctx))
+}
+
+func (p *NotificationPoller) PollMessages(ctx context.Context) []Notification {
 	if ctx.Err() != nil {
-		return 0
+		return nil
 	}
 	client, accounts, err := p.discover()
 	if err != nil {
-		return 0
+		return nil
 	}
 	active := make(map[string]bool, len(accounts))
 	since := time.Now()
@@ -88,7 +99,7 @@ func (p *NotificationPoller) Poll(ctx context.Context) int {
 		since = p.started
 		p.discovered = true
 	}
-	incoming := 0
+	var incoming []Notification
 	for _, account := range accounts {
 		if ctx.Err() != nil {
 			return incoming
@@ -110,8 +121,8 @@ func (p *NotificationPoller) Poll(ctx context.Context) int {
 			}
 			state.service = service
 		}
-		count, err := state.poll(ctx)
-		incoming += count
+		messages, err := state.poll(ctx, account.ID)
+		incoming = append(incoming, messages...)
 		if err != nil {
 			state.retry.failed(err)
 			if errors.Is(err, ErrAccess) || errors.Is(err, ErrScope) {
@@ -130,17 +141,17 @@ func (p *NotificationPoller) Poll(ctx context.Context) int {
 	return incoming
 }
 
-func (a *notificationAccount) poll(ctx context.Context) (int, error) {
+func (a *notificationAccount) poll(ctx context.Context, accountID string) ([]Notification, error) {
 	self := a.service.CurrentUser(ctx)
 	if self == "" {
-		return 0, ErrNetwork
+		return nil, ErrNetwork
 	}
 	spaces, err := a.service.notificationSpaces(ctx)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	active := make(map[string]bool, len(spaces))
-	incoming := 0
+	var incoming []Notification
 	for _, space := range spaces {
 		if ctx.Err() != nil {
 			return incoming, ctx.Err()
@@ -162,7 +173,7 @@ func (a *notificationAccount) poll(ctx context.Context) (int, error) {
 			(!activity.After(state.cursor) && state.checked.Sub(activity) >= notificationOverlap)) {
 			continue
 		}
-		count, err := state.poll(ctx, a.service, space.Name, self, a.since)
+		messages, err := state.poll(ctx, a.service, accountID, space.Name, self, a.since)
 		if errors.Is(err, ErrQuota) {
 			return incoming, err
 		}
@@ -171,7 +182,7 @@ func (a *notificationAccount) poll(ctx context.Context) (int, error) {
 			continue
 		}
 		state.retry = notificationRetry{}
-		incoming += count
+		incoming = append(incoming, messages...)
 	}
 	for name := range a.spaces {
 		if !active[name] {
@@ -210,7 +221,7 @@ func (s *Service) notificationSpaces(ctx context.Context) ([]notificationSpaceIn
 	}
 }
 
-func (s *notificationSpace) poll(ctx context.Context, service *Service, space, self string, started time.Time) (int, error) {
+func (s *notificationSpace) poll(ctx context.Context, service *Service, accountID, space, self string, started time.Time) ([]Notification, error) {
 	cursor := s.cursor
 	from := cursor.Add(-notificationOverlap)
 	if from.Before(started) {
@@ -222,11 +233,11 @@ func (s *notificationSpace) poll(ctx context.Context, service *Service, space, s
 	// be retried without losing messages from an incomplete pass.
 	seen := make(map[string]time.Time)
 	pages := make(map[string]bool)
-	incoming := 0
+	var incoming []Notification
 	for page := ""; ; {
 		batch, err := service.listMessages(ctx, space, page, query)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 		for _, msg := range batch.Items {
 			if msg.Name == "" || !msg.CreateTime.After(from) {
@@ -243,14 +254,14 @@ func (s *notificationSpace) poll(ctx context.Context, service *Service, space, s
 				cursor = msg.CreateTime
 			}
 			if msg.Sender.Name != "" && msg.Sender.Name != self {
-				incoming++
+				incoming = append(incoming, Notification{AccountID: accountID, Space: space, Message: msg.Name, Created: msg.CreateTime})
 			}
 		}
 		if batch.Next == "" {
 			break
 		}
 		if pages[batch.Next] {
-			return 0, ErrNetwork
+			return nil, ErrNetwork
 		}
 		page = batch.Next
 		pages[page] = true

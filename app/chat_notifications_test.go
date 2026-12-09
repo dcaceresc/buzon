@@ -6,8 +6,36 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/dcaceresc/buzon/backend/googlechat"
+	"github.com/dcaceresc/buzon/config"
+	"github.com/dcaceresc/buzon/internal/palette"
 	"github.com/dcaceresc/buzon/tui"
 )
+
+func TestChatNotificationPaletteKeepsTargetAfterToastAndMissingAccount(t *testing.T) {
+	for _, settings := range []bool{false, true} {
+		m, _ := newToastModel(t)
+		if settings {
+			m.Update(tui.GoToSettingsMsg{})
+		}
+		initial := m.current
+		target := googlechat.Notification{AccountID: "other", Space: "spaces/unloaded", Message: "spaces/unloaded/messages/new", Created: time.Now()}
+		m.Update(chatNotificationsMsg{messages: []googlechat.Notification{target}})
+		m.Update(clearChatNotificationMsg{gen: m.chatNotifications.toastGen})
+		m.Update(palette.KeyMsgFromBinding(config.Keybinds.Global.CommandPalette))
+		for _, char := range "go to latest chat notification" {
+			m.Update(tea.KeyPressMsg{Code: char, Text: string(char)})
+		}
+		_, action := m.Update(palette.KeyMsgFromBinding("enter"))
+		if action == nil || action() != (openChatNotificationMsg{target}) {
+			t.Fatalf("settings=%t: notification command lost its target", settings)
+		}
+		m.Update(chatNotificationAccountMsg{target: target, err: googlechat.ErrAccess})
+		if m.chat != nil || m.current != initial || !m.showErrorNotif {
+			t.Fatalf("settings=%t: missing account changed views or did not show an error", settings)
+		}
+	}
+}
 
 func TestChatNotificationShowsInMailAlongsideOtherToasts(t *testing.T) {
 	m, _ := newToastModel(t)

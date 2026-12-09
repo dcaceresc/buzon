@@ -97,8 +97,9 @@ func TestChatTabsIncludeMailAccountsAndSwitchWithMouse(t *testing.T) {
 	m.activateChatAccount(service)
 	m.loading = false
 	commands := m.PaletteCommands()
-	if len(commands) != 2 || commands[0].Title != "Switch account" || commands[1].Title != "Refresh" {
-		t.Fatalf("empty conversation list should offer one account selector and refresh: %+v", commands)
+	if len(commands) != 4 || commands[0].Title != "Switch account" || commands[1].Title != "Refresh" ||
+		commands[2].Title != "Search Chat messages" || commands[3].Title != "Unread only" {
+		t.Fatalf("unexpected commands for an empty conversation list: %+v", commands)
 	}
 	firstLine, _, _ := strings.Cut(ansi.Strip(m.View().Content), "\n")
 	if len(m.accountTabs) != 2 || m.activeChatAccountTab() != 0 || !strings.Contains(firstLine, "first@example.test") || !strings.Contains(firstLine, "second@example.test") || strings.Contains(firstLine, "mail-only-secret") {

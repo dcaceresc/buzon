@@ -25,7 +25,7 @@ func TestChatOpensFirstConversationWhenListLoads(t *testing.T) {
 	}
 	if cmd := m.applySpaces("", spaces, "", nil); cmd == nil ||
 		m.room == nil || m.room.Name != spaces.Items[0].Name || m.selected != 0 ||
-		m.composeFocus != chatEditor {
+		m.composeFocus != chatConversationList {
 		t.Fatal("loading the first page should open the first conversation and queue its history")
 	}
 }

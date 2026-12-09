@@ -50,8 +50,10 @@ func TestNotificationPollerChecksAllAccountsAndPages(t *testing.T) {
 		return service, nil
 	}
 
-	if count := poller.Poll(t.Context()); count != 4 {
-		t.Fatalf("incoming message count = %d, want 4", count)
+	items := poller.PollMessages(t.Context())
+	if len(items) != 4 || items[0] != (Notification{AccountID: "one", Space: "spaces/direct", Message: "shared", Created: started.Add(time.Second)}) ||
+		items[3].AccountID != "two" || items[3].Space != "spaces/group" {
+		t.Fatalf("unexpected notifications: %+v", items)
 	}
 	if count := poller.Poll(t.Context()); count != 0 {
 		t.Errorf("repeated message count = %d", count)
