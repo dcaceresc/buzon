@@ -9,7 +9,7 @@ import (
 	"github.com/dcaceresc/buzon/daemonrpc"
 )
 
-// WatchGoogleChat streams new messages over a dedicated connection, leaving
+// WatchGoogleChat streams messages and reaction changes over a dedicated connection, leaving
 // mail RPCs and subscriptions untouched. The caller can fall back to direct mode
 // if the daemon is stopped, cannot read the credential store, or is older.
 func WatchGoogleChat(ctx context.Context, args daemonrpc.WatchGoogleChatParams, emit func([]googlechat.Message) bool) {
@@ -18,9 +18,13 @@ func WatchGoogleChat(ctx context.Context, args daemonrpc.WatchGoogleChatParams, 
 		return
 	}
 	defer client.Close()
+	watchGoogleChatOnClient(ctx, client, args, emit)
+}
+
+func watchGoogleChatOnClient(ctx context.Context, client *Client, args daemonrpc.WatchGoogleChatParams, emit func([]googlechat.Message) bool) {
 	stop := context.AfterFunc(ctx, func() { _ = client.Close() })
 	defer stop()
-	if err := client.CallTimeout(daemonrpc.MethodWatchGoogleChatAccount, args, nil, 5*time.Second); err != nil {
+	if err := client.CallTimeout(daemonrpc.MethodWatchGoogleChatReactions, args, nil, 5*time.Second); err != nil {
 		return
 	}
 

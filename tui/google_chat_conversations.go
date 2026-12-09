@@ -22,7 +22,7 @@ func (m *GoogleChat) FindConversation() tea.Cmd {
 }
 
 func (m *GoogleChat) conversationPalette() tea.Cmd {
-	commands := make([]PaletteCommand, 0, len(m.spaces.Items)+2)
+	commands := make([]PaletteCommand, 0, len(m.spaces.Items)+1)
 	for _, space := range m.spaces.Items {
 		commands = append(commands, PaletteCommand{
 			Title: m.spaceLabel(space),
@@ -34,9 +34,6 @@ func (m *GoogleChat) conversationPalette() tea.Cmd {
 					for i, current := range m.spaces.Items {
 						if current.Name == space.Name {
 							m.selected = i
-							if m.room != nil && m.room.Name == space.Name {
-								return nil
-							}
 							return m.openSpace()
 						}
 					}
@@ -56,8 +53,5 @@ func (m *GoogleChat) conversationPalette() tea.Cmd {
 			},
 		})
 	}
-	commands = append(commands, PaletteCommand{Title: t("google_chat.accounts"), Action: func() tea.Msg {
-		return GoogleChatResult{view: m, apply: m.chooseChatAccount}
-	}})
 	return func() tea.Msg { return ChatPaletteMsg{View: m, Commands: commands} }
 }

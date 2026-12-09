@@ -93,7 +93,7 @@ func (m *GoogleChat) LoadVisiblePreviews() tea.Cmd {
 	if dialog := m.attachmentDialog; dialog != nil {
 		return m.resizeExpandedPreview(dialog)
 	}
-	if m.room == nil || m.service == nil || m.loading || m.err != nil ||
+	if !m.conversationVisible() || m.service == nil || (m.loading && !m.loadingSpaces) || m.err != nil ||
 		m.disableImages || m.emoji != nil {
 		return nil
 	}
@@ -145,6 +145,7 @@ func (m *GoogleChat) loadInlinePreview(state *chatInlinePreviews, key chatPrevie
 func (m *GoogleChat) applyInlinePreview(state *chatInlinePreviews, key chatPreviewKey, preview view.ImageFrame) {
 	state.loading = false
 	atBottom := m.followingHistoryTail()
+	keepSelectionEnd := m.selectedHistoryEndVisible()
 	top := m.body.YOffset() + m.previewRowsAbove(key, preview)
 	if len(state.order) == chatPreviewCacheSize {
 		evicted := state.order[0]
@@ -160,7 +161,7 @@ func (m *GoogleChat) applyInlinePreview(state *chatInlinePreviews, key chatPrevi
 	} else {
 		m.body.SetYOffset(top)
 	}
-	m.keepHistorySelectionVisible()
+	m.keepHistorySelectionVisible(keepSelectionEnd)
 }
 
 func (m *GoogleChat) previewRowsAbove(key chatPreviewKey, preview view.ImageFrame) int {
@@ -219,11 +220,12 @@ func (m *GoogleChat) RefreshImageProtocol() {
 	m.imageProtocol = protocol
 	m.resetInlinePreviews()
 	atBottom := m.followingHistoryTail()
+	keepSelectionEnd := m.selectedHistoryEndVisible()
 	m.renderMessages()
 	if atBottom {
 		m.body.GotoBottom()
 	}
-	m.keepHistorySelectionVisible()
+	m.keepHistorySelectionVisible(keepSelectionEnd)
 }
 
 func (m *GoogleChat) VisibleImages() []ScreenImage {
@@ -241,7 +243,7 @@ func (m *GoogleChat) VisibleImages() []ScreenImage {
 		}
 		return nil
 	}
-	if m.loading || m.err != nil {
+	if !m.conversationVisible() || (m.loading && !m.loadingSpaces) || m.err != nil {
 		return nil
 	}
 	x, y, _, height := m.historyBodyRect()

@@ -16,6 +16,7 @@ const (
 	chatAttachButton
 	chatHistoryFocus
 	chatComposeFocusCount
+	chatConversationList
 )
 
 func (m *GoogleChat) focusCompose(focus chatComposeFocus) {
@@ -62,6 +63,11 @@ func (m *GoogleChat) handleCompose(msg tea.Msg) tea.Cmd {
 				m.moveHistorySelection(delta)
 				return nil
 			}
+		case "r":
+			if m.composeFocus == chatHistoryFocus {
+				m.openChatReactionPicker()
+				return nil
+			}
 		case "alt+a":
 			m.showChatAttachments()
 			return nil
@@ -73,7 +79,7 @@ func (m *GoogleChat) handleCompose(msg tea.Msg) tea.Cmd {
 		case "ctrl+o":
 			return m.authorize()
 		case "ctrl+r":
-			return m.loadMessages("")
+			return m.refreshChatView()
 		case "pgup", "pgdown":
 			if msg.String() == "pgup" && m.body.AtTop() && m.messages.Next != "" {
 				return m.loadMessages(m.messages.Next)

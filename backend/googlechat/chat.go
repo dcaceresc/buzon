@@ -45,6 +45,7 @@ const (
 	scopeMessages  = "https://www.googleapis.com/auth/chat.messages.readonly"
 	scopeMembers   = "https://www.googleapis.com/auth/chat.memberships.readonly"
 	scopeSend      = "https://www.googleapis.com/auth/chat.messages.create"
+	scopeReact     = "https://www.googleapis.com/auth/chat.messages.reactions.create"
 	chatAPI        = "https://chat.googleapis.com/v1/"
 	userInfoAPI    = "https://openidconnect.googleapis.com/v1/userinfo"
 )
@@ -104,9 +105,18 @@ type Message struct {
 	Text         string
 	CreateTime   time.Time
 	Sender       User
-	LocalAuthor  bool          `json:"-"`
-	Attachments  []Attachment  `json:"attachment,omitempty"`
-	AttachedGIFs []AttachedGIF `json:"attachedGifs,omitempty"`
+	LocalAuthor  bool              `json:"-"`
+	Attachments  []Attachment      `json:"attachment,omitempty"`
+	AttachedGIFs []AttachedGIF     `json:"attachedGifs,omitempty"`
+	Reactions    []ReactionSummary `json:"emojiReactionSummaries,omitempty"`
+}
+
+type ReactionSummary struct {
+	Emoji struct {
+		Unicode     string
+		CustomEmoji struct{ EmojiName string }
+	}
+	ReactionCount int
 }
 
 type AttachedGIF struct {
@@ -202,6 +212,19 @@ func (s *Service) CanSend() bool {
 	return s.Connected() && slices.Contains(s.scopes, scopeSend)
 }
 
+func (s *Service) CanReact() bool {
+	return s.Connected() && hasReactionScope(s.scopes)
+}
+
+func hasReactionScope(scopes []string) bool {
+	for _, scope := range []string{scopeReact, "https://www.googleapis.com/auth/chat.messages.reactions", "https://www.googleapis.com/auth/chat.messages"} {
+		if slices.Contains(scopes, scope) {
+			return true
+		}
+	}
+	return false
+}
+
 func oauthContext(ctx context.Context) context.Context {
 	return context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Timeout: 15 * time.Second})
 }
@@ -285,6 +308,35 @@ func (s *Service) otherMember(ctx context.Context, space, self string) User {
 
 func (s *Service) Messages(ctx context.Context, space, page string) (Page[Message], error) {
 	return s.listMessages(ctx, space, page, url.Values{"orderBy": {"createTime desc"}})
+}
+
+func (s *Service) GetMessage(ctx context.Context, space, name string) (Message, error) {
+	var message Message
+	if !validMessageName(space, name) {
+		return message, ErrNetwork
+	}
+	err := s.request(ctx, http.MethodGet, chatAPI+name, nil, &message)
+	return message, err
+}
+
+func validMessageName(space, name string) bool {
+	id, ok := strings.CutPrefix(name, space+"/messages/")
+	return spaceName.MatchString(space) && ok && id != "" && id != "." && id != ".." &&
+		url.PathEscape(id) == id && !strings.ContainsAny(id, "/?#%")
+}
+
+func (s *Service) AddReaction(ctx context.Context, space, name, emoji string) error {
+	if !validMessageName(space, name) || strings.TrimSpace(emoji) == "" {
+		return ErrRejected
+	}
+	if !s.CanReact() {
+		return ErrScope
+	}
+	body, err := json.Marshal(map[string]map[string]string{"emoji": {"unicode": emoji}})
+	if err != nil {
+		return err
+	}
+	return s.request(ctx, http.MethodPost, chatAPI+name+"/reactions", body, &struct{}{})
 }
 
 func (s *Service) listMessages(ctx context.Context, space, page string, query url.Values) (Page[Message], error) {

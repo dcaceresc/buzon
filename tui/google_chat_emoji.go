@@ -27,6 +27,7 @@ type chatEmojiPicker struct {
 	groups          []emojiCategory
 	results         []emojiChoice
 	categoryFocused bool
+	reactionMessage string
 }
 
 const emojiCellWidth = 4
@@ -165,13 +166,13 @@ func (m *GoogleChat) handleEmojiPicker(msg tea.Msg) tea.Cmd {
 			if p.categoryFocused {
 				p.focusGrid()
 			} else {
-				m.insertEmoji()
+				return m.chooseEmoji()
 			}
 			return nil
 		}
 	case tea.MouseClickMsg:
 		if msg.Button == tea.MouseLeft {
-			m.clickEmojiPicker(layout, msg.X, msg.Y)
+			return m.clickEmojiPicker(layout, msg.X, msg.Y)
 		}
 		return nil
 	case tea.MouseWheelMsg:
@@ -217,46 +218,52 @@ func (p *chatEmojiPicker) move(delta int, vertical bool) {
 	p.selected = min(max(0, p.selected+delta), max(0, count-1))
 }
 
-func (m *GoogleChat) clickEmojiPicker(layout chatEmojiLayout, x, y int) {
+func (m *GoogleChat) clickEmojiPicker(layout chatEmojiLayout, x, y int) tea.Cmd {
 	innerX, innerY, _, _ := layout.panel.Inner()
 	columnX := x - layout.left - innerX
 	rowY := y - layout.top - innerY
 	if columnX < 0 || columnX >= layout.columns*emojiCellWidth {
-		return
+		return nil
 	}
 	column := columnX / emojiCellWidth
 	if rowY == 0 {
 		m.emoji.categoryFocused = false
 		m.emoji.query.Focus()
-		return
+		return nil
 	}
 	if rowY == 1 && column < layout.tabs {
 		m.emoji.selectGroup(layout.firstTab + column)
 		m.emoji.categoryFocused = true
-		return
+		return nil
 	}
 	if rowY < 2 || rowY >= 2+layout.gridRows {
-		return
+		return nil
 	}
 	index := layout.firstItem + (rowY-2)*layout.columns + column
 	if index < len(m.emoji.choices()) {
 		m.emoji.selected = index
-		m.insertEmoji()
+		return m.chooseEmoji()
 	}
+	return nil
 }
 
-func (m *GoogleChat) insertEmoji() {
+func (m *GoogleChat) chooseEmoji() tea.Cmd {
 	if len(m.emoji.choices()) == 0 {
-		return
+		return nil
 	}
 	choice := m.emoji.choices()[m.emoji.selected]
+	reactionMessage := m.emoji.reactionMessage
 	recent := slices.DeleteFunc(m.emojiRecent, func(previous emojiChoice) bool {
 		return emojiKey(previous.Emoji) == emojiKey(choice.Emoji)
 	})
 	m.emojiRecent = append([]emojiChoice{choice}, recent[:min(len(recent), 23)]...)
 	m.emoji = nil
+	if reactionMessage != "" {
+		return m.addChatReaction(reactionMessage, choice.Emoji)
+	}
 	m.focusCompose(chatEditor)
 	m.editor.InsertString(choice.Emoji)
+	return nil
 }
 
 type chatEmojiLayout struct {
@@ -283,6 +290,9 @@ func (m *GoogleChat) emojiLayout() chatEmojiLayout {
 		Title: t("google_chat.emoji"), Info: t("google_chat.emoji_group_" + p.groups[p.group].label),
 		Width: min(48, m.width), Height: min(14, max(1, anchorY)),
 		PadX: 1, Focused: true,
+	}
+	if p.reactionMessage != "" {
+		panel.Title = t("google_chat.add_reaction")
 	}
 	_, _, innerWidth, innerHeight := panel.Inner()
 	columns := max(1, innerWidth/emojiCellWidth)
@@ -338,6 +348,9 @@ func (m *GoogleChat) renderEmojiPicker(screen tea.View) tea.View {
 		panel.Lines = append(panel.Lines, line.String())
 	}
 	footer := t("google_chat.emoji_grid_keys")
+	if p.reactionMessage != "" {
+		footer = t("google_chat.reaction_grid_keys")
+	}
 	if p.categoryFocused {
 		footer = t("google_chat.emoji_category_keys")
 	} else if len(choices) > 0 && choices[p.selected].Code != "" {

@@ -73,7 +73,7 @@ func TestChatSwitchAccountsKeepsDraftsAndWatchSeparate(t *testing.T) {
 	}
 }
 
-func TestChatTabsIncludeMailAccountsAndSwitchWithArrows(t *testing.T) {
+func TestChatTabsIncludeMailAccountsAndSwitchWithMouse(t *testing.T) {
 	keyring.MockInit()
 	path := filepath.Join(t.TempDir(), "client.json")
 	if err := os.WriteFile(path, []byte(`{"installed":{"client_id":"tabs","client_secret":"fixture"}}`), 0600); err != nil {
@@ -96,23 +96,40 @@ func TestChatTabsIncludeMailAccountsAndSwitchWithArrows(t *testing.T) {
 	}
 	m.activateChatAccount(service)
 	m.loading = false
+	commands := m.PaletteCommands()
+	if len(commands) != 2 || commands[0].Title != "Switch account" || commands[1].Title != "Refresh" {
+		t.Fatalf("empty conversation list should offer one account selector and refresh: %+v", commands)
+	}
 	firstLine, _, _ := strings.Cut(ansi.Strip(m.View().Content), "\n")
 	if len(m.accountTabs) != 2 || m.activeChatAccountTab() != 0 || !strings.Contains(firstLine, "first@example.test") || !strings.Contains(firstLine, "second@example.test") || strings.Contains(firstLine, "mail-only-secret") {
 		t.Fatalf("expected one visible tab per mail address: %q", firstLine)
 	}
-	if cmd := m.Handle(tea.KeyPressMsg{Code: tea.KeyRight}); cmd != nil {
+	for _, key := range []tea.KeyPressMsg{
+		{Code: tea.KeyRight}, {Code: tea.KeyRight, Mod: tea.ModAlt}, {Code: 'l'}, {Code: 's', Mod: tea.ModAlt},
+	} {
+		if cmd := m.Handle(key); cmd != nil || m.activeChatAccountTab() != 0 {
+			t.Fatalf("removed account shortcut %q still switched accounts", key.String())
+		}
+	}
+	_, spans := m.chatTabSpans()
+	if cmd := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: spans[1].x0, Y: 0}); cmd != nil {
 		t.Fatal("navigating to an unlinked account must not start OAuth")
 	}
 	if m.activeChatAccountTab() != 1 || m.service.Connected() || !strings.Contains(ansi.Strip(m.View().Content), "Press Enter to connect second@example.test") {
 		t.Fatal("the unlinked mail account should be selected and offer Google authorization")
 	}
-	if cmd := m.Handle(tea.KeyPressMsg{Code: tea.KeyLeft}); cmd == nil || m.Handle(cmd()) == nil || m.activeChatAccountTab() != 0 || !m.service.Connected() {
-		t.Fatal("the left arrow should reopen the authorized account")
+	_, spans = m.chatTabSpans()
+	if cmd := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: spans[0].x0, Y: 0}); cmd == nil ||
+		m.Handle(cmd()) == nil || m.activeChatAccountTab() != 0 || !m.service.Connected() {
+		t.Fatal("clicking the linked account should reopen its conversations")
 	}
 	m.loading = false
-	_, spans := m.chatTabSpans()
-	m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: spans[1].x0, Y: 0})
+	picker := m.chatAccountPalette()().(ChatPaletteMsg)
+	if len(picker.Commands) != 3 || picker.Commands[0].Hint != "✓" || picker.Commands[1].Hint != "" {
+		t.Fatalf("the selector did not distinguish the active account: %+v", picker.Commands)
+	}
+	m.Handle(picker.Commands[1].Action())
 	if m.activeChatAccountTab() != 1 {
-		t.Fatal("clicking the top tab should select the second address")
+		t.Fatal("the account selector did not switch to the second address")
 	}
 }

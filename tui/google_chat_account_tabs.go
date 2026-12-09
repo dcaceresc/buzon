@@ -86,26 +86,8 @@ func (m *GoogleChat) chatTabSpans() (int, []inboxTabSpan) {
 	return first, layoutAccountTabs(labels, make([]string, count), limit, m.width)
 }
 
-func (m *GoogleChat) chatAccountKeyDelta(key string) int {
-	switch key {
-	case "alt+left":
-		return -1
-	case "alt+right":
-		return 1
-	}
-	if m.room == nil || m.composeFocus == chatHistoryFocus {
-		switch key {
-		case "left", config.Keybinds.Inbox.PrevTab:
-			return -1
-		case "right", config.Keybinds.Inbox.NextTab:
-			return 1
-		}
-	}
-	return 0
-}
-
 func (m *GoogleChat) selectChatAccountTab(index int) tea.Cmd {
-	if index < 0 || index >= len(m.accountTabs) || m.service == nil || m.loading || m.sending {
+	if index < 0 || index >= len(m.accountTabs) || m.service == nil || m.loading || m.sending || m.reacting {
 		return nil
 	}
 	tab := m.accountTabs[index]

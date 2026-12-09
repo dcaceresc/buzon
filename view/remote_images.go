@@ -159,7 +159,22 @@ func fetchRemoteImage(ctx context.Context, rawURL string) (string, error) {
 		debugImageProtocol("remote cache hit url=%s", rawURL)
 		return cached, nil
 	}
+	data, err := downloadRemoteImage(ctx, remoteImageClient, rawURL, remoteImageAccept)
+	if err != nil {
+		return "", err
+	}
+	payload, err := remoteImagePayload(data)
+	if err != nil {
+		return "", err
+	}
+	debugImageProtocol("remote fetch ok url=%s len=%d", rawURL, len(payload))
+	cacheRemoteImage(rawURL, payload)
+	return payload, nil
+}
 
+var ErrRemoteImageTooLarge = fmt.Errorf("image is larger than %d MB", maxRemoteImageBytes>>20)
+
+func downloadRemoteImage(ctx context.Context, client *http.Client, rawURL, accept string) ([]byte, error) {
 	// Give up on a download that stops making progress: no connection,
 	// no response, or no body data for remoteImageStall.
 	ctx, cancel := context.WithCancel(ctx)
@@ -169,35 +184,29 @@ func fetchRemoteImage(ctx context.Context, rawURL string) (string, error) {
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	req.Header.Set("User-Agent", remoteImageUserAgent)
-	req.Header.Set("Accept", remoteImageAccept)
-	resp, err := remoteImageClient.Do(req)
+	req.Header.Set("Accept", accept)
+	resp, err := client.Do(req)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	defer resp.Body.Close() //nolint:errcheck
 	// The headers arrived: the body gets a full stall budget of its own.
 	stalled.Reset(remoteImageStall)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("HTTP status %d", resp.StatusCode)
+		return nil, fmt.Errorf("HTTP status %d", resp.StatusCode)
 	}
 	body := progressReader{r: resp.Body, progress: func() { stalled.Reset(remoteImageStall) }}
 	data, err := io.ReadAll(io.LimitReader(body, maxRemoteImageBytes+1))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if len(data) > maxRemoteImageBytes {
-		return "", fmt.Errorf("image is larger than %d MB", maxRemoteImageBytes>>20)
+		return nil, ErrRemoteImageTooLarge
 	}
-	payload, err := remoteImagePayload(data)
-	if err != nil {
-		return "", err
-	}
-	debugImageProtocol("remote fetch ok url=%s len=%d", rawURL, len(payload))
-	cacheRemoteImage(rawURL, payload)
-	return payload, nil
+	return data, nil
 }
 
 // progressReader calls progress after every read that returned data.

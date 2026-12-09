@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math/rand/v2"
 	"net/url"
+	"slices"
 	"time"
 )
 
@@ -13,18 +14,23 @@ const (
 	watchOverlap  = 2 * time.Second
 )
 
-// Watch emits messages from one conversation until it closes. A short overlap
-// handles equal timestamps and messages made visible slightly out of order.
+type watchedMessage struct {
+	created   time.Time
+	reactions []ReactionSummary
+}
+
+// Watch emits new messages and reaction changes within the recent overlap.
+// The overlap also handles equal timestamps and messages arriving out of order.
 func (s *Service) Watch(ctx context.Context, space string, since time.Time, emit func([]Message) bool) {
 	if !s.Connected() || !spaceName.MatchString(space) || since.IsZero() {
 		return
 	}
-	seen := make(map[string]time.Time)
+	seen := make(map[string]watchedMessage)
 	delay := watchInterval
 	for ctx.Err() == nil {
 		cursor := since.Add(-watchOverlap)
-		for name, at := range seen {
-			if at.Before(cursor) {
+		for name, message := range seen {
+			if !message.created.After(cursor) {
 				delete(seen, name)
 			}
 		}
@@ -56,13 +62,10 @@ func (s *Service) Watch(ctx context.Context, space string, since time.Time, emit
 	}
 }
 
-func (s *Service) poll(ctx context.Context, space string, since, cursor time.Time, seen map[string]time.Time, emit func([]Message) bool) (time.Time, error) {
+func (s *Service) poll(ctx context.Context, space string, since, cursor time.Time, seen map[string]watchedMessage, emit func([]Message) bool) (time.Time, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	query := url.Values{
-		"orderBy": {"createTime asc"},
-		"filter":  {`createTime > "` + cursor.UTC().Format(time.RFC3339Nano) + `"`},
-	}
+	query := messageWatchQuery(cursor)
 	page := ""
 	for {
 		batch, err := s.listMessages(ctx, space, page, query)
@@ -71,10 +74,13 @@ func (s *Service) poll(ctx context.Context, space string, since, cursor time.Tim
 		}
 		fresh := make([]Message, 0, len(batch.Items))
 		for _, message := range batch.Items {
-			if _, duplicate := seen[message.Name]; message.Name == "" || duplicate {
+			if message.Name == "" {
 				continue
 			}
-			seen[message.Name] = message.CreateTime
+			if previous, ok := seen[message.Name]; ok && slices.Equal(previous.reactions, message.Reactions) {
+				continue
+			}
+			seen[message.Name] = watchedMessage{created: message.CreateTime, reactions: slices.Clone(message.Reactions)}
 			if message.CreateTime.After(since) {
 				since = message.CreateTime
 			}
@@ -90,5 +96,12 @@ func (s *Service) poll(ctx context.Context, space string, since, cursor time.Tim
 			return since, ErrNetwork
 		}
 		page = batch.Next
+	}
+}
+
+func messageWatchQuery(after time.Time) url.Values {
+	return url.Values{
+		"orderBy": {"createTime asc"},
+		"filter":  {`createTime > "` + after.UTC().Format(time.RFC3339Nano) + `"`},
 	}
 }

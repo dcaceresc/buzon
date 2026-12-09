@@ -11,7 +11,9 @@ const (
 	// Older daemons omit attachment data from messages.
 	MethodWatchGoogleChatMedia   = "WatchGoogleChatMedia"
 	MethodWatchGoogleChatAccount = "WatchGoogleChatAccount"
-	EventGoogleChatMessages      = "GoogleChatMessages"
+	// Older daemons omit reactions and only emit messages once.
+	MethodWatchGoogleChatReactions = "WatchGoogleChatReactions"
+	EventGoogleChatMessages        = "GoogleChatMessages"
 )
 
 type WatchGoogleChatParams struct {

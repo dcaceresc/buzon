@@ -238,11 +238,15 @@ func prepareImage(payload string, protocol ImageProtocol, bounds ImageBounds) (*
 	if protocol == ImageProtocolNone {
 		return nil, errors.New("no image protocol")
 	}
-	bounds = bounds.resolve()
 	hash, src, err := decodeImagePayload(payload)
 	if err != nil {
 		return nil, err
 	}
+	return prepareDecodedImage(hash, src, protocol, bounds)
+}
+
+func prepareDecodedImage(hash [sha256.Size]byte, src *image.NRGBA, protocol ImageProtocol, bounds ImageBounds) (*preparedImage, error) {
+	bounds = bounds.resolve()
 	cellW, cellH := cellPixelSize()
 	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
 	if protocol == ImageProtocolKittyPlaceholder {

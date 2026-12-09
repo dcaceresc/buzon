@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -9,6 +11,70 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/dcaceresc/buzon/backend/googlechat"
 )
+
+func TestChatOpensFirstConversationWhenListLoads(t *testing.T) {
+	m := NewGoogleChat()
+	defer m.Close()
+	m.service = &googlechat.Service{}
+	spaces := googlechat.Page[googlechat.Space]{Items: []googlechat.Space{
+		{Name: "spaces/first", DisplayName: "First conversation"},
+		{Name: "spaces/second", DisplayName: "Second conversation"},
+	}}
+	if m.applySpaces("", googlechat.Page[googlechat.Space]{}, "", nil) != nil || m.room != nil {
+		t.Fatal("an empty account should leave the conversation list visible")
+	}
+	if cmd := m.applySpaces("", spaces, "", nil); cmd == nil ||
+		m.room == nil || m.room.Name != spaces.Items[0].Name || m.selected != 0 ||
+		m.composeFocus != chatEditor {
+		t.Fatal("loading the first page should open the first conversation and queue its history")
+	}
+}
+
+func TestChatEscapeFocusesListAndKeepsConversation(t *testing.T) {
+	for _, width := range []int{100, 48} {
+		t.Run(fmt.Sprintf("width_%d", width), func(t *testing.T) {
+			m := NewGoogleChat()
+			defer m.Close()
+			m.Resize(width, 20)
+			m.service = &googlechat.Service{}
+			m.spaces.Items = []googlechat.Space{
+				{Name: "spaces/first", DisplayName: "First conversation"},
+				{Name: "spaces/second", DisplayName: "Second conversation"},
+			}
+			m.openSpace()
+			m.loading = false // Simulate the first history response without contacting Google.
+			m.applyMessages([]googlechat.Message{{Text: "Existing message"}}, false, true)
+			m.editor.SetValue("Unsent draft")
+			ctx, cancel := context.WithCancel(m.ctx)
+			defer cancel()
+			watch := &chatWatch{ctx: ctx, cancel: cancel}
+			m.watch = watch
+			first := m.room
+
+			if !m.Back() || !m.listPanel().Focused || m.editor.Focused() || m.room != first || m.watch != watch {
+				t.Fatal("Escape should move focus to the list and keep the chat and watch active")
+			}
+			frame := ansi.Strip(m.View().Content)
+			if !strings.Contains(frame, "Second conversation") || !strings.Contains(frame, "Existing message") {
+				t.Fatalf("the conversation list and active history should both be visible:\n%s", frame)
+			}
+			if m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter}) != nil || m.room != first ||
+				m.watch != watch || !m.editor.Focused() || m.editor.Value() != "Unsent draft" {
+				t.Fatal("selecting the active row should return to its editor without reloading")
+			}
+
+			m.Back()
+			m.Handle(tea.KeyPressMsg{Code: tea.KeyDown})
+			if m.selected != 1 || m.room != first || ctx.Err() != nil {
+				t.Fatal("moving the selection should leave the original conversation open")
+			}
+			if m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter}) == nil || m.room.Name != "spaces/second" ||
+				m.listFocused() || ctx.Err() == nil || m.drafts[first.Name].text != "Unsent draft" {
+				t.Fatal("Enter should open the selected conversation and save the previous draft")
+			}
+		})
+	}
+}
 
 func TestChatTextRemovesTerminalSequences(t *testing.T) {
 	text := "first\x1b]52;c;not-clipboard\x07\nsecond\x00"
@@ -341,7 +407,7 @@ func TestFindChatConversationUsesTheSelectedContact(t *testing.T) {
 		t.Fatal("conversation command did not open a picker")
 	}
 	picker, ok := show().(ChatPaletteMsg)
-	if !ok || picker.View != m || len(picker.Commands) != 4 || picker.Commands[1].Title != "Ana <ana@example.test>" {
+	if !ok || picker.View != m || len(picker.Commands) != 3 || picker.Commands[1].Title != "Ana <ana@example.test>" {
 		t.Fatalf("unexpected picker: %+v", picker)
 	}
 	if cmd := m.Handle(picker.Commands[1].Action()); cmd == nil || m.room == nil || m.room.Name != "spaces/second" {

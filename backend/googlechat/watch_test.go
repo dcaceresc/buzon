@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -38,7 +39,7 @@ func TestPollGoogleChatPagesAndDeduplicates(t *testing.T) {
 		}
 		return true
 	}
-	seen := make(map[string]time.Time)
+	seen := make(map[string]watchedMessage)
 	got, err := service.poll(context.Background(), "spaces/example", since, since.Add(-watchOverlap), seen, emit)
 	if err != nil || !got.Equal(third) || len(filters) != 2 || filters[0] != filters[1] {
 		t.Fatalf("poll got cursor %v and %d requests: %v", got, len(filters), err)
@@ -46,6 +47,42 @@ func TestPollGoogleChatPagesAndDeduplicates(t *testing.T) {
 	got, err = service.poll(context.Background(), "spaces/example", got, got.Add(-watchOverlap), seen, emit)
 	if err != nil || !got.Equal(third) || strings.Join(received, ",") != "one,two,three" {
 		t.Fatalf("second poll cursor %v, messages %v: %v", got, received, err)
+	}
+}
+
+func TestGoogleChatWatchEmitsReactionChangesToTheLatestMessage(t *testing.T) {
+	created := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	const unchanged = `{"messages":[{"name":"spaces/one/messages/last","createTime":"2026-12-08T12:00:00Z"}]}`
+	const reacted = `{"messages":[{"name":"spaces/one/messages/last","createTime":"2026-12-08T12:00:00Z","emojiReactionSummaries":[{"emoji":{"unicode":"👍"},"reactionCount":2}]}]}`
+	responses := []string{unchanged, reacted, reacted, unchanged, unchanged}
+	service := Service{client: &http.Client{Transport: fakeTransport(func(r *http.Request) (*http.Response, error) {
+		if filter := r.URL.Query().Get("filter"); !strings.Contains(filter, "2026-12-08T11:59:58Z") {
+			t.Errorf("poll skipped the timestamp of the latest message: %s", filter)
+		}
+		body := responses[0]
+		responses = responses[1:]
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})}}
+	var counts []int
+	seen := make(map[string]watchedMessage)
+	cursor := created.Add(-watchOverlap)
+	for len(responses) > 0 {
+		since, err := service.poll(t.Context(), "spaces/one", created, cursor, seen, func(messages []Message) bool {
+			for _, message := range messages {
+				count := 0
+				if len(message.Reactions) > 0 {
+					count = message.Reactions[0].ReactionCount
+				}
+				counts = append(counts, count)
+			}
+			return true
+		})
+		if err != nil || !since.Equal(created) {
+			t.Fatalf("reaction update moved the message cursor to %v: %v", since, err)
+		}
+	}
+	if !slices.Equal(counts, []int{0, 2, 0}) {
+		t.Fatalf("reaction counts = %v, want [0 2 0]", counts)
 	}
 }
 

@@ -219,11 +219,22 @@ func BuildCommands(current tea.Model, folderInbox *tui.FolderInbox, cfg *config.
 		}
 	}
 
-	cmds = append(cmds,
-		tui.PaletteCommand{Title: i18n.GetManager().T("palette.compose"), Keywords: "write new mail send", Action: func() tea.Msg { return tui.GoToSendMsg{} }},
-		tui.PaletteCommand{Title: i18n.GetManager().T("palette.inbox"), Keywords: "mail folders", Action: func() tea.Msg { return tui.GoToInboxMsg{} }},
-		tui.PaletteCommand{Title: i18n.GetManager().T("google_chat.title"), Keywords: "google chat conversations conversaciones", Action: func() tea.Msg { return tui.OpenGoogleChatMsg{} }},
-		tui.PaletteCommand{Title: i18n.GetManager().T("google_chat.find_conversation"), Keywords: "chat google conversación conversation contacto contact dm", Action: func() tea.Msg { return tui.OpenGoogleChatMsg{FindConversation: true} }},
+	return append(cmds, NavigationCommands(true)...)
+}
+
+// NavigationCommands lists the destinations shared by the mail and Chat palettes.
+func NavigationCommands(includeChat bool) []tui.PaletteCommand {
+	cmds := []tui.PaletteCommand{
+		{Title: i18n.GetManager().T("palette.compose"), Keywords: "write new mail send", Action: func() tea.Msg { return tui.GoToSendMsg{} }},
+		{Title: i18n.GetManager().T("palette.inbox"), Keywords: "mail folders", Action: func() tea.Msg { return tui.GoToInboxMsg{} }},
+	}
+	if includeChat {
+		cmds = append(cmds,
+			tui.PaletteCommand{Title: i18n.GetManager().T("google_chat.title"), Keywords: "google chat conversations conversaciones", Action: func() tea.Msg { return tui.OpenGoogleChatMsg{} }},
+			tui.PaletteCommand{Title: i18n.GetManager().T("google_chat.find_conversation"), Keywords: "chat google conversación conversation contacto contact dm", Action: func() tea.Msg { return tui.OpenGoogleChatMsg{FindConversation: true} }},
+		)
+	}
+	return append(cmds,
 		tui.PaletteCommand{Title: i18n.GetManager().T("palette.drafts"), Keywords: "saved unsent", Action: func() tea.Msg { return tui.GoToDraftsMsg{} }},
 		tui.PaletteCommand{Title: i18n.GetManager().T("palette.marketplace"), Keywords: "plugins install extensions", Action: func() tea.Msg { return tui.GoToMarketplaceMsg{} }},
 		tui.PaletteCommand{Title: i18n.GetManager().T("palette.settings"), Keywords: "preferences config accounts theme", Action: func() tea.Msg { return tui.GoToSettingsMsg{} }},
@@ -232,7 +243,6 @@ func BuildCommands(current tea.Model, folderInbox *tui.FolderInbox, cfg *config.
 		// saves an open draft and shuts the service down before exiting.
 		tui.PaletteCommand{Title: i18n.GetManager().T("palette.quit"), Hint: quitBinding, Keywords: "exit close", Action: KeyAction(quitBinding)},
 	)
-	return cmds
 }
 
 // EmailExportCommands builds export/open-in-browser commands for an email view.

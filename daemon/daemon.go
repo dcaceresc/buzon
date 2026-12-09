@@ -111,6 +111,7 @@ func (d *Daemon) registerHandlers() {
 	d.server.Handle(daemonrpc.MethodWatchGoogleChat, d.handleWatchGoogleChat)
 	d.server.Handle(daemonrpc.MethodWatchGoogleChatMedia, d.handleWatchGoogleChat)
 	d.server.Handle(daemonrpc.MethodWatchGoogleChatAccount, d.handleWatchGoogleChat)
+	d.server.Handle(daemonrpc.MethodWatchGoogleChatReactions, d.handleWatchGoogleChat)
 }
 
 // Run starts the daemon: creates providers, starts the socket listener,

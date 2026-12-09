@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/dcaceresc/buzon/backend/googlechat"
 	"github.com/dcaceresc/buzon/view"
@@ -31,16 +32,24 @@ func (m *GoogleChat) historyAttachmentAt(x, y int) (chatFileHit, bool) {
 }
 
 type chatAttachmentDialog struct {
-	picker        tea.Model
-	files         []googlechat.Attachment
-	selected      int
-	expanded      bool
-	image         *view.AttachmentImage
-	layout        chatPreviewLayout
-	frame         view.ImageFrame
-	cancelPreview context.CancelFunc
-	loading       bool
-	status        string
+	adding           bool
+	urlInput         *textinput.Model
+	picker           tea.Model
+	files            []googlechat.Attachment
+	selected         int
+	expanded         bool
+	image            *view.AttachmentImage
+	animation        *view.GIFAnimation
+	animationChecked bool
+	animationStep    int
+	animationGen     int
+	animationCtx     context.Context
+	cancelAnimation  context.CancelFunc
+	layout           chatPreviewLayout
+	frame            view.ImageFrame
+	cancelPreview    context.CancelFunc
+	loading          bool
+	status           string
 }
 
 func (m *GoogleChat) SetImagePreferences(disableImages, autoLoadRemote bool) {
@@ -59,12 +68,16 @@ func (m *GoogleChat) SetImagePreferences(disableImages, autoLoadRemote bool) {
 }
 
 func (m *GoogleChat) selectChatFile() {
-	m.attachmentDialog = &chatAttachmentDialog{}
+	m.attachmentDialog = &chatAttachmentDialog{adding: true}
+}
+
+func (m *GoogleChat) pickLocalChatFile() {
 	dir, _ := os.Getwd()
 	m.setChatFilePicker(NewFilePicker(dir))
 }
 
 func (m *GoogleChat) setChatFilePicker(picker tea.Model) {
+	m.attachmentDialog.adding = false
 	m.attachmentDialog.picker, _ = picker.Update(tea.WindowSizeMsg{Width: m.width, Height: m.height})
 }
 
@@ -73,6 +86,7 @@ func (m *GoogleChat) OpenAttachmentDialog() bool { return m.attachmentDialog != 
 func (m *GoogleChat) removeChatFile() {
 	draft := m.drafts[m.room.Name]
 	if len(draft.files) > 0 {
+		m.releaseImportedGIF(draft.files[len(draft.files)-1])
 		draft.files = draft.files[:len(draft.files)-1]
 		draft.uploads = draft.uploads[:min(len(draft.uploads), len(draft.files))]
 		draft.requestID = ""
@@ -149,6 +163,9 @@ func (m *GoogleChat) handleAttachmentDialog(msg tea.Msg) tea.Cmd {
 				return nil
 			}}
 		}
+	}
+	if dialog.adding {
+		return m.handleChatAttachmentSource(dialog, msg)
 	}
 	if key, ok := msg.(tea.KeyPressMsg); ok {
 		if key.String() == "esc" {
@@ -243,12 +260,26 @@ func (m *GoogleChat) closeAttachmentDialog(dialog *chatAttachmentDialog) {
 	if dialog.cancelPreview != nil {
 		dialog.cancelPreview()
 	}
+	if dialog.cancelAnimation != nil {
+		dialog.cancelAnimation()
+	}
 	m.attachmentDialog = nil
 }
 
 func (m *GoogleChat) expandedPreviewLayout() chatPreviewLayout {
 	_, _, cols, rows := m.chatAttachmentPanel().Inner()
-	return chatPreviewLayout{protocol: m.imageProtocol, bounds: view.ImageBounds{MaxCols: max(1, cols), MaxRows: max(1, rows-2)}}
+	layout := chatPreviewLayout{protocol: m.imageProtocol, bounds: view.ImageBounds{MaxCols: max(1, cols), MaxRows: max(1, rows-2)}}
+	if dialog := m.attachmentDialog; dialog != nil && dialog.animation != nil {
+		layout = gifPreviewLayout(layout)
+	}
+	return layout
+}
+
+func gifPreviewLayout(layout chatPreviewLayout) chatPreviewLayout {
+	if layout.protocol != view.ImageProtocolKitty {
+		layout.protocol = view.ImageProtocolHalfBlock
+	}
+	return layout
 }
 
 func (m *GoogleChat) resizeExpandedPreview(dialog *chatAttachmentDialog) tea.Cmd {
@@ -263,9 +294,15 @@ func (m *GoogleChat) renderExpandedPreview(dialog *chatAttachmentDialog) tea.Cmd
 	layout := m.expandedPreviewLayout()
 	file := dialog.files[dialog.selected]
 	service, image := m.service, dialog.image
+	animation, checked, step := dialog.animation, dialog.animationChecked, dialog.animationStep
 	ctx, cancel := context.WithTimeout(m.ctx, time.Minute)
 	dialog.cancelPreview = cancel
-	dialog.loading, dialog.status = true, t("google_chat.loading")
+	dialog.animationGen++
+	gen := dialog.animationGen
+	dialog.loading = true
+	if image == nil {
+		dialog.status = t("google_chat.loading")
+	}
 	return func() tea.Msg {
 		defer cancel()
 		var frame view.ImageFrame
@@ -273,7 +310,14 @@ func (m *GoogleChat) renderExpandedPreview(dialog *chatAttachmentDialog) tea.Cmd
 		if image == nil {
 			image, err = loadChatImage(ctx, service, file)
 		}
-		if err == nil {
+		if err == nil && !checked {
+			animation = image.Animation()
+			checked = true
+		}
+		if err == nil && animation != nil {
+			layout = gifPreviewLayout(layout)
+			frame, err = animation.Render(step, layout.protocol, layout.bounds)
+		} else if err == nil {
 			frame, err = image.Render(layout.protocol, layout.bounds)
 		}
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
@@ -281,11 +325,41 @@ func (m *GoogleChat) renderExpandedPreview(dialog *chatAttachmentDialog) tea.Cmd
 				return nil
 			}
 			dialog.frame, dialog.layout, dialog.image = frame, layout, image
+			dialog.animation, dialog.animationChecked = animation, checked
 			dialog.loading, dialog.cancelPreview, dialog.status = false, nil, ""
 			if err != nil {
 				dialog.status = chatErrorDiagnostic(err) + t("google_chat.file_failed")
+				return nil
+			}
+			if animation != nil {
+				if delay := animation.NextDelay(step); delay > 0 {
+					return m.nextChatGIFFrame(dialog, gen, delay)
+				}
 			}
 			return nil
+		}}
+	}
+}
+
+func (m *GoogleChat) nextChatGIFFrame(dialog *chatAttachmentDialog, gen int, delay time.Duration) tea.Cmd {
+	if dialog.animationCtx == nil {
+		dialog.animationCtx, dialog.cancelAnimation = context.WithCancel(m.ctx)
+	}
+	ctx := dialog.animationCtx
+	return func() tea.Msg {
+		timer := time.NewTimer(delay)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-timer.C:
+		}
+		return GoogleChatResult{view: m, apply: func() tea.Cmd {
+			if m.attachmentDialog != dialog || dialog.animationGen != gen {
+				return nil
+			}
+			dialog.animationStep++
+			return m.renderExpandedPreview(dialog)
 		}}
 	}
 }
@@ -358,6 +432,9 @@ func (m *GoogleChat) renderAttachmentDialog() tea.View {
 	dialog := m.attachmentDialog
 	if dialog.picker != nil {
 		return dialog.picker.View()
+	}
+	if dialog.adding {
+		return m.renderChatAttachmentSource(dialog)
 	}
 	panel := m.chatAttachmentPanel()
 	_, _, cols, rows := panel.Inner()

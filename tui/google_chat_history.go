@@ -24,7 +24,7 @@ func (m *GoogleChat) historyBodyRect() (x, y, width, height int) {
 	panel := m.historyPanel()
 	x, y, width, height = panel.Inner()
 	x += m.width - panel.Width
-	y += m.accountBarRows()
+	y += m.accountBarRows() + m.listRowsAboveHistory()
 	if width > 2 {
 		x += 2
 		width -= 2
@@ -36,7 +36,7 @@ func (m *GoogleChat) historyRowAt(x, y int) (int, bool) {
 	panel := m.historyPanel()
 	left, top, width, height := panel.Inner()
 	left += m.width - panel.Width
-	top += m.accountBarRows()
+	top += m.accountBarRows() + m.listRowsAboveHistory()
 	if x < left || x >= left+width || y < top || y >= top+height {
 		return 0, false
 	}
@@ -83,7 +83,7 @@ func (m *GoogleChat) focusHistory() {
 	if _, ok := m.selectedHistoryItem(); !ok {
 		m.selectLastVisibleHistoryItem()
 	}
-	m.keepHistorySelectionVisible()
+	m.keepHistorySelectionVisible(false)
 }
 
 func (m *GoogleChat) selectLastVisibleHistoryItem() {
@@ -97,7 +97,13 @@ func (m *GoogleChat) followingHistoryTail() bool {
 	return m.composeFocus != chatHistoryFocus && m.body.AtBottom()
 }
 
-func (m *GoogleChat) keepHistorySelectionVisible() {
+func (m *GoogleChat) selectedHistoryEndVisible() bool {
+	item, ok := m.selectedHistoryItem()
+	top := m.body.YOffset()
+	return m.composeFocus == chatHistoryFocus && ok && item.end > top && item.end <= top+m.body.Height()
+}
+
+func (m *GoogleChat) keepHistorySelectionVisible(keepEnd bool) {
 	if m.composeFocus != chatHistoryFocus {
 		return
 	}
@@ -108,6 +114,8 @@ func (m *GoogleChat) keepHistorySelectionVisible() {
 	top, height := m.body.YOffset(), m.body.Height()
 	fits := item.end-item.first <= height
 	switch {
+	case keepEnd && !fits && (item.end <= top || item.end > top+height):
+		m.body.SetYOffset(item.end - height)
 	case fits && item.first < top || item.end <= top:
 		m.body.SetYOffset(item.first)
 	case fits && item.end > top+height:
@@ -126,7 +134,7 @@ func (m *GoogleChat) moveHistorySelection(delta int) {
 		return
 	}
 	m.historySelected = max(0, min(m.historySelected+delta, len(m.historyItems)-1))
-	m.keepHistorySelectionVisible()
+	m.keepHistorySelectionVisible(delta > 0 && m.historySelected == len(m.historyItems)-1)
 }
 
 func (m *GoogleChat) scrollHistory(msg tea.Msg) {

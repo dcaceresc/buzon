@@ -23,14 +23,14 @@ func chatAccountLabel(account googlechat.Account) string {
 }
 
 func (m *GoogleChat) chooseChatAccount() tea.Cmd {
-	if m.loading || m.sending || m.service == nil || m.attachmentDialog != nil || m.emoji != nil {
+	if m.loading || m.sending || m.reacting || m.service == nil || m.attachmentDialog != nil || m.emoji != nil {
 		return nil
 	}
 	service := m.service
 	return func() tea.Msg {
 		accounts, err := service.Accounts()
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
-			if m.service != service || m.loading || m.sending || m.attachmentDialog != nil || m.emoji != nil {
+			if m.service != service || m.loading || m.sending || m.reacting || m.attachmentDialog != nil || m.emoji != nil {
 				return nil
 			}
 			if err != nil {
@@ -88,7 +88,7 @@ func (m *GoogleChat) addChatAccount() tea.Cmd {
 }
 
 func (m *GoogleChat) changeChatAccount(authorize bool, load func(context.Context) (*googlechat.Service, error)) tea.Cmd {
-	if m.loading || m.sending || m.emoji != nil || m.attachmentDialog != nil {
+	if m.loading || m.sending || m.reacting || m.emoji != nil || m.attachmentDialog != nil {
 		return nil
 	}
 	m.loading, m.waitingForGoogle, m.err = true, authorize, nil
@@ -136,6 +136,7 @@ func (m *GoogleChat) activateChatAccount(service *googlechat.Service) tea.Cmd {
 	}
 	m.syncChatAccountTabs()
 	m.loading, m.waitingForGoogle, m.err = false, false, nil
+	m.spacesErr = nil
 	m.findConversation = false
 	m.selected, m.historySelected = 0, -1
 	m.spaces = googlechat.Page[googlechat.Space]{}

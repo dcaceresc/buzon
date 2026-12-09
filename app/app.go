@@ -132,6 +132,7 @@ type Model struct {
 	palette            *palette.Palette
 	chat               *tui.GoogleChat
 	chatConsentOffered bool
+	chatNotifications  chatNotifications
 
 	pendingJobID  string
 	sendNotice    string
@@ -437,7 +438,7 @@ func (m *Model) Init() tea.Cmd {
 	// Ask for the terminal's background color: the selection, hover and
 	// border colors are derived from it (see the tea.BackgroundColorMsg
 	// case in reconcile).
-	cmd := tea.Batch(m.current.Init(), tea.RequestBackgroundColor)
+	cmd := tea.Batch(m.current.Init(), tea.RequestBackgroundColor, m.initChatNotifications())
 	if probe := view.HerdrKittyQuery(); probe != "" {
 		cmd = tea.Batch(cmd, tea.Raw(probe))
 	}
@@ -489,6 +490,13 @@ func (m *Model) contentHeight() int {
 		return 1
 	}
 	return height
+}
+
+func (m *Model) paletteHeight() int {
+	if m.chat != nil {
+		return max(1, m.height)
+	}
+	return m.contentHeight()
 }
 
 func (m *Model) renderWithLogPanel(content string) string {
@@ -1398,6 +1406,9 @@ func (m *Model) quitCmd() tea.Cmd {
 		return m.finalQuit
 	}
 	m.quitting = true
+	if m.chatNotifications.cancel != nil {
+		m.chatNotifications.cancel()
+	}
 	m.finalQuit = tea.Quit
 	var cleanup []tea.Cmd
 	if clearImages := m.graphics.Shutdown(); clearImages != nil {
@@ -1428,6 +1439,7 @@ func (m *Model) trackSend(composer *tui.Composer, sendCmd tea.Cmd) tea.Cmd {
 // service: closing it then would lose them, so the quit waits for them (up
 // to quitSendWait). Asking again quits at once and keeps them as drafts.
 func (m *Model) requestQuit() tea.Cmd {
+	m.closeGoogleChat()
 	if m.quitting {
 		// Asked again while quitting (a pending delete/archive/move may be
 		// stuck talking to the server): exit now, keeping what is being
@@ -1447,6 +1459,14 @@ func (m *Model) requestQuit() tea.Cmd {
 	}
 	m.saveUnsentDrafts()
 	return m.quit()
+}
+
+func (m *Model) closeGoogleChat() {
+	if m.chat != nil {
+		m.chat.Close()
+		m.chat = nil
+		m.palette.Close()
+	}
 }
 
 // saveUnsentDrafts keeps emails that are still in flight as drafts.
@@ -1540,6 +1560,13 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	splitWasOpen := false
 
 	switch msg := msg.(type) {
+	case chatNotificationsMsg:
+		return m, m.receiveChatNotifications(msg)
+	case clearChatNotificationMsg:
+		if msg.gen == m.chatNotifications.toastGen {
+			m.chatNotifications.count = 0
+		}
+		return m, nil
 	case tui.OpenGoogleChatMsg:
 		if m.chat != nil {
 			if msg.FindConversation {
@@ -1561,7 +1588,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		return m, cmd
 	case tui.ChatPaletteMsg:
 		if m.chat == msg.View && m.chat != nil {
-			return m, m.palette.Open(msg.Commands, m.width, m.contentHeight())
+			return m, m.palette.Open(msg.Commands, m.width, m.paletteHeight())
 		}
 		return m, nil
 	case tui.GoogleChatResult:
@@ -1569,6 +1596,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			return m, m.chat.Handle(msg)
 		}
 		return m, nil
+	case tui.GoToInboxMsg, tui.GoToSendMsg, tui.GoToDraftsMsg, tui.GoToMarketplaceMsg, tui.GoToSettingsMsg, tui.GoToChoiceMenuMsg:
+		m.closeGoogleChat()
 	}
 	if m.chat != nil {
 		switch msg := msg.(type) {
@@ -1581,28 +1610,28 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	if m.chat != nil && !m.palette.IsOpen() {
 		switch msg := msg.(type) {
 		case tea.KeyPressMsg:
-			if msg.String() == config.Keybinds.Global.CommandPalette {
-				return m, m.chat.FindConversation()
+			if binding := config.Keybinds.Global.CommandPalette; binding != "" && msg.String() == binding {
+				if m.chat.CanOpenCommands() {
+					commands := append(m.chat.PaletteCommands(), palette.NavigationCommands(false)...)
+					return m, m.palette.Open(commands, m.width, m.paletteHeight())
+				}
+				return m, nil
 			}
 			switch msg.String() {
 			case "ctrl+c":
-				m.chat.Close()
-				m.chat = nil
 				return m, m.requestQuit()
 			case "esc":
 				if m.chat.OpenAttachmentDialog() {
 					return m, m.chat.Handle(msg)
 				}
 				if !m.chat.Back() {
-					m.chat.Close()
-					m.chat = nil
+					m.closeGoogleChat()
 				}
 				return m, nil
 			}
 			if msg.String() == config.Keybinds.Global.Cancel && !m.chat.IsComposing() {
 				if !m.chat.Back() {
-					m.chat.Close()
-					m.chat = nil
+					m.closeGoogleChat()
 				}
 				return m, nil
 			}
@@ -1627,7 +1656,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	if msg, ok := msg.(tea.WindowSizeMsg); ok {
 		m.width = msg.Width
 		m.height = msg.Height
-		m.palette.UpdateSize(m.width, m.contentHeight())
+		m.palette.UpdateSize(m.width, m.paletteHeight())
 		m.current, cmd = m.current.Update(m.currentWindowSize())
 		return m, cmd
 	}
@@ -1638,7 +1667,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			switch {
 			case isPaletteQuitKey(k): // includes ctrl+c
 				return m, m.requestQuit()
-			case k == config.Keybinds.Global.Cancel:
+			case k == "esc" || k == config.Keybinds.Global.Cancel:
 				m.palette.Close()
 				return m, nil
 			case k == "enter":
@@ -1653,7 +1682,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if mouse, ok := msg.(tea.MouseMsg); ok {
 			return m, m.palette.HandleMouse(mouse)
 		}
-		if _, ok := msg.(tea.PasteMsg); ok && m.chat != nil {
+		if _, ok := msg.(tea.PasteMsg); ok {
 			return m, m.palette.Update(msg)
 		}
 	} else if keyMsg, ok := msg.(tea.KeyPressMsg); ok &&
@@ -3437,7 +3466,7 @@ func (m *Model) render() tea.View {
 		}
 	}
 	if m.palette.IsOpen() && m.palette.CommandPalette != nil {
-		v.Content = m.palette.Render(v.Content, m.width, m.contentHeight())
+		v.Content = m.palette.Render(v.Content, m.width, m.paletteHeight())
 	}
 	v.Content = m.renderToasts(v.Content)
 	v.AltScreen = true
