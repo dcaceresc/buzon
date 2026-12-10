@@ -166,7 +166,7 @@ func TestChoiceIsCentred(t *testing.T) {
 		name    string
 		drafts  bool
 		entries int
-	}{{"4 entries", false, 4}, {"5 entries with drafts", true, 5}}
+	}{{"5 entries", false, 5}, {"6 entries with drafts", true, 6}}
 	notices := []struct {
 		name    string
 		warning bool
@@ -457,7 +457,7 @@ func TestChoiceFooterHintClickPressesKey(t *testing.T) {
 			t.Errorf("clicking hint %q presses %q", key, got.String())
 		}
 	}
-	for _, label := range []string{"1-4:", navArrowsLabel() + ":"} {
+	for _, label := range []string{"1-5:", navArrowsLabel() + ":"} {
 		row, col := lastCellOf(content, label)
 		if row != footer {
 			t.Fatalf("the %q hint is not drawn", label)
@@ -512,11 +512,11 @@ func TestChoiceFooterKeepsQuitInSight(t *testing.T) {
 	}
 	for _, width := range []int{74, 63} {
 		check("en", width)
-		if _, content := footer(width); strings.Contains(strippedRows(content)[23], "1-4: ") {
+		if _, content := footer(width); strings.Contains(strippedRows(content)[23], "1-5: ") {
 			t.Errorf("%d columns: the footer keeps the jump hint it has no room for", width)
 		}
 	}
-	if _, content := footer(75); !strings.Contains(strippedRows(content)[23], "1-4: jump") {
+	if _, content := footer(75); !strings.Contains(strippedRows(content)[23], "1-5: jump") {
 		t.Error("the jump hint should be drawn while every hint fits")
 	}
 }
@@ -546,12 +546,12 @@ func TestChoiceDigitKeysOpenEntries(t *testing.T) {
 			t.Errorf("%s: a digit past the last entry must do nothing", name)
 		}
 	}
-	check("without drafts", []tea.Msg{GoToInboxMsg{}, GoToSendMsg{}, GoToMarketplaceMsg{}, GoToSettingsMsg{}})
+	check("without drafts", []tea.Msg{GoToInboxMsg{}, GoToSendMsg{}, OpenGoogleChatMsg{}, GoToMarketplaceMsg{}, GoToSettingsMsg{}})
 
 	if err := config.SaveDraft(config.Draft{ID: "d1", Subject: "hello"}); err != nil {
 		t.Fatal(err)
 	}
-	check("with drafts", []tea.Msg{GoToInboxMsg{}, GoToSendMsg{}, GoToDraftsMsg{}, GoToMarketplaceMsg{}, GoToSettingsMsg{}})
+	check("with drafts", []tea.Msg{GoToInboxMsg{}, GoToSendMsg{}, GoToDraftsMsg{}, OpenGoogleChatMsg{}, GoToMarketplaceMsg{}, GoToSettingsMsg{}})
 }
 
 // TestChoiceLeavesGlobalKeysToTheRoot does not swallow the keys the root

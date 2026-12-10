@@ -12,8 +12,8 @@ import (
 	overlay "github.com/floatpane/bubble-overlay"
 )
 
-// Toasts. The root shows up to four at once: its own error/info toast, the
-// delete/archive/move notice, the send notice and a plugin's notification.
+// The root can show its own error/info toast, the delete/archive/move and
+// send notices, and notifications from Google Chat and plugins.
 // tui.RenderToast draws each of them, and they stack top-down in the
 // top-right corner, over everything else (the command palette included).
 // toastStack lays the stack out: View draws it, notificationRects keeps
@@ -34,6 +34,7 @@ const (
 	toastSlotAction
 	// toastSlotSend is the send notice ("Sending email...").
 	toastSlotSend
+	toastSlotChat
 	// toastSlotPlugin is a plugin's notification (buzon.notify).
 	toastSlotPlugin
 )
@@ -118,6 +119,9 @@ func (m *Model) visibleToasts() []slottedToast {
 		if sendNotice != "" {
 			toasts = append(toasts, slottedToast{toastSlotSend, noticeToast(sendNotice, undoSend)})
 		}
+	}
+	if m.chatNotifications.count > 0 {
+		toasts = append(toasts, slottedToast{toastSlotChat, m.chatNotifications.toast()})
 	}
 	if m.showPluginNotif {
 		toasts = append(toasts, slottedToast{toastSlotPlugin, m.pluginToast})

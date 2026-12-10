@@ -26,6 +26,30 @@ type ScreenImage struct {
 	Data string
 }
 
+// screenImageAt places a body image in a viewport. Kitty can crop a
+// scrolled image in pixels; Sixel needs its entire rectangle.
+func screenImageAt(p view.ImagePlacement, id uint32, row, col, top, height int) (ScreenImage, bool) {
+	first, last := max(p.Line, top), min(p.Line+p.Rows, top+height)
+	if p.Cols < 1 || first >= last || !(p.Protocol.OutOfBand() || p.Protocol.Uploaded()) {
+		return ScreenImage{}, false
+	}
+	image := ScreenImage{
+		ID: p.ID, Placement: id, Protocol: p.Protocol, Row: row + first - top,
+		Col: col, Cols: p.Cols, Rows: last - first, Data: p.Encoded,
+	}
+	switch p.Protocol {
+	case view.ImageProtocolKitty:
+		image.SrcW = p.PixelW
+		image.SrcY = (first - p.Line) * p.PixelH / p.Rows
+		image.SrcH = max(1, (last-p.Line)*p.PixelH/p.Rows-image.SrcY)
+	case view.ImageProtocolSixel:
+		if first != p.Line || last != p.Line+p.Rows {
+			return ScreenImage{}, false
+		}
+	}
+	return image, true
+}
+
 type screenImageKey struct {
 	id, placement uint32
 }

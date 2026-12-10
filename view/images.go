@@ -83,7 +83,7 @@ func ActiveImageProtocol() ImageProtocol {
 		return ImageProtocolSixel
 	case inTmux():
 		return tmuxImageProtocol()
-	case kittySupported(), ghosttySupported(), monstarSupported(), weztermSupported():
+	case inHerdrPane(), kittySupported(), ghosttySupported(), monstarSupported(), weztermSupported():
 		return ImageProtocolKitty
 	case sixelSupported():
 		return ImageProtocolSixel
@@ -127,6 +127,23 @@ type preparedImage struct {
 	// data is the Kitty transmit sequence, the Sixel sequence, or the
 	// half-block text (rows joined by "\n"), depending on protocol.
 	data string
+}
+
+// textRows are painted by the TUI's normal text renderer.
+func (p *preparedImage) textRows() []string {
+	switch p.protocol {
+	case ImageProtocolHalfBlock:
+		return strings.Split(p.data, "\n")
+	case ImageProtocolKittyPlaceholder:
+		return kittyPlaceholderRows(p.id, p.cols, p.rows)
+	default:
+		return make([]string, p.rows)
+	}
+}
+
+func (p *preparedImage) placement(line int) ImagePlacement {
+	return ImagePlacement{Line: line, Rows: p.rows, Cols: p.cols, Protocol: p.protocol,
+		Encoded: p.data, ID: p.id, PixelW: p.pixelW, PixelH: p.pixelH}
 }
 
 const (
@@ -221,11 +238,15 @@ func prepareImage(payload string, protocol ImageProtocol, bounds ImageBounds) (*
 	if protocol == ImageProtocolNone {
 		return nil, errors.New("no image protocol")
 	}
-	bounds = bounds.resolve()
 	hash, src, err := decodeImagePayload(payload)
 	if err != nil {
 		return nil, err
 	}
+	return prepareDecodedImage(hash, src, protocol, bounds)
+}
+
+func prepareDecodedImage(hash [sha256.Size]byte, src *image.NRGBA, protocol ImageProtocol, bounds ImageBounds) (*preparedImage, error) {
+	bounds = bounds.resolve()
 	cellW, cellH := cellPixelSize()
 	sw, sh := src.Bounds().Dx(), src.Bounds().Dy()
 	if protocol == ImageProtocolKittyPlaceholder {

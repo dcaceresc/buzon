@@ -782,39 +782,9 @@ func (m *EmailView) VisibleImages() []ScreenImage {
 	originCol := m.columnOffset + m.bodyLeft()
 	var out []ScreenImage
 	for i, p := range m.imagePlacements {
-		if p.Rows < 1 || p.Cols < 1 {
-			continue
+		if image, ok := screenImageAt(p, uint32(i+1), originRow, originCol, top, height); ok {
+			out = append(out, image)
 		}
-		first := max(p.Line, top)
-		last := min(p.Line+p.Rows, top+height)
-		if first >= last {
-			continue
-		}
-		img := ScreenImage{
-			ID:        p.ID,
-			Placement: uint32(i + 1),
-			Protocol:  p.Protocol,
-			Row:       originRow + first - top,
-			Col:       originCol,
-			Cols:      p.Cols,
-			Rows:      last - first,
-			Data:      p.Encoded,
-		}
-		switch p.Protocol {
-		case view.ImageProtocolKitty:
-			img.SrcW = p.PixelW
-			img.SrcY = (first - p.Line) * p.PixelH / p.Rows
-			img.SrcH = max(1, (last-p.Line)*p.PixelH/p.Rows-img.SrcY)
-		case view.ImageProtocolSixel:
-			if first != p.Line || last != p.Line+p.Rows {
-				continue
-			}
-		case view.ImageProtocolKittyPlaceholder:
-			// Drawn by the body text; listed so that it gets uploaded.
-		case view.ImageProtocolNone, view.ImageProtocolHalfBlock:
-			continue
-		}
-		out = append(out, img)
 	}
 	return out
 }

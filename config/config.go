@@ -64,6 +64,7 @@ var cacheDirectories = []string{
 	"folder_emails",
 	"email_bodies",
 	"folder_sync",
+	chatDraftDirectory,
 }
 
 type SessionCache struct {

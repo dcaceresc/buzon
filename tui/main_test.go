@@ -14,8 +14,8 @@ import (
 // developer's real buzon config and caches.
 func TestMain(m *testing.M) {
 	termimage.MaybeRunWorker()
-	// Image protocol detection changes inside tmux.
-	for _, key := range []string{"TMUX", "TMUX_PANE"} {
+	// Tests provide their own terminal identity and multiplexer environment.
+	for _, key := range []string{"TMUX", "TMUX_PANE", "TERM_PROGRAM"} {
 		_ = os.Unsetenv(key)
 	}
 	// These UI assertions use English text.

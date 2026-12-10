@@ -28,14 +28,39 @@ import (
 // TestMain keeps the tests away from the developer's real buzon config and
 // caches.
 func TestMain(m *testing.M) {
-	// Image protocol detection changes inside tmux.
+	// Tests provide their own terminal identity and multiplexer environment.
 	_ = os.Unsetenv("TMUX")
 	_ = os.Unsetenv("TMUX_PANE")
+	_ = os.Unsetenv("TERM_PROGRAM")
 	// These UI assertions use English text.
 	if err := i18n.Init("en"); err != nil {
 		panic(err)
 	}
 	testhome.Main(m)
+}
+
+func TestNewMailNotificationRespectsMute(t *testing.T) {
+	event := &daemonrpc.Event{
+		Type: daemonrpc.EventNewMail,
+		Data: json.RawMessage(`{"account_id":"test","folder":"INBOX"}`),
+	}
+	m := newConfiguredModel(t)
+	m.folderInbox = nil
+	if cmds := m.handleDaemonEvent(event); len(cmds) != 1 {
+		t.Fatalf("daemon mail event scheduled %d commands, want one alert", len(cmds))
+	}
+	if _, cmd := m.Update(tui.IdleNewMailMsg{AccountID: "test", FolderName: "INBOX"}); cmd == nil {
+		t.Fatal("direct IDLE mail event did not schedule a command")
+	} else if batch, ok := cmd().(tea.BatchMsg); !ok || len(batch) != 2 {
+		t.Fatal("expected one alert and a renewed IDLE listener")
+	}
+	m.config.DisableNotifications = true
+	if cmds := m.handleDaemonEvent(event); len(cmds) != 0 {
+		t.Fatal("muted daemon mail event scheduled an alert")
+	}
+	if m.notifyNewMail("test", "INBOX") != nil {
+		t.Fatal("muted mail event scheduled an alert")
+	}
 }
 
 // recordingView is a minimal view that records the messages it receives.
@@ -88,6 +113,22 @@ func TestViewAppliesMouseModeToEveryScreen(t *testing.T) {
 	setMouse(t, &off)
 	if got := m.View().MouseMode; got != tea.MouseModeNone {
 		t.Fatalf("mouse disabled: MouseMode = %v, want none", got)
+	}
+}
+
+func TestChatCapturesMouseWithoutAnExplicitPreference(t *testing.T) {
+	m := newConfiguredModel(t)
+	m.chat = m.newGoogleChat()
+	t.Cleanup(m.closeGoogleChat)
+
+	setMouse(t, nil)
+	if mode := m.View().MouseMode; mode != tea.MouseModeCellMotion {
+		t.Fatalf("Chat with unset mouse preference uses mode %v", mode)
+	}
+	disabled := false
+	setMouse(t, &disabled)
+	if mode := m.View().MouseMode; mode != tea.MouseModeNone {
+		t.Fatalf("Chat ignored the explicit mouse preference: %v", mode)
 	}
 }
 

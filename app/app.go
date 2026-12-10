@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/dcaceresc/buzon/backend"
 	_ "github.com/dcaceresc/buzon/backend/imap"    // register the IMAP backend
 	_ "github.com/dcaceresc/buzon/backend/jmap"    // register the JMAP backend
@@ -128,7 +130,10 @@ type Model struct {
 	oauthCh      chan tea.Msg
 	logPanel     *tui.LogPanel
 
-	palette *palette.Palette
+	palette            *palette.Palette
+	chat               *tui.GoogleChat
+	chatConsentOffered bool
+	chatNotifications  chatNotifications
 
 	pendingJobID  string
 	sendNotice    string
@@ -434,7 +439,10 @@ func (m *Model) Init() tea.Cmd {
 	// Ask for the terminal's background color: the selection, hover and
 	// border colors are derived from it (see the tea.BackgroundColorMsg
 	// case in reconcile).
-	cmd := tea.Batch(m.current.Init(), tea.RequestBackgroundColor)
+	cmd := tea.Batch(m.current.Init(), tea.RequestBackgroundColor, m.initChatNotifications())
+	if probe := view.HerdrKittyQuery(); probe != "" {
+		cmd = tea.Batch(cmd, tea.Raw(probe))
+	}
 	if m.showLogPanel && m.logCh != nil {
 		cmd = tea.Batch(cmd, waitForLogEntry(m.logCh))
 	}
@@ -485,6 +493,13 @@ func (m *Model) contentHeight() int {
 	return height
 }
 
+func (m *Model) paletteHeight() int {
+	if m.chat != nil {
+		return max(1, m.height)
+	}
+	return m.contentHeight()
+}
+
 func (m *Model) renderWithLogPanel(content string) string {
 	panelHeight := m.logPanelHeight()
 	if panelHeight == 0 || m.logPanel == nil {
@@ -515,12 +530,19 @@ func (m *Model) visibleImages() []tui.ScreenImage {
 	if m.palette.IsOpen() {
 		return nil
 	}
-	provider, ok := m.current.(tui.ImageProvider)
-	if !ok {
-		return nil
+	var provider tui.ImageProvider
+	maxRow := m.contentHeight()
+	if m.chat != nil {
+		provider = m.chat
+		maxRow = m.height
+	} else {
+		var ok bool
+		provider, ok = m.current.(tui.ImageProvider)
+		if !ok {
+			return nil
+		}
 	}
 	images := provider.VisibleImages()
-	maxRow := m.contentHeight()
 	kept := images[:0:0]
 	for _, img := range images {
 		if img.Row >= 0 && img.Row+img.Rows <= maxRow {
@@ -575,13 +597,28 @@ func (m *Model) updateSubordinates() {
 	m.pluginBridge.SetFolderInbox(m.folderInbox)
 }
 
-func (m *Model) notifyNewMail(accountID, folderName string) {
-	if m.config != nil && !m.config.DisableNotifications {
-		accountName := accountID
-		if acc := m.config.GetAccountByID(accountID); acc != nil {
-			accountName = acc.Email
+func (m *Model) notifyNewMail(accountID, folderName string) tea.Cmd {
+	if m.config == nil {
+		return nil
+	}
+	accountName := accountID
+	if acc := m.config.GetAccountByID(accountID); acc != nil {
+		accountName = acc.Email
+	}
+	const title = "Buzón"
+	body := fmt.Sprintf("New mail in %s (%s)", folderName, accountName)
+	return m.notificationCmd(title, body, func() error { return notify.Send(title, body) })
+}
+
+func (m *Model) notificationCmd(title, body string, local func() error) tea.Cmd {
+	if m.config != nil && m.config.DisableNotifications {
+		return nil
+	}
+	return func() tea.Msg {
+		if err := notify.SendInSession(context.Background(), title, body, local); err != nil {
+			log.Printf("notification: %v", err)
 		}
-		go notify.Send("Buzón", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
+		return nil
 	}
 }
 
@@ -714,7 +751,9 @@ func (m *Model) handleDaemonEvent(event *daemonrpc.Event) []tea.Cmd {
 	case daemonrpc.EventNewMail:
 		var ev daemonrpc.NewMailEvent
 		if err := json.Unmarshal(event.Data, &ev); err == nil {
-			m.notifyNewMail(ev.AccountID, ev.Folder)
+			if alert := m.notifyNewMail(ev.AccountID, ev.Folder); alert != nil {
+				cmds = append(cmds, alert)
+			}
 			if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == ev.Folder {
 				cmds = append(cmds, fetchcmd.FetchFolderEmailsCmd(m.config, ev.Folder))
 			}
@@ -1259,7 +1298,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reuseView = true
 		return m, guardCmd(cmd)
 	}
-	if motion, ok := msg.(tea.MouseMotionMsg); ok && motion.Button == tea.MouseNone {
+	if motion, ok := msg.(tea.MouseMotionMsg); m.chat == nil && ok && motion.Button == tea.MouseNone {
 		return m, guardCmd(m.hover(motion.X, motion.Y))
 	}
 	m.notePointer(msg)
@@ -1280,6 +1319,12 @@ func (m *Model) reconcile(msg tea.Msg) (tea.Model, tea.Cmd) {
 		msg = hint.Key
 	}
 	var pre tea.Cmd
+	if reply, ok := msg.(uv.KittyGraphicsEvent); ok {
+		if !view.ConfirmHerdrKitty(reply.Options.ID, string(reply.Payload)) {
+			return m, nil
+		}
+		msg = tui.ImageProtocolChangedMsg{}
+	}
 	switch msg := msg.(type) {
 	case tui.GraphicsPaintMsg:
 		return m, m.graphics.Paint(msg)
@@ -1333,6 +1378,9 @@ func (m *Model) reconcile(msg tea.Msg) (tea.Model, tea.Cmd) {
 	model, cmd := m.update(msg)
 
 	cmds := []tea.Cmd{pre, cmd}
+	if m.chat != nil && !m.quitting {
+		cmds = append(cmds, m.chat.LoadVisiblePreviews())
+	}
 	switch {
 	case viewChanged(previous, m.current):
 		if m.width > 0 {
@@ -1376,6 +1424,9 @@ func (m *Model) quitCmd() tea.Cmd {
 		return m.finalQuit
 	}
 	m.quitting = true
+	if m.chatNotifications.cancel != nil {
+		m.chatNotifications.cancel()
+	}
 	m.finalQuit = tea.Quit
 	var cleanup []tea.Cmd
 	if clearImages := m.graphics.Shutdown(); clearImages != nil {
@@ -1406,6 +1457,7 @@ func (m *Model) trackSend(composer *tui.Composer, sendCmd tea.Cmd) tea.Cmd {
 // service: closing it then would lose them, so the quit waits for them (up
 // to quitSendWait). Asking again quits at once and keeps them as drafts.
 func (m *Model) requestQuit() tea.Cmd {
+	m.closeGoogleChat()
 	if m.quitting {
 		// Asked again while quitting (a pending delete/archive/move may be
 		// stuck talking to the server): exit now, keeping what is being
@@ -1425,6 +1477,14 @@ func (m *Model) requestQuit() tea.Cmd {
 	}
 	m.saveUnsentDrafts()
 	return m.quit()
+}
+
+func (m *Model) closeGoogleChat() {
+	if m.chat != nil {
+		m.chat.Close()
+		m.chat = nil
+		m.palette.Close()
+	}
 }
 
 // saveUnsentDrafts keeps emails that are still in flight as drafts.
@@ -1517,6 +1577,102 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	filterWasActive := false
 	splitWasOpen := false
 
+	switch msg := msg.(type) {
+	case chatNotificationsMsg:
+		return m, m.receiveChatNotifications(msg)
+	case clearChatNotificationMsg:
+		if msg.gen == m.chatNotifications.toastGen {
+			m.chatNotifications.count = 0
+		}
+		return m, nil
+	case openChatNotificationMsg:
+		return m, m.resolveChatNotification(msg.target)
+	case chatNotificationAccountMsg:
+		if m.quitting {
+			return m, nil
+		}
+		if msg.err != nil || msg.service == nil || !msg.service.Connected() {
+			return m, m.showErrorCmd(i18n.GetManager().T("google_chat.notification_account_unavailable"))
+		}
+		if m.chat == nil {
+			m.chat = m.newGoogleChat()
+		}
+		if !m.chat.CanOpenNotification() {
+			return m, m.showErrorCmd(i18n.GetManager().T("google_chat.notification_busy"))
+		}
+		return m, m.chat.OpenNotification(msg.service, msg.target)
+	case tui.OpenGoogleChatMsg:
+		if m.chat != nil {
+			if msg.FindConversation {
+				return m, m.chat.FindConversation()
+			}
+			return m, nil
+		}
+		m.chat = m.newGoogleChat()
+		cmd := m.chat.Init(!m.chatConsentOffered, m.config != nil && !m.config.DisableDaemon)
+		m.chatConsentOffered = true
+		if msg.FindConversation {
+			cmd = tea.Batch(cmd, m.chat.FindConversation())
+		}
+		return m, cmd
+	case tui.ChatPaletteMsg:
+		if m.chat == msg.View && m.chat != nil {
+			return m, m.palette.Open(msg.Commands, m.width, m.paletteHeight())
+		}
+		return m, nil
+	case tui.GoogleChatResult:
+		if m.chat != nil {
+			return m, m.chat.Handle(msg)
+		}
+		return m, nil
+	case tui.GoToInboxMsg, tui.GoToSendMsg, tui.GoToDraftsMsg, tui.GoToMarketplaceMsg, tui.GoToSettingsMsg, tui.GoToChoiceMenuMsg:
+		m.closeGoogleChat()
+	}
+	if m.chat != nil {
+		switch msg := msg.(type) {
+		case tui.ImageProtocolChangedMsg:
+			m.chat.RefreshImageProtocol()
+		case tea.WindowSizeMsg:
+			m.chat.Resize(msg.Width, msg.Height)
+		}
+	}
+	if m.chat != nil && !m.palette.IsOpen() {
+		switch msg := msg.(type) {
+		case tea.KeyPressMsg:
+			if binding := config.Keybinds.Global.CommandPalette; binding != "" && msg.String() == binding {
+				var commands []tui.PaletteCommand
+				if m.chat.CanOpenCommands() {
+					commands = append(m.chat.PaletteCommands(), palette.NavigationCommands(false)...)
+				}
+				if commands = m.withChatNotificationCommand(commands); len(commands) != 0 {
+					return m, m.palette.Open(commands, m.width, m.paletteHeight())
+				}
+				return m, nil
+			}
+			switch msg.String() {
+			case "ctrl+c":
+				return m, m.requestQuit()
+			case "esc":
+				if m.chat.OpenAttachmentDialog() {
+					return m, m.chat.Handle(msg)
+				}
+				if !m.chat.Back() {
+					m.closeGoogleChat()
+				}
+				return m, nil
+			}
+			if msg.String() == config.Keybinds.Global.Cancel && !m.chat.IsComposing() {
+				if !m.chat.Back() {
+					m.closeGoogleChat()
+				}
+				return m, nil
+			}
+			return m, m.chat.Handle(msg)
+		case tea.MouseMsg, tea.PasteMsg:
+			return m, m.chat.Handle(msg)
+		}
+	}
+
 	if _, ok := msg.(logEntryMsg); ok {
 		return m, waitForLogEntry(m.logCh)
 	}
@@ -1532,7 +1688,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	if msg, ok := msg.(tea.WindowSizeMsg); ok {
 		m.width = msg.Width
 		m.height = msg.Height
-		m.palette.UpdateSize(m.width, m.contentHeight())
+		m.palette.UpdateSize(m.width, m.paletteHeight())
 		m.current, cmd = m.current.Update(m.currentWindowSize())
 		return m, cmd
 	}
@@ -1543,7 +1699,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			switch {
 			case isPaletteQuitKey(k): // includes ctrl+c
 				return m, m.requestQuit()
-			case k == config.Keybinds.Global.Cancel:
+			case k == "esc" || k == config.Keybinds.Global.Cancel:
 				m.palette.Close()
 				return m, nil
 			case k == "enter":
@@ -1558,12 +1714,19 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if mouse, ok := msg.(tea.MouseMsg); ok {
 			return m, m.palette.HandleMouse(mouse)
 		}
+		if _, ok := msg.(tea.PasteMsg); ok {
+			return m, m.palette.Update(msg)
+		}
 	} else if keyMsg, ok := msg.(tea.KeyPressMsg); ok &&
 		config.Keybinds.Global.CommandPalette != "" &&
-		keyMsg.String() == config.Keybinds.Global.CommandPalette &&
-		palette.Allowed(m.current) {
-		cmd := m.palette.Open(palette.BuildCommands(m.current, m.folderInbox, m.config), m.width, m.contentHeight())
-		return m, cmd
+		keyMsg.String() == config.Keybinds.Global.CommandPalette {
+		var commands []tui.PaletteCommand
+		if palette.Allowed(m.current) {
+			commands = palette.BuildCommands(m.current, m.folderInbox, m.config)
+		}
+		if commands = m.withChatNotificationCommand(commands); len(commands) != 0 {
+			return m, m.palette.Open(commands, m.width, m.contentHeight())
+		}
 	}
 
 	// Judge the screen before it handles the key: Update may close an
@@ -2050,14 +2213,15 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		return m, fetchcmd.FetchFolderEmailsCmd(m.config, m.folderInbox.GetCurrentFolder())
 
 	case tui.IdleNewMailMsg:
-		m.notifyNewMail(msg.AccountID, msg.FolderName)
+		alert := m.notifyNewMail(msg.AccountID, msg.FolderName)
 		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == msg.FolderName {
 			return m, tea.Batch(
+				alert,
 				fetchcmd.FetchFolderEmailsCmd(m.config, msg.FolderName),
 				idledaemon.ListenForIdleUpdates(m.idleUpdates),
 			)
 		}
-		return m, idledaemon.ListenForIdleUpdates(m.idleUpdates)
+		return m, tea.Batch(alert, idledaemon.ListenForIdleUpdates(m.idleUpdates))
 
 	case tui.DaemonEventMsg:
 		// Daemon events arrive as serviceEventMsg; handle a stray one
@@ -3329,22 +3493,28 @@ func (m *Model) View() tea.View {
 
 // render composes the current view with the log panel and overlays.
 func (m *Model) render() tea.View {
-	v := m.current.View()
-	if m.showLogPanel {
-		v.Content = m.renderWithLogPanel(v.Content)
+	var v tea.View
+	if m.chat != nil {
+		v = m.chat.View()
+	} else {
+		v = m.current.View()
+		if m.showLogPanel {
+			v.Content = m.renderWithLogPanel(v.Content)
+		}
 	}
 	if m.palette.IsOpen() && m.palette.CommandPalette != nil {
-		v.Content = m.palette.Render(v.Content, m.width, m.contentHeight())
+		v.Content = m.palette.Render(v.Content, m.width, m.paletteHeight())
 	}
 	v.Content = m.renderToasts(v.Content)
 	v.AltScreen = true
 	// Inside tmux, focus-in tells that a terminal attached (see reconcile).
 	v.ReportFocus = os.Getenv("TMUX") != ""
-	// Mouse reporting is a global setting; applying it here keeps every
-	// screen consistent (individual views used to forget it). All motion
-	// reports pointer moves without a button too, which drive hover.
+	// Keep saved mouse preferences on every screen. When no choice has
+	// been saved, Chat enables clicks and scrolling for inline controls.
 	if config.MouseEnabled != nil && *config.MouseEnabled {
 		v.MouseMode = tea.MouseModeAllMotion
+	} else if config.MouseEnabled == nil && m.chat != nil {
+		v.MouseMode = tea.MouseModeCellMotion
 	} else {
 		v.MouseMode = tea.MouseModeNone
 	}
