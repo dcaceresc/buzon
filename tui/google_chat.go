@@ -73,6 +73,7 @@ type GoogleChat struct {
 	openedAt                      time.Time
 	body                          viewport.Model
 	historyItems                  []chatHistoryItem
+	historyText                   chatHistoryTextCache
 	historySelected               int
 	editor                        textarea.Model
 	composeFocus                  chatComposeFocus
@@ -1273,28 +1274,17 @@ func chatUserLabel(user googlechat.User) string {
 func (m *GoogleChat) renderMessages() {
 	selected, hadSelection := m.selectedHistoryItem()
 	m.historyItems = m.historyItems[:0]
-	var lines []string
+	lines := make([]string, 0, m.body.TotalLineCount())
 	m.attachmentHits = make(map[int]chatFileHit)
 	m.reactionHits = make(map[int][]chatReactionHit)
 	m.inlineImages = m.inlineImages[:0]
 	width := max(1, m.body.Width())
 	bubbleWidth := max(1, width*3/4)
 	now := time.Now()
+	m.prepareHistoryText(width, now)
 	for index, message := range m.messages.Items {
 		own := message.LocalAuthor || m.self != "" && message.Sender.Name == m.self
-		heading := m.messageHeading(message, own, now)
-		text := chatText(message.Text, true)
 		files := chatMessageFiles(message)
-		if text == "" && len(files) == 0 {
-			text = t("google_chat.no_text")
-		}
-		var body []string
-		if heading != "" {
-			body = append(body, inboxStyles.activeTab.Render(heading))
-		}
-		if text != "" {
-			body = append(body, text)
-		}
 		if len(lines) > 0 {
 			lines = append(lines, "")
 		}
@@ -1303,20 +1293,15 @@ func (m *GoogleChat) renderMessages() {
 			key.unnamedIndex = index
 		}
 		first := len(lines)
-		if len(body) != 0 {
-			block := strings.Join(body, "\n")
-			wrapped := ansi.Hardwrap(ansi.Wrap(block, bubbleWidth, ""), bubbleWidth, true)
-			for _, line := range strings.Split(wrapped, "\n") {
-				lines = append(lines, alignChatLine(line, width, own))
-			}
-		}
+		lines = append(lines, m.historyTextLines(key, message, width, bubbleWidth, own, len(files) != 0, now)...)
 		for _, file := range files {
 			lines = m.appendChatAttachment(lines, file, width, bubbleWidth, own)
 		}
 		lines = m.appendChatReactions(lines, message, width, bubbleWidth, own)
 		m.historyItems = append(m.historyItems, chatHistoryItem{key: key, first: first, end: len(lines), files: files})
 	}
-	m.body.SetContent(strings.Join(lines, "\n"))
+	m.historyText.prune(m.historyItems)
+	m.body.SetContentLines(lines)
 	if hadSelection {
 		m.restoreHistorySelection(selected.key)
 	}
@@ -1340,7 +1325,7 @@ func (m *GoogleChat) messageHeading(message googlechat.Message, own bool, now ti
 		who = chatUserLabel(m.room.Peer)
 	}
 	if who == "" {
-		who = t("google_chat.unknown_sender")
+		who = m.historyText.context.unknown
 	}
 	if stamp != "" {
 		return who + " · " + stamp

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/dcaceresc/buzon/backend/googlechat"
 )
 
@@ -19,6 +20,98 @@ type chatHistoryItem struct {
 	key        chatHistoryKey
 	first, end int
 	files      []googlechat.Attachment
+}
+
+// Cache the wrapped text independently of reactions and media so that a
+// change to either can update row positions without wrapping old text again.
+type chatHistoryTextCache struct {
+	context chatHistoryTextContext
+	rows    map[chatHistoryKey]chatHistoryText
+}
+
+type chatHistoryTextContext struct {
+	room                         string
+	peer                         googlechat.User
+	width, year, day             int
+	location                     *time.Location
+	headingStyle, empty, unknown string
+}
+
+type chatHistoryTextInput struct {
+	text          string
+	sender        googlechat.User
+	created       time.Time
+	own, hasFiles bool
+}
+
+type chatHistoryText struct {
+	input chatHistoryTextInput
+	lines []string
+}
+
+func (m *GoogleChat) prepareHistoryText(width int, now time.Time) {
+	if len(m.messages.Items) == 0 {
+		m.historyText = chatHistoryTextCache{}
+		return
+	}
+	ctx := chatHistoryTextContext{
+		width: width, year: now.Year(), day: now.YearDay(), location: now.Location(),
+		headingStyle: inboxStyles.activeTab.Render("heading"),
+		empty:        t("google_chat.no_text"),
+		unknown:      t("google_chat.unknown_sender"),
+	}
+	if m.room != nil {
+		ctx.room, ctx.peer = m.room.Name, m.room.Peer
+	}
+	if m.historyText.context != ctx || m.historyText.rows == nil {
+		m.historyText = chatHistoryTextCache{context: ctx, rows: make(map[chatHistoryKey]chatHistoryText, len(m.messages.Items))}
+	}
+}
+
+func (m *GoogleChat) historyTextLines(key chatHistoryKey, message googlechat.Message, width, bubbleWidth int, own, hasFiles bool, now time.Time) []string {
+	input := chatHistoryTextInput{
+		text: message.Text, sender: message.Sender, created: message.CreateTime, own: own, hasFiles: hasFiles,
+	}
+	if cached, ok := m.historyText.rows[key]; ok && cached.input == input {
+		return cached.lines
+	}
+
+	var body []string
+	if heading := m.messageHeading(message, own, now); heading != "" {
+		body = append(body, inboxStyles.activeTab.Render(heading))
+	}
+	bodyText := chatText(message.Text, true)
+	if bodyText == "" && !hasFiles {
+		bodyText = m.historyText.context.empty
+	}
+	if bodyText != "" {
+		body = append(body, bodyText)
+	}
+	var lines []string
+	if len(body) != 0 {
+		wrapped := ansi.Hardwrap(ansi.Wrap(strings.Join(body, "\n"), bubbleWidth, ""), bubbleWidth, true)
+		lines = strings.Split(wrapped, "\n")
+		for i, line := range lines {
+			lines[i] = alignChatLine(line, width, own)
+		}
+	}
+	m.historyText.rows[key] = chatHistoryText{input: input, lines: lines}
+	return lines
+}
+
+func (c *chatHistoryTextCache) prune(items []chatHistoryItem) {
+	if len(c.rows) <= len(items) {
+		return
+	}
+	active := make(map[chatHistoryKey]struct{}, len(items))
+	for _, item := range items {
+		active[item.key] = struct{}{}
+	}
+	for key := range c.rows {
+		if _, ok := active[key]; !ok {
+			delete(c.rows, key)
+		}
+	}
 }
 
 func (m *GoogleChat) historyBodyRect() (x, y, width, height int) {

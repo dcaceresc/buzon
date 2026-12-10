@@ -42,6 +42,46 @@ func TestChatReactsToSelectedMessageWithoutEditingDraft(t *testing.T) {
 	}
 }
 
+func TestReactionUpdateReusesHistoryTextAndEditsInvalidateIt(t *testing.T) {
+	m := NewGoogleChat()
+	t.Cleanup(m.Close)
+	m.room = &googlechat.Space{Name: "spaces/one"}
+	m.Resize(100, 24)
+	message := googlechat.Message{
+		Name: "spaces/one/messages/m1",
+		Text: strings.Repeat("Text that wraps in the conversation. ", 5),
+	}
+	m.applyMessages([]googlechat.Message{message}, false, true)
+	key := chatHistoryKey{message: message.Name}
+	initial := m.historyText.rows[key].lines
+	if len(initial) == 0 {
+		t.Fatal("history text was not cached")
+	}
+
+	message.Reactions = []googlechat.ReactionSummary{{
+		Emoji: googlechat.ReactionEmoji{Unicode: "👍"}, ReactionCount: 2,
+	}}
+	m.applyMessages([]googlechat.Message{message}, false, false)
+	if got := m.historyText.rows[key].lines; len(got) == 0 || &got[0] != &initial[0] {
+		t.Fatal("reaction update discarded unchanged wrapped text")
+	}
+	if got := ansi.Strip(m.body.GetContent()); !strings.Contains(got, "👍 2") {
+		t.Fatal("new reaction count did not render")
+	}
+
+	message.Text = "Edited message. " + message.Text
+	m.applyMessages([]googlechat.Message{message}, false, false)
+	edited := m.historyText.rows[key].lines
+	if len(edited) == 0 || &edited[0] == &initial[0] || !strings.Contains(ansi.Strip(m.body.GetContent()), "Edited message.") {
+		t.Fatal("edited text did not invalidate its cached rows")
+	}
+
+	m.Resize(48, 24)
+	if got := m.historyText.rows[key].lines; len(got) <= len(edited) || &got[0] == &edited[0] {
+		t.Fatal("narrower viewport did not rewrap the message")
+	}
+}
+
 func TestClickingReactionInScrolledHistoryOpensPeopleForThatEmoji(t *testing.T) {
 	original := fetchChatReactionUsers
 	t.Cleanup(func() { fetchChatReactionUsers = original })
