@@ -93,18 +93,17 @@ A browser window will open. Sign in with your Google account and grant access. O
 
 ### 7. Add your account in Buzón
 
-From Buzón, open settings and choose to add a new account. Enter:
+Choose **Add Account**, enter your Gmail address, and select **Authorize with Google (OAuth)**. Buzón uses the OAuth client you configured above. Use **Advanced setup** if you want to set any optional fields:
 
-- **Provider**: gmail
 - **Display name**: The name that will appear on emails you send
-- **Username**: Your Gmail address
 - **Email Address**: The Gmail address to fetch messages from (usually the same as Username)
 - **Send As Email**: Optional. Set this if you want the outgoing `From` header to use a verified Gmail alias instead of your login address
-- **Auth Method**: oauth2
 
 No password is needed — Buzón will use the tokens from the authorization step.
 
- ![OAuth account setup in Buzón](../assets/setup-guides/gmail/oauth-add-account.png)
+If your organization uses Google Workspace with its own domain, enter your work or school address and select **Google Workspace** when asked for the provider. Choose **Authorize with Google (OAuth)** to use the OAuth client you configured above. If your organization allows app passwords, you can select **App password** and paste the password generated for Buzón.
+
+![Authentication options and help for Gmail and Outlook](../assets/setup-guides/account-auth-methods.png)
 
 ### Managing OAuth tokens
 
@@ -153,15 +152,7 @@ From Buzón, open settings and choose to add a new account.
 
 ## 5. Enter Gmail credentials in Buzón
 
-In Buzón account setup:
-
-- Provider: gmail
-- Display name: The name that will appear on the emails you send
-- Username: Your Gmail address
-- Email Address: The Gmail address used to fetch messages from (most likely the same as the Username)
-- Password: the generated 16-character app password (not your normal Google password)
-
-![Enter Gmail and app password in Buzón](../assets/setup-guides/gmail/google-add-account.png)
+Enter your Gmail address and choose **Continue**. Select **App password**, paste the generated password, and choose **Save**. Use **Advanced setup** if you want to enter a display name or a separate sending address.
 
 ---
 

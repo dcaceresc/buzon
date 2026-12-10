@@ -56,8 +56,9 @@ var loginLabelKeys = [inputCount]string{
 // loginLine is one row of the login form: a labelled field, or a row of
 // text (a note, a row of the OAuth callout, or blank).
 type loginLine struct {
-	field int    // the input on the row, -1 for text rows
-	text  string // a text row's drawn text
+	field  int    // the input on the row, -1 for text rows
+	text   string // a text row's drawn text
+	choice loginChoice
 }
 
 // loginField is the row of input field.
@@ -101,6 +102,7 @@ type loginLayout struct {
 // under the pointer, -1 for none.
 type loginHover struct {
 	field, segment, hint int
+	choice               loginChoice
 }
 
 // loginInnerWidth returns the width of the card's rows on a screen width x
@@ -123,6 +125,9 @@ func (m *Login) sizeInputs() {
 // measured over every label, not only the shown ones, so the fields do not
 // move when the protocol changes.
 func (m *Login) gutter(inner int) int {
+	if m.isGuided() {
+		return formGutter([]string{t("login.your_email"), t("login.app_password")}, inner)
+	}
 	labels := make([]string, len(loginLabelKeys))
 	for i, key := range loginLabelKeys {
 		labels[i] = t(key)
@@ -173,6 +178,9 @@ func (m *Login) layout() loginLayout {
 	l.tip = tip
 	cardH := func(lines int) int { return chrome + max(0, min(lines, room-tipRows)) + tipRows }
 	anchorH := cardH(head + tallestFields(l.innerW))
+	if m.isGuided() {
+		anchorH = cardH(len(l.lines))
+	}
 	l.screen = anchorFormScreen(width, height, cardW, cardH(len(l.lines)), anchorH, m.footer())
 	l.visible = max(0, min(len(l.lines), l.screen.cardH-chrome-tipRows))
 	l.start = m.windowStart(l.lines, l.visible)
@@ -203,8 +211,13 @@ func (m *Login) windowStart(lines []loginLine, visible int) int {
 	target := len(lines) - 1
 	if len(m.oauthStatus) == 0 {
 		target = 0
+		choice := m.selectedLoginChoice()
 		for i, line := range lines {
-			if line.field == m.focusIndex {
+			focused := line.field == m.focusIndex
+			if choice != loginNoChoice {
+				focused = line.choice == choice
+			}
+			if focused {
 				target = i
 				break
 			}
@@ -217,6 +230,9 @@ func (m *Login) windowStart(lines []loginLine, visible int) int {
 // description, the protocol, the fields the protocol needs and, during an
 // OAuth flow, its progress. head is the rows before the protocol's fields.
 func (m *Login) formLines(inner int) (lines []loginLine, head int) {
+	if m.isGuided() {
+		return m.guidedLines(inner), 0
+	}
 	lines = noteLines(t("login.description"), inner)
 	lines = append(lines, loginBlank, loginField(inputProtocol))
 	head = len(lines)
@@ -417,6 +433,9 @@ func (m *Login) tipLines(inner int) []string {
 // next field and leaving, saving when enter saves (on the last field; on
 // the others enter moves on as tab does) and the field's own key.
 func (m *Login) footerHints() []keyHint {
+	if m.isGuided() {
+		return m.guidedHints()
+	}
 	visible := m.visibleFields()
 	return loginHints(m.focusIndex == visible[len(visible)-1], m.fieldKey())
 }
@@ -426,6 +445,9 @@ func (m *Login) footerHints() []keyHint {
 // enter saves there. The hints that stay then keep their place while the
 // focus moves through the form.
 func (m *Login) footer() formFooter {
+	if m.isGuided() {
+		return footerOf(m.footerHints())
+	}
 	return footerOf(m.footerHints(),
 		loginHints(false, loginProtocolKey()),
 		loginHints(true, loginPasswordKey(false)),
@@ -532,14 +554,17 @@ func (l loginLayout) rowOf(field int) int {
 	return -1
 }
 
-// fieldAt returns the field whose row is drawn at (x, y), or -1. The whole
-// row inside the card counts, its label included.
-func (l loginLayout) fieldAt(x, y int) int {
+// lineAt returns the row drawn at (x, y), or a blank line outside the form.
+func (l loginLayout) lineAt(x, y int) loginLine {
 	i := y - l.innerY
 	if i < 0 || i >= l.visible || x < l.innerX || x >= l.innerX+l.innerW {
-		return -1
+		return loginBlank
 	}
-	return l.lines[l.start+i].field
+	return l.lines[l.start+i]
+}
+
+func (l loginLayout) fieldAt(x, y int) int {
+	return l.lineAt(x, y).field
 }
 
 // segmentAt returns the protocol control's part drawn at (x, y), or -1.
@@ -574,6 +599,7 @@ func (m *Login) hovered(l loginLayout) loginHover {
 	if f := l.fieldAt(x, y); f != m.focusIndex {
 		h.field = f
 	}
+	h.choice = l.lineAt(x, y).choice
 	h.hint = l.screen.clickableHintAt(x, y)
 	return h
 }
@@ -601,7 +627,8 @@ func (m *Login) PointerShape() string {
 	l := m.layout()
 	x, y := m.pointer.x, m.pointer.y
 	_, onBar := l.onScrollbar(x, y)
-	if onBar || l.fieldAt(x, y) >= 0 || l.segmentAt(x, y) >= 0 || l.screen.clickableHintAt(x, y) >= 0 {
+	line := l.lineAt(x, y)
+	if onBar || line.field >= 0 || line.choice != loginNoChoice || l.segmentAt(x, y) >= 0 || l.screen.clickableHintAt(x, y) >= 0 {
 		return pointerShapeHand
 	}
 	return ""
@@ -632,9 +659,13 @@ func (m *Login) handleClick(msg tea.MouseClickMsg) tea.Cmd {
 		m.scrollTo(l.start)
 		return m.focusField(inputProtocol)
 	}
-	if f := l.fieldAt(msg.X, msg.Y); f >= 0 {
+	line := l.lineAt(msg.X, msg.Y)
+	if line.choice != loginNoChoice {
+		return m.chooseLoginOption(line.choice)
+	}
+	if line.field >= 0 {
 		m.scrollTo(l.start)
-		return m.focusField(f)
+		return m.focusField(line.field)
 	}
 	return l.screen.pressHintAt(msg.X, msg.Y)
 }
@@ -693,6 +724,10 @@ func (m *Login) View() tea.View {
 // renderLine draws one row of the form. A field's row shows the input's
 // own rendering unchanged; the protocol's shows the protocol control.
 func (m *Login) renderLine(l loginLayout, line loginLine, hover loginHover) string {
+	if line.choice != loginNoChoice {
+		selected := line.choice == m.selectedLoginChoice()
+		return paintRow(selectionMarker(selected)+" "+line.text, l.innerW, selected, line.choice == hover.choice)
+	}
 	if line.field < 0 {
 		return line.text
 	}
@@ -701,6 +736,13 @@ func (m *Login) renderLine(l loginLayout, line loginLine, hover loginHover) stri
 		value = m.renderProtocol(l, hover)
 	}
 	label := t(loginLabelKeys[line.field])
+	if m.isGuided() {
+		if line.field == inputEmail {
+			label = t("login.your_email")
+		} else if line.field == inputPassword {
+			label = t("login.app_password")
+		}
+	}
 	return formFieldRow(label, value, l.gutter, line.field == m.focusIndex, line.field == hover.field)
 }
 
