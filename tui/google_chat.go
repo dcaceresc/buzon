@@ -84,6 +84,7 @@ type GoogleChat struct {
 	attachmentHits                map[int]chatFileHit
 	reactionHits                  map[int][]chatReactionHit
 	reactionPeople                *chatReactionPeople
+	setup                         *chatOAuthSetup
 	disableImages, autoLoadRemote bool
 	emojiRecent                   []emojiChoice
 	drafts                        map[string]chatDraft
@@ -134,15 +135,36 @@ func (m *GoogleChat) Init(autoAuthorize, useDaemon bool) tea.Cmd {
 		if err == nil {
 			accounts, err = service.Accounts()
 		}
+		var missingPath string
+		if errors.Is(err, googlechat.ErrClient) {
+			missingPath = googlechat.ClientPath()
+		}
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			m.loading = false
 			m.service, m.err = service, err
+			if errors.Is(err, googlechat.ErrClient) {
+				if m.setup == nil {
+					m.setup = &chatOAuthSetup{}
+				} else {
+					m.setup.status = t("google_chat.setup_client_invalid")
+					m.setup.offset = 0
+				}
+				m.setup.path = missingPath
+				return nil
+			}
+			finishedSetup := m.setup != nil
+			m.setup = nil
 			if err == nil {
 				m.linkedChatAccounts = accounts
 				m.syncChatAccountTabs()
-				if !service.Connected() && len(m.mailAccountEmails) > 0 {
-					m.pendingChatEmail = m.mailAccountEmails[0]
-					return nil
+				if !service.Connected() {
+					if finishedSetup {
+						return m.authorize()
+					}
+					if len(m.mailAccountEmails) > 0 {
+						m.pendingChatEmail = m.mailAccountEmails[0]
+						return nil
+					}
 				}
 				if autoAuthorize && service.NeedsAuthorization() {
 					return m.authorize()
@@ -508,6 +530,9 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 		}
 		return nil
 	}
+	if m.setup != nil {
+		return m.handleChatSetup(msg)
+	}
 	if m.sending {
 		return nil
 	}
@@ -761,6 +786,10 @@ func (m *GoogleChat) moveSelection(delta int) {
 func (m *GoogleChat) View() tea.View {
 	if m.width <= 0 || m.height <= 0 {
 		return tea.NewView("")
+	}
+	if m.setup != nil {
+		panel, _ := m.chatSetupPanel()
+		return tea.NewView(panel.Render())
 	}
 	if m.attachmentDialog != nil {
 		return m.renderAttachmentDialog()

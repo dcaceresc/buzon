@@ -6,7 +6,7 @@
 
 [Leer en español](README.md)
 
-Buzón is a terminal email client built in Go with Bubble Tea. It is a fork of [Matcha](https://github.com/floatpane/matcha) with its own command and settings. Its first planned feature is **Google Chat inside the terminal interface**, with background notifications for supported desktops.
+Buzón is a terminal email client built in Go with Bubble Tea. It is a fork of [Matcha](https://github.com/floatpane/matcha) with its own command and settings. It includes **Google Chat inside the terminal interface**.
 
 ## Install
 
@@ -37,7 +37,7 @@ When you open Buzón inside Herdr 0.6.9 or later, it uses the session's `done` s
 
 ## Google Chat
 
-Google Chat is planned. The [integration plan](docs/google-chat-plan.md) covers account authorization, conversations, replies and notifications while the interface is closed.
+Open **Google Chat** to follow the guided OAuth client setup and connect your account. The [Google Chat setup guide (Spanish)](docs/docs/setup-guides/google-chat.md) also lists the required scopes.
 
 ## Documentation and license
 

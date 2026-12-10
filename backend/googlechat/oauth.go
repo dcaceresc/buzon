@@ -18,6 +18,11 @@ import (
 
 var ErrBrowser = errors.New("could not open authorization in browser")
 
+// OpenSetupGuide opens Google's instructions for desktop OAuth clients.
+func OpenSetupGuide() error {
+	return openBrowser("https://developers.google.com/workspace/chat/authenticate-authorize-chat-user")
+}
+
 type callbackResult struct {
 	code string
 	err  error
