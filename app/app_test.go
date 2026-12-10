@@ -116,6 +116,22 @@ func TestViewAppliesMouseModeToEveryScreen(t *testing.T) {
 	}
 }
 
+func TestChatCapturesMouseWithoutAnExplicitPreference(t *testing.T) {
+	m := newConfiguredModel(t)
+	m.chat = m.newGoogleChat()
+	t.Cleanup(m.closeGoogleChat)
+
+	setMouse(t, nil)
+	if mode := m.View().MouseMode; mode != tea.MouseModeCellMotion {
+		t.Fatalf("Chat with unset mouse preference uses mode %v", mode)
+	}
+	disabled := false
+	setMouse(t, &disabled)
+	if mode := m.View().MouseMode; mode != tea.MouseModeNone {
+		t.Fatalf("Chat ignored the explicit mouse preference: %v", mode)
+	}
+}
+
 // TestUnlockAppliesTheSavedSettings unlocks the config with the password
 // prompt, as startup does when the config is encrypted: what startup takes
 // from a config it can read, the mouse setting and the plugins' settings,

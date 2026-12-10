@@ -229,7 +229,7 @@ func (m *GoogleChat) RefreshImageProtocol() {
 }
 
 func (m *GoogleChat) VisibleImages() []ScreenImage {
-	if m.disableImages || m.room == nil || m.emoji != nil {
+	if m.disableImages || m.room == nil || m.emoji != nil || m.reactionPeople != nil {
 		return nil
 	}
 	if dialog := m.attachmentDialog; dialog != nil {

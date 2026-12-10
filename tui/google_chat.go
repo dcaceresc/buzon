@@ -82,6 +82,8 @@ type GoogleChat struct {
 	inlineImages                  []chatImagePlacement
 	inlinePreviews                *chatInlinePreviews
 	attachmentHits                map[int]chatFileHit
+	reactionHits                  map[int][]chatReactionHit
+	reactionPeople                *chatReactionPeople
 	disableImages, autoLoadRemote bool
 	emojiRecent                   []emojiChoice
 	drafts                        map[string]chatDraft
@@ -160,6 +162,7 @@ func (m *GoogleChat) Close() {
 	}
 	m.saveChatDraftNow()
 	m.closeMessageSearch()
+	m.closeReactionPeople()
 	m.cancel()
 	for path := range m.importedGIFs {
 		m.releaseImportedGIF(path)
@@ -169,6 +172,10 @@ func (m *GoogleChat) Close() {
 func (m *GoogleChat) IsComposing() bool { return !m.listFocused() }
 
 func (m *GoogleChat) Back() bool {
+	if m.reactionPeople != nil {
+		m.closeReactionPeople()
+		return true
+	}
 	if m.search != nil {
 		m.closeMessageSearch()
 		return true
@@ -507,6 +514,10 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 	if m.search != nil {
 		return m.handleMessageSearch(msg)
 	}
+	if m.reactionPeople != nil {
+		m.handleReactionPeople(msg)
+		return nil
+	}
 	if m.attachmentDialog != nil {
 		return m.handleAttachmentDialog(msg)
 	}
@@ -514,6 +525,14 @@ func (m *GoogleChat) Handle(msg tea.Msg) tea.Cmd {
 		return m.handleEmojiPicker(msg)
 	}
 	if click, ok := msg.(tea.MouseClickMsg); ok && click.Button == tea.MouseLeft {
+		if m.service != nil && m.conversationVisible() && m.err == nil && (!m.loading || m.loadingSpaces) {
+			if row, visible := m.historyRowAt(click.X, click.Y); visible {
+				if hit, ok := m.historyReactionAt(click.X, row); ok {
+					m.selectHistoryRow(row)
+					return m.openReactionPeople(hit)
+				}
+			}
+		}
 		if click.Y == 0 && m.accountBarRows() > 0 {
 			first, spans := m.chatTabSpans()
 			for i, span := range spans {
@@ -616,6 +635,7 @@ func (m *GoogleChat) openSpace() tea.Cmd {
 }
 
 func (m *GoogleChat) setOpenSpace(space googlechat.Space) {
+	m.closeReactionPeople()
 	m.stopWatch()
 	m.resetInlinePreviews()
 	if m.room != nil {
@@ -745,6 +765,9 @@ func (m *GoogleChat) View() tea.View {
 	if m.attachmentDialog != nil {
 		return m.renderAttachmentDialog()
 	}
+	if m.reactionPeople != nil {
+		return m.renderReactionPeople()
+	}
 	if m.search != nil {
 		return m.renderMessageSearch()
 	}
@@ -802,6 +825,9 @@ func (m *GoogleChat) footer() (string, []hintHit) {
 		hints = append(hints, helpItem("", config.Keybinds.Global.CommandPalette, t("key_hints.commands")))
 	}
 	hints = append(hints, helpItem("", "esc", t(escape)))
+	if len(m.selectedReactionHits()) != 0 {
+		hints = append(hints, helpItem("", "v", t("google_chat.reaction_people")))
+	}
 	if item, ok := m.selectedHistoryItem(); m.composeFocus == chatHistoryFocus && ok && item.key.message != "" &&
 		!m.loading && !m.reacting && m.service != nil && m.emoji == nil {
 		hints = append(hints, helpItem("", "r", t("google_chat.add_reaction")))
@@ -1220,6 +1246,7 @@ func (m *GoogleChat) renderMessages() {
 	m.historyItems = m.historyItems[:0]
 	var lines []string
 	m.attachmentHits = make(map[int]chatFileHit)
+	m.reactionHits = make(map[int][]chatReactionHit)
 	m.inlineImages = m.inlineImages[:0]
 	width := max(1, m.body.Width())
 	bubbleWidth := max(1, width*3/4)
@@ -1257,31 +1284,13 @@ func (m *GoogleChat) renderMessages() {
 		for _, file := range files {
 			lines = m.appendChatAttachment(lines, file, width, bubbleWidth, own)
 		}
-		if reactions := chatReactionText(message.Reactions); reactions != "" {
-			for _, line := range strings.Split(ansi.Hardwrap(ansi.Wrap(reactions, bubbleWidth, ""), bubbleWidth, true), "\n") {
-				lines = append(lines, alignChatLine(line, width, own))
-			}
-		}
+		lines = m.appendChatReactions(lines, message, width, bubbleWidth, own)
 		m.historyItems = append(m.historyItems, chatHistoryItem{key: key, first: first, end: len(lines), files: files})
 	}
 	m.body.SetContent(strings.Join(lines, "\n"))
 	if hadSelection {
 		m.restoreHistorySelection(selected.key)
 	}
-}
-
-func chatReactionText(reactions []googlechat.ReactionSummary) string {
-	var labels []string
-	for _, reaction := range reactions {
-		label := chatText(reaction.Emoji.Unicode, false)
-		if label == "" {
-			label = chatText(reaction.Emoji.CustomEmoji.EmojiName, false)
-		}
-		if label != "" && reaction.ReactionCount > 0 {
-			labels = append(labels, fmt.Sprintf("%s %d", label, reaction.ReactionCount))
-		}
-	}
-	return strings.Join(labels, " · ")
 }
 
 func (m *GoogleChat) messageHeading(message googlechat.Message, own bool, now time.Time) string {

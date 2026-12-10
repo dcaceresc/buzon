@@ -10,7 +10,7 @@ import (
 
 // CanOpenCommands reports whether the Chat view can open a command palette.
 func (m *GoogleChat) CanOpenCommands() bool {
-	return !m.sending && m.attachmentDialog == nil && m.emoji == nil
+	return !m.sending && m.attachmentDialog == nil && m.emoji == nil && m.reactionPeople == nil
 }
 
 // PaletteCommands returns the actions available in the current Chat view.

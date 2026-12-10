@@ -113,11 +113,13 @@ type Message struct {
 }
 
 type ReactionSummary struct {
-	Emoji struct {
-		Unicode     string
-		CustomEmoji struct{ EmojiName string }
-	}
+	Emoji         ReactionEmoji
 	ReactionCount int
+}
+
+type ReactionEmoji struct {
+	Unicode     string
+	CustomEmoji struct{ UID, EmojiName string }
 }
 
 type AttachedGIF struct {

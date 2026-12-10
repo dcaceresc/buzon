@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,6 +39,72 @@ func TestChatReactsToSelectedMessageWithoutEditingDraft(t *testing.T) {
 	if cmd := m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd == nil || !m.reacting || m.emoji != nil ||
 		m.editor.Value() != "unsent draft" || m.composeFocus != chatHistoryFocus {
 		t.Fatal("choosing an emoji should queue a reaction and preserve focus and draft")
+	}
+}
+
+func TestClickingReactionInScrolledHistoryOpensPeopleForThatEmoji(t *testing.T) {
+	original := fetchChatReactionUsers
+	t.Cleanup(func() { fetchChatReactionUsers = original })
+	var requests int
+	fetchChatReactionUsers = func(_ *googlechat.Service, _ context.Context, space, message string, emoji googlechat.ReactionEmoji) ([]googlechat.User, error) {
+		requests++
+		if space != "spaces/one" || message != "spaces/one/messages/latest" || emoji.Unicode != "👀" {
+			t.Fatalf("clicked wrong reaction: %s %s %+v", space, message, emoji)
+		}
+		return []googlechat.User{{Name: "users/one", DisplayName: "Ana"}, {Name: "users/two"}}, nil
+	}
+	m := NewGoogleChat()
+	t.Cleanup(m.Close)
+	m.Resize(95, 15)
+	m.room = &googlechat.Space{Name: "spaces/one"}
+	m.service = &googlechat.Service{}
+	m.editor.SetValue("unsent draft")
+	var message googlechat.Message
+	if err := json.Unmarshal([]byte(`{"name":"spaces/one/messages/latest","text":"Latest message","emojiReactionSummaries":[{"emoji":{"unicode":"👍"},"reactionCount":2},{"emoji":{"unicode":"👀"},"reactionCount":1}]}`), &message); err != nil {
+		t.Fatal(err)
+	}
+	message.LocalAuthor = true
+	m.applyMessages([]googlechat.Message{
+		{Name: "spaces/one/messages/older", Text: strings.Repeat("Earlier line\n", 30)},
+		message,
+	}, false, true)
+	m.body.GotoBottom()
+	m.loading, m.loadingSpaces = true, true
+	rows := strings.Split(ansi.Strip(m.View().Content), "\n")
+	y := slices.IndexFunc(rows, func(row string) bool { return strings.Contains(row, "👍 2 · 👀 1") })
+	if y < 0 {
+		t.Fatalf("expected two reactions in the rendered history: %q", rows)
+	}
+	separator := strings.Index(rows[y], " · ")
+	if cmd := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: ansi.StringWidth(rows[y][:separator]) + 1, Y: y}); cmd != nil || m.reactionPeople != nil {
+		t.Fatal("clicking the separator opened a reaction")
+	}
+	count := strings.Index(rows[y], "👀 1") + len("👀 ")
+	cmd := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: ansi.StringWidth(rows[y][:count]), Y: y})
+	if cmd == nil || m.reactionPeople == nil || m.reactionPeople.emoji != "👀" {
+		t.Fatal("clicking the rendered count while refreshing conversations did not open the matching reaction")
+	}
+	result := cmd()
+	m.Handle(result)
+	screen := ansi.Strip(m.View().Content)
+	if requests != 1 || !strings.Contains(screen, "Ana") || !strings.Contains(screen, "users/two") {
+		t.Fatalf("got %d requests and screen %q", requests, screen)
+	}
+	if !m.Back() || m.reactionPeople != nil || m.editor.Value() != "unsent draft" {
+		t.Fatal("closing the list did not restore the chat and preserve the draft")
+	}
+	m.Handle(result)
+	if m.reactionPeople != nil {
+		t.Fatal("a late response reopened the list")
+	}
+	m.loading, m.loadingSpaces = false, false
+	menu := m.Handle(tea.KeyPressMsg{Code: 'v', Text: "v"})
+	if menu == nil {
+		t.Fatal("selected message has no keyboard access to its reactions")
+	}
+	picker, ok := menu().(ChatPaletteMsg)
+	if !ok || len(picker.Commands) != 2 || picker.Commands[1].Title != "👀" {
+		t.Fatal("keyboard picker did not show the available reactions")
 	}
 }
 

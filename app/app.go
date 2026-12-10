@@ -3509,11 +3509,12 @@ func (m *Model) render() tea.View {
 	v.AltScreen = true
 	// Inside tmux, focus-in tells that a terminal attached (see reconcile).
 	v.ReportFocus = os.Getenv("TMUX") != ""
-	// Mouse reporting is a global setting; applying it here keeps every
-	// screen consistent (individual views used to forget it). All motion
-	// reports pointer moves without a button too, which drive hover.
+	// Keep saved mouse preferences on every screen. When no choice has
+	// been saved, Chat enables clicks and scrolling for inline controls.
 	if config.MouseEnabled != nil && *config.MouseEnabled {
 		v.MouseMode = tea.MouseModeAllMotion
+	} else if config.MouseEnabled == nil && m.chat != nil {
+		v.MouseMode = tea.MouseModeCellMotion
 	} else {
 		v.MouseMode = tea.MouseModeNone
 	}

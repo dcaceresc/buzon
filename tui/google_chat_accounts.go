@@ -112,6 +112,7 @@ func (m *GoogleChat) changeChatAccount(authorize bool, load func(context.Context
 
 func (m *GoogleChat) activateChatAccount(service *googlechat.Service) tea.Cmd {
 	m.closeMessageSearch()
+	m.closeReactionPeople()
 	m.unreadOnly = false
 	m.stopWatch()
 	m.resetInlinePreviews()

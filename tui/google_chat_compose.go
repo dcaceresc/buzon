@@ -71,6 +71,10 @@ func (m *GoogleChat) handleCompose(msg tea.Msg) tea.Cmd {
 				m.openChatReactionPicker()
 				return nil
 			}
+		case "v":
+			if m.composeFocus == chatHistoryFocus {
+				return m.showSelectedReactionPeople()
+			}
 		case "alt+a":
 			m.showChatAttachments()
 			return nil
