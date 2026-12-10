@@ -39,6 +39,30 @@ func TestMain(m *testing.M) {
 	testhome.Main(m)
 }
 
+func TestNewMailNotificationRespectsMute(t *testing.T) {
+	event := &daemonrpc.Event{
+		Type: daemonrpc.EventNewMail,
+		Data: json.RawMessage(`{"account_id":"test","folder":"INBOX"}`),
+	}
+	m := newConfiguredModel(t)
+	m.folderInbox = nil
+	if cmds := m.handleDaemonEvent(event); len(cmds) != 1 {
+		t.Fatalf("daemon mail event scheduled %d commands, want one alert", len(cmds))
+	}
+	if _, cmd := m.Update(tui.IdleNewMailMsg{AccountID: "test", FolderName: "INBOX"}); cmd == nil {
+		t.Fatal("direct IDLE mail event did not schedule a command")
+	} else if batch, ok := cmd().(tea.BatchMsg); !ok || len(batch) != 2 {
+		t.Fatal("expected one alert and a renewed IDLE listener")
+	}
+	m.config.DisableNotifications = true
+	if cmds := m.handleDaemonEvent(event); len(cmds) != 0 {
+		t.Fatal("muted daemon mail event scheduled an alert")
+	}
+	if m.notifyNewMail("test", "INBOX") != nil {
+		t.Fatal("muted mail event scheduled an alert")
+	}
+}
+
 // recordingView is a minimal view that records the messages it receives.
 type recordingView struct {
 	msgs []tea.Msg

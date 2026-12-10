@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/dcaceresc/buzon/backend/googlechat"
 	"github.com/dcaceresc/buzon/i18n"
+	"github.com/dcaceresc/buzon/notify"
 	"github.com/dcaceresc/buzon/tui"
 )
 
@@ -87,7 +88,8 @@ func (m *Model) receiveChatNotifications(msg chatNotificationsMsg) tea.Cmd {
 	n.count += count
 	n.toastGen++
 	gen := n.toastGen
-	return tea.Batch(next, updateActivity, tea.Tick(4*time.Second, func(time.Time) tea.Msg {
+	alert := m.notificationCmd("Google Chat", chatNotificationText(count), notify.PlaySound)
+	return tea.Batch(next, updateActivity, alert, tea.Tick(4*time.Second, func(time.Time) tea.Msg {
 		return clearChatNotificationMsg{gen: gen}
 	}))
 }
@@ -128,10 +130,13 @@ func (m *Model) newGoogleChat() *tui.GoogleChat {
 }
 
 func (n *chatNotifications) toast() tui.Toast {
+	return tui.Toast{Kind: tui.ToastInfo, Title: "Google Chat", Message: chatNotificationText(n.count)}
+}
+
+func chatNotificationText(count int) string {
 	locales := i18n.GetManager()
-	msg := locales.T("google_chat.new_message")
-	if n.count > 1 {
-		msg = fmt.Sprintf(locales.T("google_chat.new_messages"), n.count)
+	if count > 1 {
+		return fmt.Sprintf(locales.T("google_chat.new_messages"), count)
 	}
-	return tui.Toast{Kind: tui.ToastInfo, Title: "Google Chat", Message: msg}
+	return locales.T("google_chat.new_message")
 }

@@ -29,6 +29,12 @@ También puedes descargar el binario de tu sistema desde [GitHub Releases](https
 
 Buzón usa sus propios identificadores de configuración y credenciales. Configura tus cuentas al abrirlo por primera vez.
 
+## Avisos sonoros
+
+Buzón reproduce un sonido al recibir correo nuevo, incluso con la interfaz cerrada si el daemon sigue activo. Google Chat avisa de mensajes nuevos mientras la interfaz está abierta. En Linux, instala `pw-play` (PipeWire) o `paplay` (PulseAudio). Usa `disable_notifications` para silenciar los avisos externos.
+
+Si abres Buzón dentro de Herdr 0.6.9 o posterior, usa el sonido `done` de esa sesión. En la configuración de Herdr, elige `herdr`, `terminal` o `system` en `[ui.toast] delivery` y habilita `[ui.sound] enabled` para oírlo.
+
 ## Google Chat
 
 Google Chat está previsto. El [plan de integración](docs/google-chat-plan.md) abarca la autorización de cuentas, las conversaciones, las respuestas y los avisos con la interfaz cerrada.

@@ -429,9 +429,15 @@ func (d *Daemon) syncAllAccounts(ctx context.Context) {
 
 		if noClients && newCount > 0 {
 			if !d.config.DisableNotifications {
-				go notify.Send("Buzón", fmt.Sprintf("New mail for %s", acct.FetchEmail)) //nolint:errcheck
+				go sendMailNotification(fmt.Sprintf("New mail for %s", acct.FetchEmail))
 			}
 		}
+	}
+}
+
+func sendMailNotification(body string) {
+	if err := notify.Send("Buzón", body); err != nil {
+		log.Printf("daemon: notification: %v", err)
 	}
 }
 
@@ -475,7 +481,7 @@ func (d *Daemon) idleEventLoop() {
 				if acct := d.config.GetAccountByID(update.AccountID); acct != nil {
 					accountName = acct.Email
 				}
-				go notify.Send("Buzón", fmt.Sprintf("New mail in %s (%s)", update.FolderName, accountName)) //nolint:errcheck
+				go sendMailNotification(fmt.Sprintf("New mail in %s (%s)", update.FolderName, accountName))
 			}
 
 			// Broadcast to subscribed clients.

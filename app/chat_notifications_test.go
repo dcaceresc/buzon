@@ -105,3 +105,42 @@ func TestQuittingCancelsNextChatNotificationPoll(t *testing.T) {
 		t.Fatalf("cancelled poll returned %v", got)
 	}
 }
+
+func TestChatPollSchedulesOneNotificationForNewMessages(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		count    int
+		disabled bool
+		wantCmds int
+	}{
+		{name: "new messages", count: 3, wantCmds: 2},
+		{name: "notifications disabled", count: 3, disabled: true, wantCmds: 1},
+		{name: "no new messages"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			m, _ := newToastModel(t)
+			m.config.DisableNotifications = test.disabled
+			cmd := m.receiveChatNotifications(chatNotificationsMsg{count: test.count})
+			if m.chatNotifications.count != test.count {
+				t.Fatal("visual notification lost its message count")
+			}
+			switch test.wantCmds {
+			case 0:
+				if cmd != nil {
+					t.Fatal("empty poll scheduled a notification")
+				}
+			case 1:
+				if cmd == nil {
+					t.Fatal("visual notification timer was not scheduled")
+				}
+			case 2:
+				if cmd == nil {
+					t.Fatal("notification was not scheduled")
+				}
+				if batch, ok := cmd().(tea.BatchMsg); !ok || len(batch) != 2 {
+					t.Fatal("expected one alert and one visual notification timer")
+				}
+			}
+		})
+	}
+}

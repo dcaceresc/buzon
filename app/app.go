@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -596,13 +597,28 @@ func (m *Model) updateSubordinates() {
 	m.pluginBridge.SetFolderInbox(m.folderInbox)
 }
 
-func (m *Model) notifyNewMail(accountID, folderName string) {
-	if m.config != nil && !m.config.DisableNotifications {
-		accountName := accountID
-		if acc := m.config.GetAccountByID(accountID); acc != nil {
-			accountName = acc.Email
+func (m *Model) notifyNewMail(accountID, folderName string) tea.Cmd {
+	if m.config == nil {
+		return nil
+	}
+	accountName := accountID
+	if acc := m.config.GetAccountByID(accountID); acc != nil {
+		accountName = acc.Email
+	}
+	const title = "Buzón"
+	body := fmt.Sprintf("New mail in %s (%s)", folderName, accountName)
+	return m.notificationCmd(title, body, func() error { return notify.Send(title, body) })
+}
+
+func (m *Model) notificationCmd(title, body string, local func() error) tea.Cmd {
+	if m.config != nil && m.config.DisableNotifications {
+		return nil
+	}
+	return func() tea.Msg {
+		if err := notify.SendInSession(context.Background(), title, body, local); err != nil {
+			log.Printf("notification: %v", err)
 		}
-		go notify.Send("Buzón", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
+		return nil
 	}
 }
 
@@ -735,7 +751,9 @@ func (m *Model) handleDaemonEvent(event *daemonrpc.Event) []tea.Cmd {
 	case daemonrpc.EventNewMail:
 		var ev daemonrpc.NewMailEvent
 		if err := json.Unmarshal(event.Data, &ev); err == nil {
-			m.notifyNewMail(ev.AccountID, ev.Folder)
+			if alert := m.notifyNewMail(ev.AccountID, ev.Folder); alert != nil {
+				cmds = append(cmds, alert)
+			}
 			if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == ev.Folder {
 				cmds = append(cmds, fetchcmd.FetchFolderEmailsCmd(m.config, ev.Folder))
 			}
@@ -2195,14 +2213,15 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		return m, fetchcmd.FetchFolderEmailsCmd(m.config, m.folderInbox.GetCurrentFolder())
 
 	case tui.IdleNewMailMsg:
-		m.notifyNewMail(msg.AccountID, msg.FolderName)
+		alert := m.notifyNewMail(msg.AccountID, msg.FolderName)
 		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == msg.FolderName {
 			return m, tea.Batch(
+				alert,
 				fetchcmd.FetchFolderEmailsCmd(m.config, msg.FolderName),
 				idledaemon.ListenForIdleUpdates(m.idleUpdates),
 			)
 		}
-		return m, idledaemon.ListenForIdleUpdates(m.idleUpdates)
+		return m, tea.Batch(alert, idledaemon.ListenForIdleUpdates(m.idleUpdates))
 
 	case tui.DaemonEventMsg:
 		// Daemon events arrive as serviceEventMsg; handle a stray one
