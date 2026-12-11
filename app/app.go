@@ -966,6 +966,9 @@ func (m *Model) saveConfigAfterCredentials() bool {
 func (m *Model) runOAuth2Flow(account config.Account) tea.Cmd {
 	ch := make(chan tea.Msg, 16)
 	m.oauthCh = ch
+	if login, ok := m.current.(*tui.Login); ok {
+		login.AddOAuthStatus(i18n.GetManager().T("login.waiting_for_authorization"))
+	}
 	go func() {
 		err := config.RunOAuth2Flow(account.Email, account.ServiceProvider, "", "", func(line string) {
 			ch <- tui.OAuth2ProgressMsg{Line: line}
@@ -1801,9 +1804,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			return m, m.requestQuit()
 		}
 		if isCancelKey(msg.String(), cancelScreenOK) {
-			switch m.current.(type) {
+			switch current := m.current.(type) {
 			case *tui.FolderInbox, *tui.Inbox, *tui.Login:
 				if searchWasActive || filterWasActive || splitWasOpen {
+					return m, tea.Batch(cmds...)
+				}
+				if _, login := current.(*tui.Login); login && msg.String() == "esc" {
 					return m, tea.Batch(cmds...)
 				}
 				m.shutdownService()
@@ -1852,6 +1858,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		return m, m.setChoiceMenu()
 
 	case tui.Credentials:
+		if m.oauthCh != nil {
+			return m, nil
+		}
 		m.updateConfigFromCredentials(msg)
 		if !m.saveConfigAfterCredentials() {
 			return m, m.showErrorCmd(i18n.GetManager().T("app_status.save_account_failed"))

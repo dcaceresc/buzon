@@ -268,6 +268,11 @@ func inferSavedIMAPProvider(protocol, provider, username string) string {
 	if provider != "" || (protocol != "" && protocol != "imap") {
 		return provider
 	}
+	return IMAPProviderForEmail(username)
+}
+
+// IMAPProviderForEmail returns the preset for a known email domain, or "".
+func IMAPProviderForEmail(username string) string {
 	_, domain, _ := strings.Cut(strings.TrimSpace(username), "@")
 	switch strings.ToLower(domain) {
 	case "gmail.com", "googlemail.com":

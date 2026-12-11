@@ -22,15 +22,20 @@ var loginProtocols = []string{protocolIMAP, protocolJMAP, protocolPOP3, protocol
 
 // Login holds the state for the login/add account form.
 type Login struct {
-	focusIndex int
-	inputs     []textinput.Model
-	showCustom bool // Show custom server fields
-	useOAuth2  bool // Use OAuth2 instead of password (for gmail)
-	isEditMode bool // Whether we're editing an existing account
-	accountID  string
-	hideTips   bool
-	width      int
-	height     int
+	focusIndex     int
+	inputs         []textinput.Model
+	showCustom     bool // Show custom server fields
+	useOAuth2      bool // Use OAuth2 instead of password (for gmail)
+	isEditMode     bool // Whether we're editing an existing account
+	accountID      string
+	hideTips       bool
+	step           loginStep
+	providerChoice loginChoice
+	authChoice     loginChoice
+	authProvider   string
+	inputError     string
+	width          int
+	height         int
 
 	oauthStatus   []string
 	providerError bool
@@ -68,6 +73,13 @@ const (
 
 // NewLogin creates a new login model for adding accounts.
 func NewLogin(hideTips bool) *Login {
+	m := newLoginForm(hideTips)
+	m.step = loginEmailStep
+	m.focusField(inputEmail)
+	return m
+}
+
+func newLoginForm(hideTips bool) *Login {
 	m := &Login{
 		inputs:   make([]textinput.Model, inputCount),
 		hideTips: hideTips,
@@ -87,6 +99,8 @@ func NewLogin(hideTips bool) *Login {
 			// textinput only holds the selected value. Seed a default so a
 			// protocol is always selected.
 			in.SetValue(loginProtocols[0])
+		case inputEmail:
+			in.CharLimit = 254
 		case inputPassword:
 			in.EchoMode = textinput.EchoPassword
 		}
@@ -235,8 +249,12 @@ func (m *Login) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// control, not a text field, so it never consumes raw input here. The
 	// other inputs are blurred and would ignore the message anyway.
 	var cmd tea.Cmd
-	if m.focusIndex != inputProtocol {
+	if m.focusIndex >= 0 && m.focusIndex != inputProtocol {
+		before := m.inputs[m.focusIndex].Value()
 		m.inputs[m.focusIndex], cmd = m.inputs[m.focusIndex].Update(msg)
+		if m.inputError != "" && m.inputs[m.focusIndex].Value() != before {
+			m.inputError = ""
+		}
 	}
 
 	m.updateFlags()
@@ -248,8 +266,15 @@ func (m *Login) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // control, the password visibility toggle and moving between fields. It
 // reports false for keys the focused input should type.
 func (m *Login) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd, bool) {
+	if m.isGuided() {
+		cmd, handled := m.handleGuidedKey(msg.String())
+		return m, cmd, handled
+	}
 	switch msg.String() {
 	case "esc":
+		if m.step == loginManualStep && len(m.oauthStatus) == 0 {
+			return m, m.returnFromLoginDetails(), true
+		}
 		return m, func() tea.Msg { return GoToChoiceMenuMsg{} }, true
 
 	case keyLeft, keyRight, "h", "l", "space":
@@ -361,6 +386,8 @@ func (m *Login) updateFlags() {
 
 	if m.protocol() == protocolJMAP && (authMethod == "token" || authMethod == "") {
 		m.inputs[inputPassword].Placeholder = t("login.api_token")
+	} else if m.step == loginAuthStep {
+		m.inputs[inputPassword].Placeholder = ""
 	} else {
 		m.inputs[inputPassword].Placeholder = loginPlaceholder(inputPassword)
 	}
@@ -404,32 +431,37 @@ func (m *Login) submitForm() func() tea.Msg {
 	insecure := m.inputs[inputInsecure].Value() == "true"
 	catchAll := m.inputs[inputCatchAll].Value() == "true"
 
-	return func() tea.Msg {
-		return Credentials{
-			Protocol:     proto,
-			Provider:     m.provider(),
-			Name:         m.inputs[inputName].Value(),
-			Host:         m.inputs[inputEmail].Value(),
-			FetchEmail:   m.inputs[inputFetchEmail].Value(),
-			SendAsEmail:  m.inputs[inputSendAsEmail].Value(),
-			CatchAll:     catchAll,
-			Password:     m.inputs[inputPassword].Value(),
-			IMAPServer:   m.inputs[inputIMAPServer].Value(),
-			IMAPPort:     imapPort,
-			SMTPServer:   m.inputs[inputSMTPServer].Value(),
-			SMTPPort:     smtpPort,
-			Insecure:     insecure,
-			AuthMethod:   authMethod,
-			JMAPEndpoint: m.inputs[inputJMAPEndpoint].Value(),
-			POP3Server:   m.inputs[inputPOP3Server].Value(),
-			POP3Port:     pop3Port,
-			MaildirPath:  m.inputs[inputMaildirPath].Value(),
-		}
+	credentials := Credentials{
+		Protocol:     proto,
+		Provider:     m.provider(),
+		Name:         m.inputs[inputName].Value(),
+		Host:         m.inputs[inputEmail].Value(),
+		FetchEmail:   m.inputs[inputFetchEmail].Value(),
+		SendAsEmail:  m.inputs[inputSendAsEmail].Value(),
+		CatchAll:     catchAll,
+		Password:     m.inputs[inputPassword].Value(),
+		IMAPServer:   m.inputs[inputIMAPServer].Value(),
+		IMAPPort:     imapPort,
+		SMTPServer:   m.inputs[inputSMTPServer].Value(),
+		SMTPPort:     smtpPort,
+		Insecure:     insecure,
+		AuthMethod:   authMethod,
+		JMAPEndpoint: m.inputs[inputJMAPEndpoint].Value(),
+		POP3Server:   m.inputs[inputPOP3Server].Value(),
+		POP3Port:     pop3Port,
+		MaildirPath:  m.inputs[inputMaildirPath].Value(),
 	}
+	return func() tea.Msg { return credentials }
 }
 
 // tipText returns the contextual tip for the focused field.
 func (m *Login) tipText() string {
+	if m.step == loginAuthMethodStep {
+		return m.authMethodTip()
+	}
+	if m.isGuided() {
+		return ""
+	}
 	switch m.focusIndex {
 	case inputProtocol:
 		return t("login.tip_choose_protocol")
@@ -482,6 +514,8 @@ func (m *Login) AddOAuthStatus(line string) {
 // SetEditMode sets the login form to edit an existing account.
 func (m *Login) SetEditMode(accountID, protocol, provider, name, email, fetchEmail, sendAsEmail, imapServer string, imapPort int, smtpServer string, smtpPort int, insecure bool, jmapEndpoint, pop3Server string, pop3Port int, catchAll bool, maildirPath string) {
 	m.isEditMode = true
+	m.step = loginFullForm
+	m.focusField(inputProtocol)
 	m.accountID = accountID
 
 	if protocol == "" {

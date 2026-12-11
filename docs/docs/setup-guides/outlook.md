@@ -112,15 +112,9 @@ Go to [outlook.com](https://outlook.com) and access your personal Inbox. Then:
 
 ### 3. Add your account in Buzón
 
-From Buzón, open settings and choose to add a new account. Enter:
+Choose **Add Account**, enter your Outlook address, and choose **Continue**. Select **Authorize with Microsoft (OAuth)** to start the OAuth flow with the client credentials you configured above. Use **Advanced setup** if you want to enter a display name or a separate sending address.
 
-- **Provider**: outlook
-- **Display name**: The name that will appear on emails you send
-- **Username**: Your Outlook email address
-- **Email Address**: The email address to fetch messages from (usually the same)
-- **Auth Method**: oauth2
-
-No password is needed — Buzón will use the tokens from the authorization step.
+If you use Microsoft 365 with a work or school address, choose **Microsoft 365 / Outlook** when asked for the provider. Depending on your organization's settings, an administrator may need to approve the OAuth application or enable IMAP and SMTP AUTH for your mailbox.
 
 ### Managing OAuth tokens
 
@@ -137,30 +131,11 @@ buzon oauth auth your@outlook.com
 
 ---
 
-## Alternative: App Password
+## App password compatibility
 
-If you prefer not to set up OAuth2, you can use an app password. App passwords are available for Microsoft accounts with two-step verification enabled.
+[Outlook.com](https://support.microsoft.com/en-us/outlook/settings-for-imap4-access-to-microsoft-personal-email-accounts) and [Exchange Online](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-basic-authentication-exchange-online) require OAuth for IMAP, even when the account offers app passwords for other uses.
 
-### 1. Enable two-step verification
-
-1. Go to [https://account.microsoft.com/security](https://account.microsoft.com/security).
-2. Under **Two-step verification**, click **Turn on** if not already enabled.
-
-### 2. Create an App Password
-
-1. Go to [https://account.live.com/proofs/manage/additional](https://account.live.com/proofs/manage/additional).
-2. Under **App passwords**, click **Create a new app password**.
-3. Copy the generated password.
-
-### 3. Add your account in Buzón
-
-From Buzón, open settings and choose to add a new account. Enter:
-
-- **Provider**: outlook
-- **Display name**: The name that will appear on emails you send
-- **Username**: Your Outlook email address
-- **Email Address**: The email address to fetch messages from
-- **Password**: The generated app password (not your regular Microsoft password)
+For a server that supports this method, choose **App password** in Buzón and paste the generated password. The form links to the relevant Microsoft help page.
 
 ---
 

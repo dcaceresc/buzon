@@ -19,7 +19,7 @@ func TestAddAccountShowsSpanishHelp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m := NewLogin(false)
+	m := newLoginForm(false)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	for _, tc := range []struct {
 		field int
@@ -77,7 +77,7 @@ func TestLoginRequiresIMAPProviderBeforeSaving(t *testing.T) {
 }
 
 func TestLoginProtocolControlCycles(t *testing.T) {
-	m := NewLogin(true)
+	m := newLoginForm(true)
 
 	// Starts focused on the protocol control with the default selection.
 	if got := m.protocol(); got != "imap" {
@@ -103,7 +103,7 @@ func TestLoginProtocolControlCycles(t *testing.T) {
 }
 
 func TestLoginProtocolControlIgnoresTyping(t *testing.T) {
-	m := NewLogin(true)
+	m := newLoginForm(true)
 	// Focused on the protocol field; typed characters must not edit it.
 	model, _ := m.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
 	m = model.(*Login)
@@ -161,7 +161,7 @@ func TestValidPortDifferentFallbacks(t *testing.T) {
 }
 
 func TestSubmitFormPortValidation(t *testing.T) {
-	m := NewLogin(true)
+	m := newLoginForm(true)
 
 	tests := []struct {
 		name     string
@@ -195,7 +195,7 @@ func TestSubmitFormPortValidation(t *testing.T) {
 // width and bubbles' textinput panicked rendering its placeholder.
 func TestLoginTinyWindowNoPanic(t *testing.T) {
 	for w := 0; w <= 7; w++ {
-		m := NewLogin(false)
+		m := newLoginForm(false)
 		m.Update(tea.WindowSizeMsg{Width: w, Height: 3})
 		_ = m.View()
 	}
@@ -204,7 +204,7 @@ func TestLoginTinyWindowNoPanic(t *testing.T) {
 // Regression: "oauth2" typed for Gmail kept hiding the password field (and
 // was submitted) after switching the provider to a custom server.
 func TestLoginStaleOAuthDoesNotHidePassword(t *testing.T) {
-	m := NewLogin(true)
+	m := newLoginForm(true)
 	m.inputs[inputProvider].SetValue("gmail")
 	m.inputs[inputAuthMethod].SetValue("oauth2")
 	m.updateFlags()
@@ -230,7 +230,7 @@ func TestLoginStaleOAuthDoesNotHidePassword(t *testing.T) {
 func TestLoginViewFitsWindow(t *testing.T) {
 	for _, proto := range loginProtocols {
 		for _, sz := range [][2]int{{80, 24}, {60, 20}, {40, 12}} {
-			m := NewLogin(false)
+			m := newLoginForm(false)
 			m.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
 			m.inputs[inputProtocol].SetValue(proto)
 			m.inputs[inputProvider].SetValue("custom")
@@ -252,7 +252,7 @@ func TestLoginViewFitsWindow(t *testing.T) {
 // and stays on screen while the flow runs.
 func TestLoginOAuthStatusWraps(t *testing.T) {
 	const url = "https://accounts.google.com/o/oauth2/auth?client_id=1234567890-abcdefghijklmnopqrstuvwxyz.apps.googleusercontent.com&redirect_uri=http%3A%2F%2Flocalhost%3A8080"
-	m := NewLogin(false)
+	m := newLoginForm(false)
 	m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
 	m.inputs[inputProvider].SetValue("gmail")
 	m.inputs[inputAuthMethod].SetValue("oauth2")
@@ -277,7 +277,7 @@ func TestLoginOAuthStatusWraps(t *testing.T) {
 
 // sizedLogin returns a login form drawn at w x h.
 func sizedLogin(w, h int) *Login {
-	m := NewLogin(true)
+	m := newLoginForm(true)
 	m.Update(tea.WindowSizeMsg{Width: w, Height: h})
 	return m
 }
@@ -302,7 +302,7 @@ func TestLoginTipHangsUnderItsText(t *testing.T) {
 	indent := ansi.StringWidth(lead)
 	for _, w := range []int{80, 44, 36} {
 		name := fmt.Sprintf("login tip @%dx24", w)
-		m := NewLogin(false)
+		m := newLoginForm(false)
 		m.Update(tea.WindowSizeMsg{Width: w, Height: 24})
 		m.focusField(inputFetchEmail)
 		l := m.layout()
@@ -494,7 +494,7 @@ func TestLoginCompactControlStaysInCard(t *testing.T) {
 func TestLoginCardStaysPut(t *testing.T) {
 	for _, sz := range [][2]int{{120, 36}, {80, 24}} {
 		name := fmt.Sprintf("@%dx%d", sz[0], sz[1])
-		m := NewLogin(false)
+		m := newLoginForm(false)
 		m.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
 		l := m.layout()
 		if len(l.tip) == 0 {
