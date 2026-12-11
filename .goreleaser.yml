@@ -89,6 +89,8 @@ release:
   # If set to true, GoReleaser will automatically draft a new release.
   # Set to false to automatically publish the release.
   draft: false
+  use_existing_draft: true
+  replace_existing_artifacts: true
   # If set to true, will mark the release as a pre-release.
   prerelease: auto
   # Add a footer to the release notes featuring full changelog.
