@@ -26,4 +26,14 @@ Use Go's `testing` package and name tests `Test<Behavior>` in `*_test.go`. Use `
 
 ## Commits and Pull Requests
 
-Use short Conventional Commit subjects such as `fix(imap): handle connection timeout`. Keep each PR focused on one logical change. Follow the [PR template](.github/pull_request_template.md), explain what changed and why, link related issues when applicable, and report the checks you ran. Include a screenshot or recording when terminal layout changes.
+Escribe el título y el cuerpo de los commits y las PR en español. Usa Conventional Commits con el tipo y el alcance en inglés y un verbo en infinitivo en el título, por ejemplo `fix(imap): manejar el tiempo de espera de conexión`. Separa el título del cuerpo con una línea en blanco y explica qué cambió y por qué. Al introducir una incompatibilidad, usa `!` en el título y un pie `BREAKING CHANGE:` en español.
+
+Mantén cada commit y PR centrados en un cambio. Incluye las pruebas y la documentación de la funcionalidad en su mismo commit. Usa la [plantilla de PR](.github/pull_request_template.md), enlaza los issues relacionados cuando corresponda e informa qué pruebas ejecutaste. Incluye una captura o un video cuando cambie la interfaz de terminal.
+
+## Versionado y publicación
+
+Declara la versión de cada lanzamiento en [VERSION](VERSION) con el formato `0.N.M`. Aumenta el parche para correcciones o cambios pequeños. Aumenta la versión menor y reinicia el parche para funcionalidades importantes. Los cambios exclusivamente de configuración no requieren incrementar la versión.
+
+Cuando `VERSION` aumenta en `master`, el flujo de publicación etiqueta el commit integrado como `v0.N.M` y publica los binarios y sus sumas SHA-256 con GoReleaser. Conserva las etiquetas publicadas en sus commits originales. Las PR y las ejecuciones manuales sirven para verificar la compilación. Si una publicación falla, vuelve a ejecutar el flujo del commit integrado.
+
+Los binarios publicados muestran su versión con `buzon --version`. `buzon update` instala la última versión estable de GitHub Releases para el sistema y la arquitectura del usuario.

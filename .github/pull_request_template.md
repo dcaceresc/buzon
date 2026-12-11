@@ -1,7 +1,15 @@
-## What?
+## ¿Qué cambia?
 
-<!-- Describe what this PR changes. Keep it concise — what code was added, removed, or modified? -->
+<!-- Describe brevemente los cambios y enlaza los issues relacionados cuando corresponda. -->
 
-## Why?
+## ¿Por qué?
 
-<!-- Explain the motivation behind this change. What problem does it solve, or what addition does it enable? Link related issues if applicable. -->
+<!-- Explica qué problema resuelve el cambio o qué funcionalidad añade. -->
+
+## Pruebas
+
+<!-- Indica los comandos que ejecutaste y sus resultados. -->
+
+## Captura o video
+
+<!-- Incluye una captura o un video si cambia la interfaz de terminal. -->
