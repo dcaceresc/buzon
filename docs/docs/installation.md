@@ -1,30 +1,41 @@
-# Install Buzón
+# Instalar Buzón
 
-## Install with Go
+[Documentación](index.md) · [English](en/installation.md)
 
-Use the version in [go.mod](../../go.mod). Buzón builds with CGO.
+<a id="install-with-go"></a>
 
-| Platform | Build prerequisites |
-| --- | --- |
-| Linux | A C compiler, `pkg-config`, and the PC/SC development headers (`libpcsclite-dev` on Debian and Ubuntu, `pcsclite` on Arch). |
-| macOS | Xcode Command Line Tools (`xcode-select --install`). |
-| Windows | A C compiler available on `PATH` that supports CGO, such as MinGW-w64 GCC. |
+## Instalar con Go
 
-Enable CGO if your Go environment disables it, then install and check the version.
+Usa la versión de Go indicada en [go.mod](../../go.mod). Buzón usa CGO, por lo que necesita un compilador C.
+
+- **Debian y Ubuntu**: instala `build-essential`, `pkg-config` y `libpcsclite-dev`.
+- **Fedora**: instala `gcc`, `pkgconf-pkg-config` y `pcsc-lite-devel`.
+- **Arch Linux**: instala `base-devel`, `pkgconf` y `pcsclite`.
+- **macOS**: instala las herramientas de línea de comandos de Xcode con `xcode-select --install`.
+- **Windows**: instala un compilador GCC compatible con CGO, como el de MinGW-w64, y agrégalo al `PATH`.
 
 ```sh
 go install github.com/dcaceresc/buzon@latest
 buzon --version
 ```
 
-If the command is missing, add the directory shown by `go env GOBIN` to your `PATH`. If it is empty, use the `bin` directory under `go env GOPATH`. To install a specific release, replace `@latest` with its tag, for example `@v0.1.0`.
+Si no encuentras el ejecutable, agrega al `PATH` el directorio que devuelve `go env GOBIN`. Si está vacío, usa `bin` dentro de `go env GOPATH`. Para instalar una versión específica, sustituye `@latest` por su etiqueta, por ejemplo `@v0.1.0`.
 
-## Download a binary
+<a id="download-a-binary"></a>
 
-Download the archive for your OS and architecture from [GitHub Releases](https://github.com/dcaceresc/buzon/releases). Extract it and put `buzon` or `buzon.exe` in a directory on your `PATH`. The release includes SHA-256 checksums. On Linux, the binary uses the system PC/SC runtime for hardware tokens.
+## Descargar un binario
 
-## Update
+Descarga el archivo para tu sistema y arquitectura desde [GitHub Releases](https://github.com/dcaceresc/buzon/releases). Extráelo y coloca `buzon` o `buzon.exe` en un directorio del `PATH`. La publicación incluye sumas SHA-256. En Linux, el binario usa PC/SC para acceder a llaves de hardware.
 
-Run `buzon update` to download and verify the latest stable binary from GitHub Releases. If you use `go install` to keep a locally compiled binary, rerun that installation command instead.
+<a id="update"></a>
 
-Open **Settings** on first launch to add an account. See [Usage and shortcuts](usage.md).
+## Actualizar
+
+```sh
+buzon update
+buzon --version
+```
+
+El actualizador descarga la última versión estable, verifica la suma SHA-256 y sustituye el ejecutable en uso.
+
+Si prefieres conservar un binario compilado localmente, vuelve a ejecutar `go install github.com/dcaceresc/buzon@latest`.

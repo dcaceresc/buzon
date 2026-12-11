@@ -1,120 +1,68 @@
----
-title: Configuration
-sidebar_position: 5
----
+# Configuración
 
-# Configuration
+[Documentación](index.md) · [English](en/Configuration.md)
 
-Configuration is stored in `~/.config/buzon/config.json`.
+Buzón guarda los ajustes en `~/.config/buzon/config.json`. Puedes editar las preferencias desde el menú **Configuración**. Los cambios directos en el archivo se aplican al reiniciar.
 
-## Example Configuration
-
-> Account passwords are stored in the system keyring by default
+## Ejemplo
 
 ```json
 {
   "accounts": [
     {
-      "id": "unique-id-1",
-      "name": "John Doe",
-      "email": "john@gmail.com",
-      "service_provider": "gmail",
-      "fetch_email": "john@gmail.com",
-      "send_as_email": "john@alias.example",
-      "smime_cert": "/home/jane/.certs/jane_smime_cert.pem",
-      "smime_key": "/home/jane/.certs/jane_smime_private.pem"
-    },
-    {
-      "id": "unique-id-2",
-      "name": "Work Email",
-      "email": "john@company.com",
+      "id": "personal",
+      "name": "Ana",
+      "email": "ana@example.com",
       "service_provider": "custom",
-      "fetch_email": "john@company.com",
-      "imap_server": "imap.company.com",
+      "fetch_email": "ana@example.com",
+      "send_as_email": "ana@alias.example",
+      "imap_server": "imap.example.com",
       "imap_port": 993,
-      "smtp_server": "smtp.company.com",
+      "smtp_server": "smtp.example.com",
       "smtp_port": 587,
-      "smtp_username": "jdoe"
+      "smtp_username": "ana"
     }
   ],
   "mailing_lists": [
-    {
-      "name": "Team",
-      "addresses": ["alice@example.com", "bob@example.com"]
-    }
+    {"name": "Equipo", "addresses": ["luis@example.com", "maria@example.com"]}
   ],
   "theme": "Buzón",
   "enable_split_pane": true,
   "enable_detailed_dates": true,
   "date_format": "DD/MM/YYYY HH:MM",
-  "disable_images": true,
   "auto_load_remote_images": false,
-  "hide_tips": true,
-  "disable_spellcheck": false,
-  "disable_spell_suggestions": false,
-  "show_cc_bcc_by_default": true,
   "mouse_enabled": true,
   "body_cache_threshold_mb": 100,
   "undo_delay_seconds": 5
 }
 ```
 
-`send_as_email` is optional. When set, Buzón uses it for the outgoing `From` header while continuing to authenticate with the account's login address.
+`send_as_email` cambia el encabezado `From` del mensaje saliente. `smtp_username` permite usar un identificador distinto al correo para autenticar SMTP. Si existe una contraseña SMTP específica, el llavero la guarda bajo `<email>:smtp-password`. De lo contrario, se utiliza la contraseña principal de la cuenta.
 
-`smtp_username` is optional. When set, Buzón uses it instead of `email` when authenticating with the SMTP server. Set this when your mail provider uses different credentials for IMAP and SMTP — for example, a full email address for IMAP but a short username for SMTP. The corresponding SMTP password is stored separately in the OS keyring under the key `<email>:smtp-password`; if no SMTP-specific password is stored, the main account password is used as a fallback.
+## Preferencias
 
-`enable_split_pane` enables a side-by-side view where the email list and the selected email are shown on the same screen.
+| Clave | Qué controla |
+| --- | --- |
+| `theme` | Tema de la [interfaz](Features/Themes.md) |
+| `enable_split_pane` | Vista del mensaje junto a la lista |
+| `enable_detailed_dates` y `date_format` | Fechas absolutas en la bandeja y su formato |
+| `disable_images` | Visualización de imágenes |
+| `auto_load_remote_images` | Carga de [imágenes remotas](Features/Images.md#remote-images) al abrir correo. Predeterminado: `false` |
+| `hide_tips` | Ayuda contextual en los formularios |
+| `disable_spellcheck` | Desactiva por completo el [corrector](Features/Spellcheck.md) |
+| `disable_spell_suggestions` | Oculta las sugerencias y conserva el subrayado |
+| `show_cc_bcc_by_default` | Muestra Cc y Cco al redactar. Predeterminado: `false` |
+| `mouse_enabled` | Activa el [ratón](Features/UI.md#mouse-support). Predeterminado: `false` |
+| `body_cache_threshold_mb` | Límite de la caché de cuerpos con descarte por antigüedad de acceso. Predeterminado: `100` MB |
+| `undo_delay_seconds` | Segundos para deshacer envíos, archivados, eliminaciones y movimientos. Si falta o es menor o igual a cero, se usan `5` segundos |
 
-`enable_detailed_dates` shows absolute inbox dates using your configured `date_format` instead of relative labels like "2 hours ago".
+Si Cc y Cco están ocultos, puedes mostrarlos desde la paleta (`Ctrl+K`) o pulsando **Cc · Cco** con el ratón. La paleta omite esa opción cuando el mensaje original se muestra al lado de una respuesta.
 
-`auto_load_remote_images` (default `false`) loads an email's remote images as soon as it opens, without you pressing `I`. Read [Remote Images](Features/Images.md#remote-images) before you turn it on. Toggle via Settings → General → Load Remote Images.
+## Ubicación de los datos
 
-`disable_spellcheck` (default `false`) turns off the composer spellcheck entirely — no underline highlights, no dictionary download, no popup. Toggle via Settings → General → Spellcheck.
+- En `~/.config/buzon/` están `config.json`, `keybinds.json`, `signatures/`, `pgp/`, `plugins/`, `themes/` y `dicts/`. `secure.meta` solo se crea con el cifrado activado.
+- En `~/.cache/buzon/` se guardan `email_cache.json`, `contacts.json`, `drafts.json`, `folder_cache.json`, `folder_emails/` y `email_bodies/`. Buzón sincroniza la caché con el servidor al arrancar y al actualizar.
 
-`disable_spell_suggestions` (default `false`) keeps the misspelled-word underline but suppresses the inline suggestion popup. Useful if you want a quiet check without an autocomplete-style overlay. Toggle via Settings → General → Spell Suggestions.
+## Credenciales y cifrado
 
-`show_cc_bcc_by_default` (default `false`) controls whether CC and BCC fields are visible when composing new emails. When set to `false`, the fields are hidden by default but can be toggled on/off via the command palette (`ctrl+k` → "Toggle CC/BCC fields"; not offered while the original email is shown beside a reply) or, with mouse support on, shown by clicking the `Cc · Bcc` link at the end of the To row. Toggle via Settings → General → Show CC/BCC by Default.
-
-`mouse_enabled` (default `false`) turns on [mouse support](Features/UI.md#mouse-support): clicks, hover highlights, wheel scrolling and draggable scrollbars. The first-run setup guide asks about it and saves your answer here. Toggle via Settings → General → Mouse Support. That change takes effect at once. A change in this file takes effect the next time you start Buzón. With [app encryption](Features/Encryption.md) on, Buzón skips the setup guide, so turn it on in Settings.
-
-`body_cache_threshold_mb` sets the maximum size (in megabytes) for the local email body cache. When this limit is reached, least recently accessed cached emails are evicted across all folders to make room for new ones. Defaults to `100` MB if not specified.
-
-`undo_delay_seconds` sets the delay (in seconds) before a sent email is actually delivered, giving you a chance to cancel mistakes. During this window, a notification titled "Message sent" offers `u: undo`. Pressing the configured undo key (or clicking the hint) cancels the send. After the delay expires, the email is transmitted and cannot be undone. Deleting, archiving and moving emails wait the same time and can be undone the same way. Defaults to `5` seconds if not specified or set to `0` or less.
-
-## Data Locations
-
-Configuration and persistent data are stored in `~/.config/buzon/`:
-
-| File | Description |
-|------|-------------|
-| `config.json` | Account settings, preferences |
-| `keybinds.json` | Custom keyboard shortcuts (see [Keybinds](Features/Keybinds.md)) |
-| `signatures/` | Email signatures |
-| `pgp/` | PGP keys |
-| `plugins/` | Installed Lua plugins |
-| `themes/` | Custom theme JSON files |
-| `dicts/` | Hunspell spellcheck dictionaries (see [Spellcheck](Features/Spellcheck.md)) |
-| `secure.meta` | Encryption metadata (only when encryption is enabled) |
-
-Cache data is stored in `~/.cache/buzon/`:
-
-| File | Description |
-|------|-------------|
-| `email_cache.json` | Email metadata cache |
-| `contacts.json` | Contact autocomplete data |
-| `drafts.json` | Saved email drafts |
-| `folder_cache.json` | Folder listings per account |
-| `folder_emails/` | Per-folder email list cache |
-| `email_bodies/` | Cached email body content |
-
-Cache files are automatically refreshed from the server on each app launch and manual refresh. If an email is removed from the server, its cache entry is cleaned up on the next refresh.
-
-## Encryption
-
-All data files can optionally be encrypted with a password. See [Encryption](Features/Encryption.md) for details.
-
-When encryption is enabled, account passwords are stored inside the encrypted `config.json` instead of the OS keyring.
-
-## Password Command
-
-Instead of storing a password in the OS keyring, you can set `pass_cmd` on an account to have buzon fetch the password from an external command (e.g. `pass`, `gopass`, or an age script). See [Password Command](Features/PassCmd.md) for details.
+Por defecto, las contraseñas de las cuentas se guardan en el llavero del sistema. Al activar el [cifrado de la aplicación](Features/Encryption.md), las contraseñas quedan en el archivo de configuración cifrado. Si quieres resolver una contraseña mediante una herramienta externa, configura [`pass_cmd`](Features/PassCmd.md). Para certificados, consulta [S/MIME](Features/SMIME.md).

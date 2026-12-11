@@ -1,33 +1,13 @@
-# Email Management
+# Gestionar el correo
 
-![settings](../assets/features/settings.png)
+[Documentación](../index.md) · [English](../en/Features/EMAIL_MANAGEMENT.md)
 
-Buzón provides comprehensive tools for managing your emails directly from the terminal.
+Elige un mensaje en la bandeja de entrada y pulsa `Enter` para abrirlo. Desde la lista o el lector puedes marcarlo como leído, archivarlo, moverlo, eliminarlo, responderlo o reenviarlo. Los atajos dependen de la pantalla y de tu [configuración de teclas](Keybinds.md).
 
-## Key Features
+## Leer mensajes y adjuntos
 
-- **📬 Inbox & Sent Mail**: View and manage emails from both inbox and sent folders.
-- **📧 Multi-Account Support**: Manage multiple email accounts with an elegant tabbed interface.
-- **⚡ Smart Caching**: Instant inbox display with background refresh for optimal performance.
-- **🔄 Real-time Refresh**: Manually refresh your inbox at any time with a single keypress.
-- **♾️ Infinite Scroll**: Automatically loads more emails as you scroll through your inbox.
-- **🔍 Search & Filter**: Built-in filtering to quickly find emails by subject, sender, or content.
+El lector muestra encabezados, cuerpo, adjuntos y contenido HTML adaptado a la terminal. Para abrir una imagen o un enlace, consulta [protocolos de imagen](Images.md) y [enlaces OSC 8](Hyperlinks.md). Los mensajes con una invitación compatible muestran las opciones del [calendario](CALENDAR.md).
 
-## Rich Email Viewing
+## Operaciones sobre varios mensajes
 
-Buzón supports rendering various email formats:
-
-- HTML email rendering with proper formatting.
-- Markdown support for plain-text emails.
-- Styled headers and body text.
-- Proper handling of quoted-printable encoding.
-
-## Actions
-
-- **💬 Reply to Emails**: Quick reply with automatic quoting of original message.
-- **🗑️ Delete & Archive**: Manage your inbox by deleting or archiving messages.
-- **📎 Attachment Support**:
-  - Download email attachments to your Downloads folder.
-  - Automatic file opening after download.
-  - Smart filename handling (prevents overwrites with auto-numbering).
-  - Support for various attachment encodings.
+Usa el [modo visual](../usage.md#visual-mode-multi-select) para marcar mensajes y aplicarles una acción en grupo. Algunas operaciones muestran un aviso con la opción de deshacer durante unos segundos.

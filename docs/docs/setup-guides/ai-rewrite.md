@@ -1,91 +1,21 @@
----
-title: AI Rewrite Plugin
-sidebar_position: 3
----
+# Configurar el plugin de reescritura con IA
 
-# Setting up the AI Rewrite Plugin
+[Documentación](../index.md) · [English](../en/setup-guides/ai-rewrite.md)
 
-Buzón includes an `ai_rewrite.lua` plugin that allows you to rewrite email drafts using an AI model. By default, it works with any OpenAI-compatible API.
+El plugin `ai_rewrite.lua` envía el borrador al proveedor que configures para aplicar una instrucción de reescritura.
 
-To get started, install the plugin:
-
-```bash
+```sh
 buzon install https://raw.githubusercontent.com/dcaceresc/buzon/master/plugins/ai_rewrite.lua
+buzon config ai_rewrite
 ```
 
-You can then edit `~/.config/buzon/plugins/ai_rewrite.lua` to configure it for your preferred AI provider (`buzon config ai_rewrite`). Since the plugin relies on the OpenAI chat completions format, it seamlessly integrates with OpenAI, local providers like Ollama, and other services that offer an OpenAI-compatible endpoint (like Gemini). For providers without native OpenAI compatibility (like Claude), you can use a local proxy like [LiteLLM](https://github.com/BerriAI/litellm).
+Edita `API_URL`, `API_KEY` y `MODEL` en el archivo del plugin.
 
-Here are the configuration snippets for various popular AI providers. Update the variables at the top of your `ai_rewrite.lua` file.
+| Proveedor | Punto de acceso | Configuración |
+| --- | --- | --- |
+| Ollama | `http://localhost:11434/v1/chat/completions` | Usa un modelo descargado, por ejemplo `llama3`. Deja `API_KEY` vacío |
+| OpenAI | `https://api.openai.com/v1/chat/completions` | Usa una clave de tu cuenta y un modelo disponible |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | Usa una clave de Google AI Studio y un modelo compatible |
+| Claude mediante LiteLLM | `http://localhost:4000/v1/chat/completions` | Configura el proveedor y el modelo en el proxy local |
 
----
-
-## Ollama (Local)
-
-Ollama provides a local, private OpenAI-compatible endpoint out of the box. Make sure you have pulled a model first (e.g., `ollama run llama3`).
-
-```lua
--- Configuration for Ollama
-local API_URL       = "http://localhost:11434/v1/chat/completions"
-local API_KEY       = "" -- Not needed for Ollama
-local MODEL         = "llama3" -- Replace with your downloaded model name
-```
-
----
-
-## OpenAI
-
-To use OpenAI's models, you will need an API key from your [OpenAI platform dashboard](https://platform.openai.com/api-keys).
-
-```lua
--- Configuration for OpenAI
-local API_URL       = "https://api.openai.com/v1/chat/completions"
-local API_KEY       = "sk-proj-YOUR_OPENAI_API_KEY"
-local MODEL         = "gpt-4o-mini" -- Or "gpt-4o", "gpt-3.5-turbo", etc.
-```
-
----
-
-## Google Gemini
-
-Google Gemini recently introduced an OpenAI-compatible endpoint. You can use your [Gemini API Key](https://aistudio.google.com/app/apikey) directly.
-
-```lua
--- Configuration for Google Gemini
-local API_URL       = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-local API_KEY       = "YOUR_GEMINI_API_KEY"
-local MODEL         = "gemini-1.5-flash" -- Or "gemini-1.5-pro"
-```
-
----
-
-## Anthropic Claude
-
-Anthropic's API does not natively use the OpenAI format. However, you can easily use Claude by running a lightweight local proxy like **LiteLLM**, which translates OpenAI-formatted requests into Anthropic's format.
-
-1. Install and start LiteLLM with your Anthropic key:
-   ```bash
-   pip install litellm
-   litellm --model claude-3-5-sonnet-20241022 --api_key YOUR_ANTHROPIC_API_KEY
-   ```
-2. LiteLLM will start a local server, usually on port `4000`.
-
-Configure the plugin to point to your LiteLLM instance:
-
-```lua
--- Configuration for Claude (via LiteLLM proxy)
-local API_URL       = "http://localhost:4000/v1/chat/completions"
-local API_KEY       = "" -- Handled by LiteLLM
-local MODEL         = "claude-3-5-sonnet-20241022" -- Must match the LiteLLM model
-```
-
----
-
-## Usage
-
-Once configured:
-1. Restart Buzón to load the plugin.
-2. Open the composer.
-3. Draft your email.
-4. Press `ctrl+r` to trigger the AI Rewrite prompt.
-5. Provide an instruction (e.g., *"Make it more formal"*, *"Fix typos"*, *"Shorten it"*).
-6. The AI will rewrite your draft and replace the body content automatically.
+Conserva cualquier clave fuera del control de versiones. Reinicia Buzón, abre un borrador en el redactor, pulsa `Ctrl+R` y escribe una instrucción como «Hazlo más breve». Revisa la reescritura antes de enviar el mensaje.

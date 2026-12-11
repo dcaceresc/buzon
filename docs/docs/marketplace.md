@@ -1,19 +1,17 @@
-# Plugin Marketplace
+# Catálogo de plugins
 
-Buzón bundles its plugin catalog and Lua files with the executable. You can browse and install bundled plugins without a network connection.
+[Documentación](index.md) · [English](en/marketplace.md)
 
-## Install a plugin
+Buzón incluye un catálogo de plugins Lua. Puedes consultarlo desde la terminal con `buzon marketplace` o desde el menú principal.
 
-Run `buzon marketplace` or open **Marketplace** in the main menu. Choose a plugin and confirm its installation.
+## Instalar un plugin
 
-You can also use the command line:
+1. Abre **Catálogo de plugins**.
+2. Elige el plugin y confirma la instalación.
+3. Si requiere ajustes adicionales, ábrelos en **Configuración → Plugins**.
 
-```sh
-buzon install plugin hello
-```
+También puedes usar `buzon install` con la URL del plugin. Consulta la [referencia de comandos](Features/CLI.md#buzon-install) para ver los formatos compatibles.
 
-For a Lua file you already have, pass its path to `buzon install plugin`. The command also accepts a URL to a Lua file. Review the source of plugins you install from external locations.
+## Contribuir con un plugin
 
-## Contribute a plugin
-
-Add a Lua file under `plugins/`, register it in `plugins/registry.json`, and open a pull request. Use `require("buzon")` to load the [plugin API](Features/Plugins.md).
+Consulta la [guía de plugins](Features/Plugins.md) para escribir el código, probarlo localmente y enviar su información al catálogo.

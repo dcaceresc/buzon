@@ -1,0 +1,68 @@
+# Encryption
+
+[Documentation](../index.md) · [Español](../../Features/Encryption.md)
+
+Buzón supports optional full-disk encryption of all local data using a password you choose. The password is never stored anywhere — not on disk, not in the OS keyring, not in environment variables. You enter it each time you open buzon.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    subgraph LOCK["Startup"]
+        UI["Lock Screen UI"]
+    end
+
+    subgraph VAULT["go-secretbox Vault"]
+        PWD["User Password"]
+        ARG["Argon2id KDF"]
+        KEY["AES-256-GCM Key"]
+        META["secure.meta"]
+    end
+
+    subgraph DATA["Protected Local Data"]
+        CFG["~/.config/buzon/config.json"]
+        CACHE["Per-folder email cache"]
+        FCACHE["folder_cache.json"]
+    end
+
+    UI -->|"Enter password"| PWD
+    PWD --> ARG
+    ARG --> KEY
+    KEY -->|"decrypt"| META
+    META -->|"derive file keys"| CFG
+    META -->|"derive file keys"| CACHE
+    META -->|"derive file keys"| FCACHE
+    CFG -->|"account passwords"| KR[(OS Keyring)]
+```
+
+Encryption is powered by [**go-secretbox**](https://github.com/floatpane/go-secretbox). Full specification and technical details are at [secretbox.floatpane.com](https://secretbox.floatpane.com).
+
+## Enabling Encryption
+
+1. Open **Settings** from the main menu.
+2. Select **App Encryption**.
+3. Enter a password and confirm it.
+4. Press **Enable Encryption**.
+
+All existing data files will be encrypted immediately. On next launch, buzon will prompt for your password before showing anything.
+
+## Unlocking Buzón
+
+When encryption is enabled, buzon shows a lock screen on startup: the Buzón logo above a card titled **Buzón is locked** with a password field, and `enter: unlock • ctrl+c: quit` along the bottom.
+
+Enter your password to decrypt and proceed. If the password is wrong, you'll see an error under the card and can try again.
+
+## Disabling Encryption
+
+1. Open **Settings** from the main menu.
+2. Select **App Encryption** and press `enter` to turn encryption off.
+3. Confirm with **y** when asked **Disable encryption?**
+
+All files will be decrypted back to plain JSON, account passwords will be restored to the OS keyring, and the `secure.meta` file will be removed.
+
+## Important Notes
+
+- **If you forget your password, your data cannot be recovered.** There is no reset mechanism.
+- The encryption protects data at rest. Once unlocked, data is decrypted in memory for the session.
+- PGP keys and S/MIME certificates referenced by path in your config are not encrypted by buzon (they are external files managed by you).
+- OAuth2 tokens are managed separately and are not covered by this encryption.

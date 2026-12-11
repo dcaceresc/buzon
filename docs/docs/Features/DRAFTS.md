@@ -1,14 +1,7 @@
-# Draft Management
+# Borradores
 
-![Drafts](../assets/features/drafts.png)
+[Documentación](../index.md) · [English](../en/Features/DRAFTS.md)
 
-Manage your unfinished emails with ease.
+![Lista de borradores de Buzón](../assets/features/drafts.png)
 
-## Features
-
-- **📝 Automatic Draft Saving**: Drafts are automatically saved when you exit the composer.
-- **📂 Draft Library**: View all your saved drafts in one place.
-- **▶️ Resume Editing**: Pick up where you left off by reopening any draft.
-- **🗑️ Draft Cleanup**: Delete drafts you no longer need.
-- **⏰ Time Tracking**: See when each draft was last modified.
-- **🔍 Search Drafts**: Filter through your drafts by subject or recipient.
+Los borradores conservan el contenido de los mensajes pendientes. Abre **Borradores** desde el menú principal, elige un mensaje y pulsa `Enter` para continuar redactándolo. Puedes eliminar los borradores que ya no necesites desde la lista.

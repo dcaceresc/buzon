@@ -1,117 +1,28 @@
----
-title: Spellcheck
-sidebar_position: 15
----
+# Corrector ortográfico
 
-# Spellcheck
+[Documentación](../index.md) · [English](../en/Features/Spellcheck.md)
 
-Buzón highlights misspelled words in the composer body with a red dotted
-underline and shows an inline suggestion popup at the cursor — similar to
-the experience you get in VS Code or other modern editors.
+El redactor subraya errores y muestra hasta cinco sugerencias cerca del cursor. Buzón carga una lista Hunspell `.dic` la primera vez que abres el redactor y descarga automáticamente el diccionario inglés si hace falta. Las palabras con caracteres que el diccionario activo no conoce se omiten.
 
-## How it works
+## Diccionarios
 
-- A Hunspell `.dic` word list is loaded into memory the first time the
-  composer opens.
-- The body text is post-processed on every render: words that aren't in
-  the loaded dictionary get a red dotted underline (extended SGR
-  sub-parameters).
-- When the cursor sits at the end of a misspelled word, a bordered
-  suggestion popup floats below the cursor with up to five candidates
-  ranked by edit distance.
+Los diccionarios se guardan en `~/.config/buzon/dicts/<idioma>.dic`. Gestiona los archivos con el comando [`buzon dict`](CLI.md#buzon-dict):
 
-The English dictionary (`en`) is **downloaded automatically** the first
-time you open the composer. Nothing else is required to get started.
-
-## Dictionaries
-
-Dictionaries are stored in `~/.config/buzon/dicts/<lang>.dic` and are
-sourced from the [wooorm/dictionaries](https://github.com/wooorm/dictionaries)
-Hunspell repository.
-
-Manage them with the [`buzon dict`](./CLI.md#buzon-dict) CLI command:
-
-```bash
-buzon dict add en-GB    # British English
-buzon dict add de       # German
-buzon dict add fr       # French
-buzon dict add es       # Spanish
-buzon dict add ru       # Russian
+```sh
+buzon dict add es
 buzon dict list
 buzon dict remove fr
 ```
 
-Language codes match the upstream directory names — see the
-[full list](https://github.com/wooorm/dictionaries/tree/main/dictionaries).
+Cada redactor usa un diccionario a la vez. Si existe `en`, se elige primero. Consulta los identificadores en el [catálogo de diccionarios](https://github.com/wooorm/dictionaries/tree/main/dictionaries).
 
-Only one dictionary is active at a time per composer (currently English by
-default). Additional dictionaries are stored on disk but not yet selected
-automatically; the loader picks `en` first if present.
+## Sugerencias y ajustes
 
-### Unknown scripts are skipped
+| Tecla predeterminada | Acción | Clave de configuración |
+| --- | --- | --- |
+| `Ctrl+N` | Siguiente sugerencia | `composer.spell_next` |
+| `Ctrl+P` | Sugerencia anterior | `composer.spell_prev` |
+| `Tab` | Aceptar | `composer.spell_accept` |
+| `Esc` | Cerrar | `composer.spell_dismiss` |
 
-If a word contains characters that don't appear in the loaded dictionary
-(for example, Cyrillic text against an English-only dictionary, or French
-accented characters when only `en` is installed), it is **not** flagged.
-The check assumes you're writing in a language the dictionary can't judge
-and leaves the text alone.
-
-## Keybindings
-
-The suggestion popup is controlled via the composer keybinds in
-`~/.config/buzon/keybinds.json`:
-
-| Action | Default |
-|---|---|
-| Next suggestion | `ctrl+n` (`composer.spell_next`) |
-| Previous suggestion | `ctrl+p` (`composer.spell_prev`) |
-| Accept selected | `tab` (`composer.spell_accept`) |
-| Dismiss popup | `esc` (`composer.spell_dismiss`) |
-
-Example — rebind to VS Code-style arrow + Enter navigation:
-
-```json
-{
-  "composer": {
-    "spell_next":    "down",
-    "spell_prev":    "up",
-    "spell_accept":  "enter",
-    "spell_dismiss": "esc"
-  }
-}
-```
-
-While the popup is visible, the bound keys are intercepted before the
-textarea sees them — so taking over the arrow keys is safe; the popup
-closes the moment your cursor leaves the word and the keys go back to
-normal navigation.
-
-## Disabling
-
-Both features can be toggled from **Settings → General**, or in
-`config.json`:
-
-```json
-{
-  "disable_spellcheck": true,
-  "disable_spell_suggestions": true
-}
-```
-
-- `disable_spellcheck` — disables underlines, popup, and dictionary
-  download entirely.
-- `disable_spell_suggestions` — keeps the underline, hides the popup.
-
-Both default to `false` (i.e. spellcheck is on out of the box).
-
-## Terminal support
-
-The red dotted underline uses extended SGR sub-parameters
-(`\e[4:4;58:2::255:0:0m`). Terminals that fully support it:
-
-- kitty, Ghostty, WezTerm, foot
-- iTerm2, modern xterm
-
-Terminals that ignore the sub-parameters render a plain underline instead
-— the misspelled word is still marked, just without the dotted style or
-the red colour.
+Las teclas de sugerencias actúan mientras el panel está abierto. Al salir de la palabra recuperan su función habitual. En **Configuración → General**, puedes desactivar el corrector con `disable_spellcheck` o solo las sugerencias con `disable_spell_suggestions`. Algunas terminales muestran un subrayado simple donde otras admiten el subrayado punteado con color.

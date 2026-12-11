@@ -1,216 +1,53 @@
-# Keybinds
+# Atajos de teclado configurables
 
-Buzón lets you remap every keyboard shortcut. Bindings live in plain JSON at `~/.config/buzon/keybinds.json` and are written automatically the first time you launch the app.
+[Documentación](../index.md) · [English](../en/Features/Keybinds.md)
 
-## File location
+Los atajos se guardan en `~/.config/buzon/keybinds.json`, que se crea al iniciar Buzón. Edítalo y reinicia para aplicar los cambios.
 
-```
-~/.config/buzon/keybinds.json
-```
+## Valores predeterminados
 
-Plain text, not encrypted. Edit with any text editor. Restart buzon to apply changes.
+| Área | Teclas principales |
+| --- | --- |
+| General | `Ctrl+C` para salir, `Esc` para volver, `j/k` para navegar, `Ctrl+K` para abrir la paleta y `x` para cerrar avisos |
+| Bandeja | `v` selección visual, `T` conversaciones, `d` eliminar, `a` archivar, `r` actualizar, `/` buscar, `f` filtrar, `Enter` abrir, `h/l` cambiar pestaña |
+| Lector | `r` responder, `Mayús+R` responder a todos, `f` reenviar, `i` mostrar imágenes, `I` cargar imágenes remotas, `Tab` adjuntos, `p/P` aplicar o enviar parches |
+| Redactor | `Ctrl+E` editor externo, `Tab` y `Mayús+Tab` cambiar de campo, `Ctrl+N/P` recorrer sugerencias, `u` deshacer |
+| Carpetas | `Tab` y `Mayús+Tab` recorrer carpetas, `m` mover, `[` enfocar lista, `]` enfocar vista previa |
+| Borradores | `Enter` abrir, `d` eliminar |
 
-## Default bindings
+## Personalizar
+
+Usa nombres de tecla como `enter`, `tab`, `esc`, `up` y `down`. Escribe combinaciones como `ctrl+e` y `shift+tab`. Una letra sola distingue mayúsculas de minúsculas.
 
 ```json
 {
-  "global": {
-    "quit": "ctrl+c",
-    "cancel": "esc",
-    "nav_up": "k",
-    "nav_down": "j",
-    "command_palette": "ctrl+k",
-    "dismiss_notification": "x"
-  },
-  "inbox": {
-    "visual_mode": "v",
-    "toggle_threaded": "T",
-    "delete": "d",
-    "archive": "a",
-    "refresh": "r",
-    "search": "/",
-    "filter": "f",
-    "open": "enter",
-    "next_tab": "l",
-    "prev_tab": "h"
-  },
-  "email": {
-    "reply": "r",
-    "reply_all": "shift+r",
-    "forward": "f",
-    "delete": "d",
-    "archive": "a",
-    "toggle_images": "i",
-    "load_remote_images": "I",
-    "rsvp_accept": "1",
-    "rsvp_decline": "2",
-    "rsvp_tentative": "3",
-    "focus_attachments": "tab",
-    "apply_patch": "p",
-    "send_patch": "P"
-  },
+  "global": { "command_palette": "ctrl+k" },
+  "inbox": { "search": "ctrl+s", "visual_mode": "v" },
   "composer": {
-    "external_editor": "ctrl+e",
-    "next_field": "tab",
-    "prev_field": "shift+tab",
-    "delete": "d",
-    "spell_next": "ctrl+n",
-    "spell_prev": "ctrl+p",
-    "spell_accept": "tab",
-    "spell_dismiss": "esc",
-    "undo_send": "u"
-  },
-  "folder": {
-    "next_folder": "tab",
-    "prev_folder": "shift+tab",
-    "move": "m",
-    "focus_preview": "]",
-    "focus_inbox": "["
-  },
-  "drafts": {
-    "open": "enter",
-    "delete": "d"
+    "spell_next": "down",
+    "spell_prev": "up",
+    "spell_accept": "enter"
   }
 }
 ```
 
-## Command palette
+Las áreas del archivo son `global`, `inbox`, `email`, `composer`, `folder` y `drafts`. La paleta lista las acciones disponibles en la pantalla actual. La barra de ayuda refleja los cambios y, con [el ratón habilitado](UI.md#mouse-support), los indicadores interactivos ejecutan el mismo atajo al hacer clic.
 
-Press `command_palette` (`ctrl+k` by default) on almost any screen, the composer
-included, to bring up a searchable command palette — the same idea as Zed or
-VS Code. Start typing to fuzzy-filter, `↑`/`↓` to move, `enter` to run,
-`esc` to dismiss. The palette opens in the middle of the screen, and the screen
-behind it is dimmed until it closes.
+El texto que escribes en un campo tiene prioridad sobre los atajos de letras. Las combinaciones fijas del editor de texto o de la terminal se comportan según su propio contexto. Si dos acciones comparten una tecla en la misma área, revisa la advertencia de Buzón y ajusta alguna de ellas. Para volver a los valores predeterminados, guarda una copia del archivo y renómbralo antes de reiniciar.
 
-The palette lists the global navigation commands (Compose, Inbox, Drafts,
-Marketplace, Settings, Main menu, Quit) plus the actions for whatever view you
-opened it from (reply/forward/delete/archive in an email; refresh/search/filter/
-toggle threaded/delete/archive in the inbox). Each of these view actions replays
-its keybinding, so it always matches whatever you've configured — and you can
-rely on the palette for less-common actions instead of memorizing every key.
+## Sintaxis y conflictos
 
-When viewing an email, the palette also includes:
+El archivo admite signos como `/`, `[` y `]`, caracteres de una sola tecla y modificadores `ctrl`, `alt` y `shift`. Usa la clave específica del área para cambiar solo un contexto. Por ejemplo, `email.reply` y `inbox.refresh` pueden usar `r` porque actúan en pantallas distintas.
 
-- **Load remote images** — fetches remote content for the current message only.
-- **Export as…** — opens a second palette to choose the format, then exports the
-  email with full headers and metadata. Opens a system save dialog on macOS, or
-  a TUI file browser on other platforms. The format choices are:
-  - **Export as HTML** — a self-contained HTML file.
-  - **Export as Markdown** — a Markdown file.
-  - **Export as EML** — the original RFC822 message verbatim as an `.eml` file,
-    with all headers and body content unchanged.
-- **Open in browser** — saves the original email as HTML to a temporary file and
-  opens it in the system's default browser.
+Si cambias los atajos globales de navegación, las flechas siguen disponibles donde el componente las admite. Los campos de texto reciben primero las teclas de edición. Los atajos fijos de ciertos componentes se documentan en su barra inferior.
 
-The palette doesn't open in the account form, the contact, mailing list and
-signature editors, the password prompt and the file pickers, or while you search
-or filter the inbox.
-
-Because the palette covers them, the inbox's help bar stays intentionally short —
-it shows only moving, opening, filtering, folder, pane and account switching,
-going back, a `commands` hint for the palette, and any inbox keys your
-[plugins](Plugins.md) add. Every other action (visual mode, threaded
-toggle, delete, archive, refresh, search, move to folder, …) is one `ctrl+k`
-away. The keys themselves still work even when they're not printed on the bar.
-
-## Areas
-
-| Area       | Where it applies                                         |
-| ---------- | -------------------------------------------------------- |
-| `global`   | Quit, cancel, vertical navigation, command palette, closing [notifications](UI.md#notifications) — everywhere |
-| `inbox`    | Email list view (visual select, delete, archive, tabs)   |
-| `email`    | Single-email view (reply, forward, RSVP, attachments)    |
-| `composer` | New email / reply / forward editor. Its `undo_send` key also works on other screens: it undoes a send, delete, archive or move while the notification offers it |
-| `folder`   | Folder sidebar + split-pane preview                      |
-| `drafts`   | Draft list                                               |
-
-The same key can appear in different areas without conflict — `d` is delete in both `inbox` and `email`, that's intentional. Conflicts only matter within one area. Keys in `global` work on every screen, though, so don't give them to an action in another area.
-
-When the original email is shown next to a reply (`show_original_on_reply`), the
-composer keeps every printable key — including `[` and `]` — so typing can never
-trigger an action on the original message. Press `ctrl+]` (or click a pane) to
-move focus between the reply and the original. In the original you can only
-scroll, show or load images, and download attachments: click an attachment
-first, then use `↑`/`↓` and `enter`. Press `esc` to go back to the reply.
-
-## Key syntax
-
-Standard [bubbletea](https://charm.land/bubbletea) key strings:
-
-| Form              | Examples                          |
-| ----------------- | --------------------------------- |
-| Single character  | `a`, `1`, `?`                     |
-| Modifier + key    | `ctrl+c`, `ctrl+e`, `shift+tab`   |
-| Named key         | `enter`, `esc`, `tab`, `space`    |
-| Arrow             | `up`, `down`, `left`, `right`     |
-
-## Help bars show your keys
-
-Every bottom help bar is rendered from the active `keybinds.json`, so a remapped binding shows up in the help text after the next restart. Remap `email.reply` to `q` and the email view prints `q: reply` instead of `r: reply`.
-
-Arrow keys stay printed next to remapped navigation (`↑/↓/p/n`) because they always work, and translated help strings are built from the same bindings, so non-English users see their own keys too.
-
-Two places still document the built-in keys, because those handlers don't read config yet: the settings panes and the modal pickers (file picker, login, password prompt).
-
-## Mouse
-
-With [mouse support](UI.md#mouse-support) turned on, a key hint in a help bar can be clicked when it lights up under the pointer. The click presses that hint's key, so it follows your `keybinds.json` just like the keyboard. Clicks, the wheel and scrollbar drags themselves can't be remapped; `keybinds.json` only covers keys.
-
-## Conflict warning
-
-If two actions inside the same area share a key, buzon shows a warning on the main menu, between the logo and the menu:
-
-```
-⚠ keybind conflict in inbox: key "d" used for both "delete" and "archive"
-```
-
-The warning stays until you fix the binding. Until then, the shared key runs only one of the two actions.
-
-## What stays hardcoded
-
-A few keys are never read from config — they exist as universal fallbacks:
-
-- Arrow keys (`up`, `down`, `left`, `right`) — always navigate
-- `y` / `n` on confirmation prompts
-- `enter` inside modal pickers (file picker, account picker, move-to-folder)
-
-This means even an empty or broken `keybinds.json` still leaves the app navigable.
-
-## Reset to defaults
-
-Delete the file:
-
-```bash
-rm ~/.config/buzon/keybinds.json
-```
-
-Next launch writes a fresh default file.
-
-## Example: Emacs-style nav
+### Navegación al estilo Emacs
 
 ```json
 {
-  "global": {
-    "quit": "ctrl+x",
-    "cancel": "esc",
-    "nav_up": "ctrl+p",
-    "nav_down": "ctrl+n"
-  }
+  "global": { "nav_up": "ctrl+p", "nav_down": "ctrl+n" },
+  "composer": { "next_field": "ctrl+j", "prev_field": "ctrl+k" }
 }
 ```
 
-## Example: Single-key actions
-
-```json
-{
-  "inbox": {
-    "delete": "D",
-    "archive": "e",
-    "refresh": "g",
-    "open": "enter",
-    "visual_mode": "V",
-    "next_tab": "n",
-    "prev_tab": "p"
-  }
-}
-```
+Comprueba los conflictos con la paleta y el corrector después de cambiar los atajos. Puedes cambiar también las teclas de sugerencias para conservar el comportamiento esperado.

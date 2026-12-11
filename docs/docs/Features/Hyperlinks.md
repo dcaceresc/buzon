@@ -1,14 +1,7 @@
-## Hyperlink Support (OSC 8)
+# Enlaces en la terminal (OSC 8)
 
-Buzón supports OSC 8 hyperlinks for clickable links in the terminal.
+[Documentación](../index.md) · [English](../en/Features/Hyperlinks.md)
 
-**Supported Terminals:**
-- Kitty, Ghostty, WezTerm, Alacritty, Foot
-- iTerm2, Hyper, Warp
-- VS Code integrated terminal
-- GNOME Terminal, Tilix (VTE-based terminals)
-- tmux, screen (when properly configured)
+Buzón conserva los enlaces de los correos HTML al mostrarlos en la terminal. Las terminales compatibles con OSC 8 presentan el texto del enlace y permiten abrir la dirección asociada. Según la terminal, puede ser necesario mantener `Ctrl` o `Cmd` al hacer clic.
 
-**Behavior:**
-- **Smart Detection**: Automatically detects terminal capabilities.
-- **Fallback Mode**: Shows plain text URLs in unsupported terminals.
+La disponibilidad depende de la terminal y del multiplexor que uses. Si el enlace no se abre, comprueba el soporte de OSC 8 en ambos.

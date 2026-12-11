@@ -1,30 +1,16 @@
-# Account Management
+# Cuentas de correo
 
-Buzón allows you to configure and manage multiple email accounts seamlessly.
+[Documentación](../index.md) · [English](../en/Features/ACCOUNTS.md)
 
-## Key Features
+Puedes configurar varias cuentas y alternar entre ellas mediante las pestañas de la bandeja de entrada. Para agregar una, abre **Configuración → Cuentas → Agregar cuenta** e introduce tu dirección.
 
-- **👤 Multiple Accounts**: Configure and manage multiple email accounts.
-- **🔄 Easy Switching**: Switch between accounts with keyboard shortcuts or tabs.
-- **✉️ Provider Presets**: Built-in support for Gmail and iCloud.
-- **⚙️ Account Settings**: Add, remove, or edit account details.
-- **🔐 Secure Storage**: Credentials are stored locally.
+| Proveedor | Método de acceso | Guía |
+| --- | --- | --- |
+| Gmail y Google Workspace | OAuth o contraseña de aplicación, según la cuenta | [Configurar Gmail](../setup-guides/gmail.md) |
+| Outlook y Microsoft 365 | OAuth para Outlook.com y Exchange Online | [Configurar Outlook](../setup-guides/outlook.md) |
+| iCloud Mail | Contraseña específica de la aplicación | [Configurar iCloud Mail](../setup-guides/icloud.md) |
+| Otros | Configuración manual según el servidor | [Configuración](../Configuration.md) |
 
-## Supported Email Providers
+Buzón reconoce los dominios habituales. Para un dominio institucional propio, selecciona **Google Workspace**, **Microsoft 365 / Outlook** u **Otro**. Puedes usar `F2` para abrir la configuración avanzada y revisar el protocolo, los servidores y los alias de envío.
 
-Buzón works with any email provider that supports IMAP and SMTP.
-
-### Built-in Presets
-
-| Provider | IMAP Server | SMTP Server | Notes |
-|----------|-------------|-------------|-------|
-| **Gmail** | imap.gmail.com:993 | smtp.gmail.com:587 | Requires app-specific password |
-| **iCloud** | imap.mail.me.com:993 | smtp.mail.me.com:587 | Requires app-specific password |
-| **Custom** | Your server | Your server | Configure any IMAP/SMTP provider |
-
-### Using Gmail or iCloud
-
-For Gmail and iCloud, you'll need to generate an **app-specific password**:
-
-- **Gmail**: [Create an App Password](https://support.google.com/accounts/answer/185833)
-- **iCloud**: [Generate an app-specific password](https://support.apple.com/en-us/HT204397)
+En **Configuración → Cuentas** se pueden editar o eliminar cuentas existentes.

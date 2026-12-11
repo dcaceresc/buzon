@@ -1,119 +1,63 @@
----
-title: Usage
-sidebar_position: 3
----
+# Uso de Buzón
 
-# Usage
+[Documentación](index.md) · [English](en/usage.md)
 
-## First Launch
+## Primer inicio
 
-On first launch, Buzón will prompt you to configure an email account. You'll need:
+Buzón te pide la dirección de correo para identificar el proveedor. Consulta [cuentas de correo](Features/ACCOUNTS.md) para elegir el método de autenticación. Si tu proveedor no está en la lista, usa **Otro** o `F2` para configurar la cuenta manualmente.
 
-- Your email address
-- Your password (or app-specific password for Gmail/iCloud)
-- Email provider (Gmail, iCloud, or Custom)
+## Atajos de teclado
 
-## Keyboard Shortcuts
+Los atajos de esta guía son los predeterminados. La barra inferior muestra las acciones disponibles para la pantalla y la selección actuales. Para personalizarlos, consulta [Atajos configurables](Features/Keybinds.md).
 
-### Main Menu
+### Menú principal
 
-- `↑/↓` or `j/k` - Navigate menu items
-- `Enter` - Select option
-- `1`, `2`, … - Open the option with that number
-- `Ctrl+C` - Quit application
+- `↑/↓` o `j/k` recorren las opciones.
+- `Enter` abre la opción resaltada. También puedes usar el número visible junto a la opción.
+- `Ctrl+C` cierra Buzón.
 
-### Inbox View
+### Bandeja de entrada
 
-- `↑/↓` or `j/k` - Navigate emails
-- `←/→` or `h/l` - Switch between account tabs
-- `Enter` - Open selected email
-- `/` - Search emails
-- `f` - Filter the list
-- `r` - Refresh inbox
-- `[` / `]` - Switch focus between inbox and split pane (when split pane is enabled)
-- `d` - Delete selected email
-- `a` - Archive selected email
-- `v` - Enter visual mode (multi-select)
-- `Esc` - Back to main menu
+| Tecla | Acción |
+| --- | --- |
+| `↑/↓` o `j/k` | Recorrer mensajes |
+| `←/→` o `h/l` | Cambiar de pestaña de cuenta |
+| `Enter` | Abrir el mensaje |
+| `/` | Buscar en el correo |
+| `f` | Filtrar la lista |
+| `r` | Actualizar la bandeja |
+| `[` y `]` | Mover el foco entre la lista y la vista dividida |
+| `d` y `a` | Eliminar y archivar, respectivamente |
+| `v` | Entrar al modo visual |
+| `Esc` | Volver al menú principal |
 
-#### Visual Mode (Multi-Select)
+<a id="visual-mode-multi-select"></a>
 
-Visual mode allows you to select multiple emails and perform batch operations, similar to Vim's visual mode:
+#### Modo visual y selección múltiple
 
-- `v` - Enter visual mode (selects current email)
-- `↑/↓` or `j/k` - Expand/contract selection
-- `d` - Delete all selected emails
-- `a` - Archive all selected emails
-- `m` - Move all selected emails to a folder
-- `v` or `Esc` - Exit visual mode
+Pulsa `v` para marcar el mensaje actual. Usa `↑/↓` o `j/k` para ampliar o reducir la selección. Pulsa `d` para eliminar, `a` para archivar o `m` para mover los mensajes seleccionados. `v` o `Esc` salen del modo visual.
 
-**Visual indicators:**
-- `▌` - Cursor position
-- `✓` - Selected email (the whole row is highlighted)
-- `✓ N` at the right of the list's top border - Number of selected emails
+La marca `✓` identifica los mensajes seleccionados y el contador `✓ N` aparece en el borde superior. La selección se limita a una cuenta y está disponible en la bandeja y en las carpetas, con la lista fuera del modo de búsqueda o filtro.
 
-**Features:**
-- Efficient batch operations using single IMAP commands
-- Automatic prevention of cross-account selections
-- Works in both inbox and folder views
-- Visual mode disabled during search/filtering for safety
+### Lector de correo
 
-### Email View
+Usa `↑/↓` o `j/k` para desplazarte por el mensaje. `r` responde, `d` elimina y `a` archiva. `i` alterna la visualización de imágenes y `Esc` vuelve a la bandeja. Pulsa `Tab` para enfocar los adjuntos. Con el adjunto enfocado, `Enter` lo descarga y abre, y `Tab` o `Esc` devuelven el foco al texto.
 
-- `↑/↓` or `j/k` - Scroll email content
-- `r` - Reply to email
-- `d` - Delete email
-- `a` - Archive email
-- `Tab` - Focus attachments
-- `Esc` - Back to inbox
-- `i` - Toggle images
+### Redactor
 
-### Attachment View (when focused)
+- `Tab` y `Mayús+Tab` cambian de campo.
+- `Enter` en **De** permite elegir cuenta y en **Adjuntar** abre el selector de archivos.
+- `↑/↓` permite elegir entre sugerencias de contactos cuando escribes un destinatario.
+- `Enter` sobre **Enviar** envía el correo. `Esc` abre el diálogo para salir o guardar el borrador.
 
-- `↑/↓` or `j/k` - Navigate attachments
-- `Enter` - Download and open attachment
-- `Tab` or `Esc` - Back to email body
+## Comandos
 
-### Composer
+El modo de comandos funciona sin abrir la interfaz.
 
-- `Tab` / `Shift+Tab` - Navigate fields
-- `Enter` -
-  - On "From" field: Select account (if multiple)
-  - On the attachments row (`+ Attach`): Open the file picker
-  - On "Send" button: Send email
-- `↑/↓` - Navigate contact suggestions (when typing in "To" field)
-- `Esc` - Save draft and exit (a dialog asks first; `y` confirms)
-
-## CLI Commands
-
-Buzón includes several CLI subcommands that work without launching the TUI.
-
-### Send Email
-
-Send an email directly from the command line:
-
-```bash
-buzon send --to user@example.com --subject "Hello" --body "Hi there"
-```
-
-This is useful for scripts, automation, and [AI agent integration](./Features/AI_AGENTS.md). See the full [CLI reference](./Features/CLI.md) for all options.
-
-### Update
-
-Check for updates and install the latest version:
-
-```bash
+```sh
+buzon send --to cliente@example.com --subject "Hola" --body "Recibido"
 buzon update
+buzon --version
 ```
 
-Buzón downloads the latest stable binary for your platform from GitHub Releases and verifies its checksum before replacing the executable.
-
-### Gmail OAuth2
-
-Manage Gmail OAuth2 authorization:
-
-```bash
-buzon gmail auth <email>     # Authorize a Gmail account
-buzon gmail token <email>    # Print a fresh access token
-buzon gmail revoke <email>   # Revoke stored tokens
-```
+Para autorizar o renovar el acceso a una cuenta, consulta las guías de [Gmail](setup-guides/gmail.md) y [Outlook](setup-guides/outlook.md). La [referencia completa](Features/CLI.md) incluye correo, contactos, plugins, diccionarios y parches.

@@ -1,183 +1,38 @@
----
-title: Patch Email Support
----
+# Parches de Git por correo
 
-# Patch Email Support
+[Documentación](../index.md) · [English](../en/for-developers/patch-email.md)
 
-Buzón has first-class support for the **git mail workflow** — sending,
-receiving, viewing, and applying patches over email, without ever shelling out
-to `git apply` or `git send-email` for the core operations.
+Buzón lee y envía correos producidos por `git format-patch`. El lector destaca el diff de los mensajes que contienen un parche.
 
-This covers four user-facing flows:
+| Acción | Interfaz | CLI |
+| --- | --- | --- |
+| Enviar un parche | `P` desde el lector | `buzon send-patch` |
+| Aplicar un parche recibido | `p` desde el mensaje del parche | `buzon apply` |
+| Ver el diff | El lector lo muestra al detectar el parche | — |
+| Previsualizar antes de enviar | `Ctrl+P` en el formulario de envío | — |
 
-| Flow | CLI | TUI key |
-|------|-----|---------|
-| Send a patch | `buzon send-patch` | `P` (from any email) |
-| Apply a received patch | `buzon apply` | `p` (from a patch email) |
-| View a patch with syntax-highlighted diff | — | automatic |
-| Apply + commit in one step | — | `p` then confirm |
+## Recibir y aplicar
 
----
+El lector busca diferencias `diff --git` en texto plano. Etiquetas de asunto como `[PATCH]`, `[RFC PATCH]` y `[PATCH v2 1/3]` aportan metadatos. Se muestran archivos, hunks y números de línea con los colores del tema.
 
-## Architecture
+Pulsa `p`, selecciona el repositorio y revisa el resultado antes de confirmar el commit. Para verificar sin aplicar, usa:
 
-Two standalone libraries do the heavy lifting:
-
-| Library | Role |
-|---------|------|
-| [`go-mailpatch`](https://github.com/floatpane/go-mailpatch) | Parses RFC 5322 `git format-patch` emails into structured diffs, series metadata, and commit messages |
-| [`go-patchapply`](https://github.com/floatpane/go-patchapply) | Applies structured diffs to a directory filesystem (no git), generates patches via `git format-patch --stdout` |
-
-The `gitmail` package (`gitmail/gitmail.go`) is the thin bridge that combines
-both: `mailpatch.ParseBytes()` → `patchapply.ApplyPatch()`.
-
-### Key source files
-
-| File | Responsibility |
-|------|----------------|
-| `gitmail/gitmail.go` | Core bridge: `Apply`, `ApplySeries`, `GeneratePatch`, `ParsePatch`, `IsPatch` |
-| `cli/gitmail_apply.go` | `buzon apply` CLI command |
-| `cli/gitmail_send.go` | `buzon send-patch` CLI command |
-| `view/patch.go` | Patch detection (`DetectPatch`) and TUI rendering (`RenderPatchBody`) |
-| `view/diffview/diffview.go` | Full-width solid-block diff rendering with line numbers and syntax highlighting |
-| `view/highlight.go` | Fallback diff highlighting (`HighlightDiff`) |
-| `tui/email_view.go` | Email viewer — patch display, keybinding dispatch for `p` / `P` |
-| `tui/patch_send.go` | Patch-send form (repo, range, to, cc, preview) |
-| `internal/send/send.go` | `ApplyPatchCmd`, `CommitPatchCmd`, `SendPatchCmd`, `SendRawPatchCmd` |
-| `app/app.go` | Orchestrates TUI messages between email viewer, patch-send form, and send commands |
-
----
-
-## Receiving & Viewing Patches
-
-### Detection
-
-When an email is opened, `view.DetectPatch()` checks whether the body contains
-a git patch:
-
-1. **MIME gate** — only `text/plain` bodies are checked. HTML emails are
-   rejected immediately.
-2. **Content sniff** — looks for `diff --git` in the body. This is the primary
-   signal, not content-type headers or subject alone.
-3. **CRLF normalization** — `\r` is stripped from `\r\n` line endings before
-   parsing. This is critical: `go-mailpatch`'s body/diff separator (`---`)
-   detection fails on `\r\n`, which would cause the diffstat block to leak
-   into the commit message.
-4. **Subject prefix parsing** — `parseSubjectPrefix()` extracts series
-   metadata from `[PATCH]`, `[PATCH v2]`, `[PATCH 1/3]`, `[RFC PATCH v3 2/5]`,
-   etc., yielding the clean subject, series index, series total, and version.
-
-### Rendering
-
-If a patch is detected, the email viewer renders a rich layout:
-
-- **Patch badge** — a `[📮 Patch]` badge appears in the email header.
-- **Metadata banner** — a bordered box showing "📮 Git Patch", the subject,
-  author, series info (e.g. `3/5 v2`), and a colorized diffstat summary
-  ("Files: N changed, N insertions(+), N deletions(-)").
-- **Commit message** — rendered as plain text below the banner.
-- **Diffstat block** — each file entry is colorized: file paths in secondary
-  color, `+` in green, `-` in red.
-- **Diff section** — rendered by `diffview.RenderUnified()` as full-width
-  solid blocks with background colors per line type (green = added, red =
-  deleted, dark gray = context), line-number columns, and per-language syntax
-  highlighting (Go, Python, JS/TS, Rust, C/C++, Java, Ruby, Bash, HTML, CSS,
-  JSON, YAML, SQL, Markdown — detected from file extension).
-
-The help bar shows `p: apply patch` only when the email is a patch with an
-actual diff (not a cover letter).
-
----
-
-## Applying Patches
-
-### From the TUI (`p` key)
-
-Press `p` in the email viewer when viewing a patch:
-
-1. **Apply to working tree** — `internal/send.ApplyPatchCmd()` strips CRLF,
-   splits the body from the diff via `mailpatch.SplitBodyDiff()`, parses the
-   diff into structured `FileChange` objects, then calls
-   `patchapply.Apply()` on a `DirFS` confined to the current directory.
-   Changes are **transactional per file**: every hunk is matched in memory
-   before anything is written. If a hunk conflicts, the file is left
-   untouched.
-2. **Stage** — `git add -A` stages all changes.
-3. **Commit** — `CommitPatchCmd()` builds a commit message by stripping the
-   `[PATCH...]` prefix from the subject and appending the commit message body
-   (including trailers like `Signed-off-by`, `Co-developed-by`). The original
-   author's name and email are extracted from the `From:` header and passed as
-   `GIT_AUTHOR_NAME` / `GIT_AUTHOR_EMAIL`. The commit runs via
-   `tea.ExecProcess`, which releases the terminal so GPG pinentry can run for
-   signed commits, then restores the TUI.
-
-### From the CLI (`buzon apply`)
-
-```bash
-buzon apply [patch-file] [flags]
+```sh
+buzon apply --check cambio.patch --repo ~/proyectos/repositorio
 ```
 
-The CLI apply **never runs git** — it only writes files. No commit, no index,
-no HEAD movement. See the [CLI docs](../Features/CLI.md#buzon-apply) for
-flags and examples.
+La CLI aplica al árbol de trabajo sin mover `HEAD`. Admite series mbox con `--series` y aplicación inversa con `--reverse`. Consulta [las opciones de aplicación](../Features/CLI.md#buzon-apply).
 
----
+## Enviar
 
-## Sending Patches
+Pulsa `P`, selecciona repositorio y rango, y completa los destinatarios. Buzón genera la serie con Git y la envía con la cuenta seleccionada. Desde la CLI:
 
-### From the TUI (`P` key)
-
-Press `P` in the email viewer to open the patch-send form:
-
-- **Fields**: repo path, commit range, To, Cc.
-- **Preview** — press `ctrl+p` to generate the patch and preview the output
-  before sending.
-- **Send** — generates the patch via `git format-patch --stdout`, rewrites the
-  `From:` header to your account's sending identity, collects recipients from
-  the patch headers + form fields, and delivers via SMTP.
-
-### From the CLI (`buzon send-patch`)
-
-```bash
-buzon send-patch [flags]
+```sh
+buzon send-patch --to lista@example.org --range origin/main..HEAD --version 2
 ```
 
-See the [CLI docs](../Features/CLI.md#buzon-send-patch) for flags and
-examples.
+Si la identidad del autor difiere de la cuenta que envía, Buzón conserva el autor del parche en su contenido. Consulta [las opciones de envío](../Features/CLI.md#buzon-send-patch).
 
-### From-rewriting
+## Implementación
 
-SMTP servers reject messages whose `From:` header doesn't match the
-authenticated account. Buzón rewrites the `From:` header to your configured
-account's sending identity before sending. The original git author is
-preserved in the patch body's `From:` line — this is standard `git
-format-patch` behavior, so the recipient still sees the true author.
-
----
-
-## Detection Summary
-
-| Signal | Where | How |
-|--------|-------|-----|
-| MIME type | `view/patch.go` | Must be `text/plain`; HTML rejected |
-| Body content | `view/patch.go` | `diff --git` presence — primary detection |
-| Subject prefix | `view/patch.go` (`parseSubjectPrefix`) | Parses `[PATCH]`, `[RFC PATCH]`, `[PATCH vN]`, `[PATCH n/m]` for series metadata |
-| Full RFC 5322 parse | `gitmail/gitmail.go` (`IsPatch`) | `mailpatch.ParseBytes()` + `HasDiff()` — used for CLI |
-| CRLF handling | `view/patch.go`, `internal/send/send.go` | `\r` stripped before `SplitBodyDiff` to prevent diffstat leaking into commit message |
-
-No content-type header inspection is done at the email protocol level —
-detection is purely body-content-based (`diff --git` presence) gated by MIME
-type being plain text.
-
----
-
-## Keybindings
-
-| Key | Context | Action |
-|-----|---------|--------|
-| `p` | Email viewer (patch email) | Apply patch to working tree + commit |
-| `P` | Email viewer (any email) | Open patch-send form |
-| `ctrl+p` | Patch-send form | Preview generated patch |
-
-These can be customized via `apply_patch` and `send_patch` in your
-[keybindings config](../Features/Keybinds.md).
+`gitmail/gitmail.go` integra [go-mailpatch](https://github.com/floatpane/go-mailpatch) para leer correos y [go-patchapply](https://github.com/floatpane/go-patchapply) para aplicar diffs. `view/patch.go` detecta y prepara el contenido. `view/diffview/` dibuja el diff. `tui/patch_send.go` implementa el formulario. Las rutas de envío y aplicación se coordinan en `internal/send/` y `app/`.

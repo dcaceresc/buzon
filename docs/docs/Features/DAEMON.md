@@ -1,60 +1,27 @@
-# Background Daemon
+# Servicio de correo en segundo plano
 
-Buzón includes an optional background daemon that keeps email connections alive, syncs mail, and sends desktop notifications — even when the TUI is closed.
+[Documentación](../index.md) · [English](../en/Features/DAEMON.md)
 
-## Features
+El daemon mantiene conexiones IMAP IDLE, sincroniza periódicamente las cuentas y puede enviar avisos cuando la interfaz está cerrada. La interfaz intenta conectarse por JSON-RPC a través de un socket local. Si el servicio no está disponible, se conecta al correo directamente.
 
-- **Always-On IMAP IDLE**: Maintains persistent connections to detect new mail instantly.
-- **Periodic Sync**: Fetches new emails every 5 minutes for all accounts.
-- **Desktop Notifications**: Sends notifications when new mail arrives and the TUI is not running.
-- **Instant TUI Startup**: When the TUI connects to a running daemon, email data is immediately available.
-- **Automatic Fallback**: If the daemon is not running, the TUI works exactly as before (direct mode).
+## Comandos
 
-## Commands
-
-```bash
-buzon daemon start    # Start the daemon in the background
-buzon daemon stop     # Stop the running daemon
-buzon daemon status   # Show daemon status (PID, uptime, accounts)
-buzon daemon run      # Run the daemon in the foreground (for systemd/launchd)
+```sh
+buzon daemon start
+buzon daemon status
+buzon daemon stop
+buzon daemon run
 ```
 
-## How It Works
+`status` muestra PID, tiempo activo y cuentas. `run` deja el proceso en primer plano para administrarlo con un gestor de servicios.
 
-The daemon runs as a separate background process. It communicates with the TUI over a Unix domain socket using a JSON-based protocol.
+## Linux y systemd
 
-```
-┌─────────────┐     Unix Socket      ┌──────────────────┐
-│  TUI Client  │◄──── JSON-RPC ─────►│     Daemon        │
-│  (buzon)    │     bidirectional    │  (buzon daemon)  │
-└─────────────┘                      └──────────────────┘
-```
-
-When you open the TUI:
-1. It tries to connect to the daemon socket.
-2. If the daemon is running, the TUI subscribes to folder updates and receives real-time push events.
-3. If the daemon is not running, the TUI falls back to direct mode — identical to previous behavior.
-
-## Status
-
-```bash
-$ buzon daemon status
-Daemon running (PID 12345)
-Uptime: 2h 15m
-Accounts: 2
-  - alice@gmail.com
-  - bob@outlook.com
-```
-
-## Running as a System Service
-
-### systemd (Linux)
-
-Create `~/.config/systemd/user/buzon-daemon.service`:
+Crea `~/.config/systemd/user/buzon-daemon.service` y ajusta la ruta al binario instalado.
 
 ```ini
 [Unit]
-Description=Buzón Email Daemon
+Description=Servicio de correo de Buzón
 After=network-online.target
 
 [Service]
@@ -66,86 +33,17 @@ RestartSec=5
 WantedBy=default.target
 ```
 
-```bash
-systemctl --user enable buzon-daemon
-systemctl --user start buzon-daemon
+```sh
+systemctl --user enable --now buzon-daemon
 ```
 
-### launchd (macOS)
+## macOS y launchd
 
-Create `~/Library/LaunchAgents/io.github.dcaceresc.buzon.daemon.plist`:
+Crea el LaunchAgent `~/Library/LaunchAgents/io.github.dcaceresc.buzon.daemon.plist` y configura `ProgramArguments` con la ruta de `buzon`, `daemon` y `run` como elementos separados. Las claves `RunAtLoad` y `KeepAlive` permiten iniciar y mantener el servicio. Consulta el [ejemplo de LaunchAgent](../en/Features/DAEMON.md#launchd-macos).
 
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>io.github.dcaceresc.buzon.daemon</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/usr/local/bin/buzon</string>
-        <string>daemon</string>
-        <string>run</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
-</dict>
-</plist>
-```
+| Sistema | Directorio del socket y del PID |
+| --- | --- |
+| Linux | `$XDG_RUNTIME_DIR/buzon/` |
+| macOS | `~/Library/Caches/buzon/` |
 
-```bash
-launchctl load ~/Library/LaunchAgents/io.github.dcaceresc.buzon.daemon.plist
-```
-
-## File Paths
-
-| File | Platform | Purpose |
-|------|----------|---------|
-| `$XDG_RUNTIME_DIR/buzon/daemon.sock` | Linux | Unix domain socket |
-| `$XDG_RUNTIME_DIR/buzon/daemon.pid` | Linux | PID file |
-| `~/Library/Caches/buzon/daemon.sock` | macOS | Unix domain socket |
-| `~/Library/Caches/buzon/daemon.pid` | macOS | PID file |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph TUI["TUI Process (buzon)"]
-        T["Bubble Tea UI"]
-        DC["daemonclient.Service"]
-    end
-
-    subgraph DAE["Daemon Process (buzon daemon)"]
-        RPC["RPC Handler"]
-        IDLE["IMAP IDLE Watchers"]
-        SYNC["Periodic Sync"]
-        NOTIFY["Desktop Notifications"]
-    end
-
-    subgraph MAIL["Email Providers"]
-        IMAP["IMAP Server"]
-        JMAP["JMAP Server"]
-        POP3["POP3 Server"]
-    end
-
-    T <-->|"JSON-RPC over Unix Socket"| DC
-    DC <-->|"auto-connect / auto-start"| RPC
-    RPC --> IDLE
-    RPC --> SYNC
-    IDLE -->|"new mail events"| NOTIFY
-    IDLE --> IMAP
-    SYNC --> IMAP
-    SYNC --> JMAP
-    SYNC --> POP3
-    NOTIFY -->|"only when no TUI connected"| OS[OS Notification Service]
-```
-
-The daemon is split across three packages:
-
-- **`daemonrpc/`** — Shared protocol definitions (request/response types, event types, transport layer). Used by both daemon and client.
-- **`daemon/`** — The daemon process itself: lifecycle management, RPC handlers, IDLE watchers, periodic sync, PID file management, signal handling.
-- **`daemonclient/`** — Client library with a `Service` interface that abstracts daemon mode vs direct mode. The TUI uses this interface transparently.
+Los archivos se llaman `daemon.sock` y `daemon.pid`. `daemonrpc/` define el protocolo, `daemon/` implementa el proceso y `daemonclient/` permite a la interfaz alternar entre servicio y modo directo.

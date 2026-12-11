@@ -41,6 +41,7 @@ Abre **Google Chat** para seguir la configuración guiada del cliente OAuth y co
 
 ## Documentación y licencia
 
+- [Documentación en español](docs/docs/index.md) · [English documentation](docs/docs/en/index.md)
 - [Uso y atajos](docs/docs/usage.md)
 - [Configuración de cuentas](docs/docs/Configuration.md)
 - [Desarrollo y contribuciones](CONTRIBUTING.md)

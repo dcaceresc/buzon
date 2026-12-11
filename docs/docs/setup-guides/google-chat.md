@@ -1,5 +1,7 @@
 # Conectar Google Chat a Buzón
 
+[Documentación](../index.md) · [English](../en/setup-guides/google-chat.md)
+
 Al abrir **Google Chat**, Buzón muestra esta guía si aún no encuentra un cliente OAuth de escritorio válido. Pulsa **Enter** para avanzar, **←** para retroceder, **↑** y **↓** para desplazarte, y **o** para abrir la documentación oficial. En el último paso, pulsa **p** para copiar la ruta.
 
 1. **Habilita la API.** Crea o selecciona un proyecto en Google Cloud Console. En **APIs y servicios → Biblioteca**, busca **Google Chat API** y selecciona **Habilitar**.

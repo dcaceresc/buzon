@@ -1,17 +1,11 @@
-# Composing Emails
+# Redactar correos
 
-![composer](../assets/features/compose_email.png) ![Empty Composer](../assets/features/compose_empty.png)
+[Documentación](../index.md) · [English](../en/Features/COMPOSING.md)
 
-Buzón provides a clean, intuitive interface for writing emails.
+![Redactor de Buzón](../assets/features/compose_email.png)
 
-## Features
+Abre el redactor con `c` desde la bandeja de entrada. Completa **De**, **Para**, **Cc**, **Cco** y **Asunto** según corresponda. Al escribir un destinatario, puedes elegir entre las sugerencias de contactos. En **De** puedes cambiar la cuenta de envío y en **Adjuntar** abrir el selector de archivos.
 
-- **✍️ Compose New Emails**: Start writing with a simple command.
-- **📝 Markdown Support**: Write emails in Markdown that automatically converts to HTML.
-- **🖼️ Inline Images**: Embed images in your emails using Markdown syntax `![alt](path/to/image.png)`.
-- **📎 File Attachments**: Attach files with an integrated file picker.
-- **👥 Contact Autocomplete**: Smart suggestions from your contact history.
-- **💾 Auto-save Drafts**: Never lose your work - drafts are automatically saved.
-- **📨 Multi-Account Sending**: Choose which account to send from with a simple picker.
-- **↩️ Reply Threading**: Proper email threading with In-Reply-To and References headers.
-- **🎨 Rich Formatting**: Send both plain text and HTML versions of your emails.
+El cuerpo admite Markdown, incluidas imágenes incrustadas con la sintaxis `![descripción](ruta/a/imagen.png)`. Buzón envía versiones en texto plano y HTML. Al responder, el mensaje conserva los encabezados de conversación. La barra inferior indica los atajos disponibles para enviar, guardar un borrador y abrir el editor externo.
+
+Consulta [Uso y atajos](../usage.md#redactor) y [Gestión de correo](EMAIL_MANAGEMENT.md) para responder o reenviar un mensaje.

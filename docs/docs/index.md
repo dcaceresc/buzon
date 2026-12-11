@@ -1,37 +1,39 @@
-# Welcome to Buzón
+# Documentación de Buzón
 
-**Buzón** is a modern, beautiful, and feature-rich email client for the terminal, designed for speed and efficiency.
+[English](en/index.md)
 
-## Getting Started
+Buzón es un cliente de correo para la terminal con Google Chat integrado.
 
-Ready to dive in? Here are a few places to start:
+## Primeros pasos
 
-- [Installation Guide](installation.md) - Get Buzón running on your machine
-- [Usage & Shortcuts](usage.md) - Learn how to navigate the interface
-- [Configuration](Configuration.md) - Set up your accounts and preferences
-- [Localization](localization.md) - Add or edit translations for your language
+- [Instalación y actualización](installation.md)
+- [Uso y atajos de teclado](usage.md)
+- [Configuración](Configuration.md)
+- [Cuentas de correo](Features/ACCOUNTS.md)
 
-## Core Features
+## Conectar servicios
 
-Buzón is packed with features to make email management in the terminal a breeze:
+- [Gmail y Google Workspace](setup-guides/gmail.md)
+- [Outlook y Microsoft 365](setup-guides/outlook.md)
+- [iCloud Mail](setup-guides/icloud.md)
+- [Google Chat](setup-guides/google-chat.md)
+- [Reescritura con IA](setup-guides/ai-rewrite.md)
 
-- [Email Management](Features/EMAIL_MANAGEMENT.md) - Read, reply, delete, and archive emails.
-- [Composing](Features/COMPOSING.md) - Write emails in Markdown with rich formatting support.
-- [Account Management](Features/ACCOUNTS.md) - Seamlessly manage multiple accounts.
-- [Contacts](Features/CONTACTS.md) - Keep your contacts organized and easily accessible.
-- [Drafts](Features/DRAFTS.md) - Save unfinished emails and pick them up later.
-- [UI](Features/UI.md) - A responsive, tabbed interface with color-coding and clear focus management.
-- [Advanced](Features/ADVANCED.md) - GitHub release updates and smart image rendering.
-- [CLI](Features/CLI.md) - Send emails and manage accounts from the command line.
-- [AI Agents](Features/AI_AGENTS.md) - Let AI coding agents send emails through Buzón.
-- [AI Rewrite](setup-guides/ai-rewrite.md) - Rewrite email drafts using your favorite AI models.
-- [Plugins](Features/Plugins.md) - Extend Buzón with Lua plugins.
+## Correo e interfaz
 
-### Image & Hyperlink Support
+- [Gestión de correo](Features/EMAIL_MANAGEMENT.md), [redacción](Features/COMPOSING.md), [borradores](Features/DRAFTS.md) y [contactos](Features/CONTACTS.md)
+- [Interfaz](Features/UI.md), [atajos configurables](Features/Keybinds.md), [temas](Features/Themes.md) y [corrector ortográfico](Features/Spellcheck.md)
+- [Conversaciones](Features/THREADED_VIEW.md), [vista dividida](Features/SPLIT_VIEW.md), [imágenes](Features/Images.md) y [enlaces](Features/Hyperlinks.md)
+- [Invitaciones de calendario](Features/CALENDAR.md)
 
-- [Image Protocol Compatibility](Features/Images.md)
-- [Hyperlink Compatibility](Features/Hyperlinks.md)
+## Herramientas y seguridad
 
----
+- [Referencia de comandos](Features/CLI.md), [daemon](Features/DAEMON.md) y [funciones avanzadas](Features/ADVANCED.md)
+- [Cifrado local](Features/Encryption.md), [PGP](Features/PGP.md), [S/MIME](Features/SMIME.md) y [comando de contraseña](Features/PassCmd.md)
+- [Plugins](Features/Plugins.md), [catálogo de plugins](marketplace.md) e [integración con agentes de IA](Features/AI_AGENTS.md)
 
-Join the community and contribute on [GitHub](https://github.com/dcaceresc/buzon)!
+## Desarrollo
+
+- [Traducciones](localization.md)
+- [Parches por correo](for-developers/patch-email.md)
+- [Bloques de código en el lector](for-developers/code-blocks.md)

@@ -1,27 +1,7 @@
-# Contact Management
+# Contactos y listas de correo
 
-Buzón keeps your contacts organized and easily accessible.
+[Documentación](../index.md) · [English](../en/Features/CONTACTS.md)
 
-## Features
+Buzón conserva direcciones de contacto y ofrece sugerencias al escribir destinatarios. Desde **Contactos** puedes revisar, agregar o editar entradas. Usa `buzon contacts export` para exportarlas. Los formatos y opciones están en la [referencia de comandos](CLI.md#buzon-contacts-export).
 
-- **📇 Automatic Contact Saving**: Email addresses are automatically saved from emails you receive and send.
-- **🔍 Smart Search**: Fuzzy search through your contacts while composing.
-- **⚡ Quick Autocomplete**: Contact suggestions appear as you type in the "To" field.
-- **💾 Persistent Storage**: Contacts are saved locally for offline access.
-
-## Mailing Lists
-
-You can easily define mailing lists to send emails to the same multiple recipients. These are added directly to your `~/.config/buzon/config.json`.
-
-```json
-{
-  "mailing_lists": [
-    {
-      "name": "Team",
-      "addresses": ["alice@example.com", "bob@example.com"]
-    }
-  ]
-}
-```
-
-Once defined, you can just type the name of your mailing list (e.g., `Team`) in the "To" field and hit `Tab` or `Enter` to auto-complete the list of addresses.
+Las listas de correo agrupan varias direcciones bajo un mismo nombre. Pueden crearse y editarse desde su sección de configuración. En el redactor, selecciona la lista para incorporar sus destinatarios.

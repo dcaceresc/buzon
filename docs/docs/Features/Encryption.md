@@ -1,66 +1,19 @@
-# Encryption
+# Cifrado de datos locales
 
-Buzón supports optional full-disk encryption of all local data using a password you choose. The password is never stored anywhere — not on disk, not in the OS keyring, not in environment variables. You enter it each time you open buzon.
+[Documentación](../index.md) · [English](../en/Features/Encryption.md)
 
-## Architecture
+El cifrado de la aplicación protege los archivos locales de Buzón con la contraseña que eliges. La contraseña se pide al abrir la aplicación.
 
-```mermaid
-flowchart TD
-    subgraph LOCK["Startup"]
-        UI["Lock Screen UI"]
-    end
+## Activar y desbloquear
 
-    subgraph VAULT["go-secretbox Vault"]
-        PWD["User Password"]
-        ARG["Argon2id KDF"]
-        KEY["AES-256-GCM Key"]
-        META["secure.meta"]
-    end
+1. Abre **Configuración → Cifrado de la aplicación**.
+2. Introduce una contraseña, confírmala y activa el cifrado.
+3. Al volver a abrir Buzón, escribe la contraseña en la pantalla de bloqueo y pulsa `Enter`.
 
-    subgraph DATA["Protected Local Data"]
-        CFG["~/.config/buzon/config.json"]
-        CACHE["Per-folder email cache"]
-        FCACHE["folder_cache.json"]
-    end
+El mecanismo usa [go-secretbox](https://github.com/floatpane/go-secretbox), Argon2id y AES-256-GCM. Los metadatos se guardan en `secure.meta`. La contraseña protege la configuración y la caché en disco, que se descifran durante la sesión.
 
-    UI -->|"Enter password"| PWD
-    PWD --> ARG
-    ARG --> KEY
-    KEY -->|"decrypt"| META
-    META -->|"derive file keys"| CFG
-    META -->|"derive file keys"| CACHE
-    META -->|"derive file keys"| FCACHE
-    CFG -->|"account passwords"| KR[(OS Keyring)]
-```
+## Desactivar
 
-Encryption is powered by [**go-secretbox**](https://github.com/floatpane/go-secretbox). Full specification and technical details are at [secretbox.floatpane.com](https://secretbox.floatpane.com).
+Abre **Configuración → Cifrado de la aplicación** y confirma la desactivación. Buzón vuelve a guardar los archivos como JSON sin cifrar, devuelve las contraseñas de correo al llavero y quita `secure.meta`.
 
-## Enabling Encryption
-
-1. Open **Settings** from the main menu.
-2. Select **App Encryption**.
-3. Enter a password and confirm it.
-4. Press **Enable Encryption**.
-
-All existing data files will be encrypted immediately. On next launch, buzon will prompt for your password before showing anything.
-
-## Unlocking Buzón
-
-When encryption is enabled, buzon shows a lock screen on startup: the Buzón logo above a card titled **Buzón is locked** with a password field, and `enter: unlock • ctrl+c: quit` along the bottom.
-
-Enter your password to decrypt and proceed. If the password is wrong, you'll see an error under the card and can try again.
-
-## Disabling Encryption
-
-1. Open **Settings** from the main menu.
-2. Select **App Encryption** and press `enter` to turn encryption off.
-3. Confirm with **y** when asked **Disable encryption?**
-
-All files will be decrypted back to plain JSON, account passwords will be restored to the OS keyring, and the `secure.meta` file will be removed.
-
-## Important Notes
-
-- **If you forget your password, your data cannot be recovered.** There is no reset mechanism.
-- The encryption protects data at rest. Once unlocked, data is decrypted in memory for the session.
-- PGP keys and S/MIME certificates referenced by path in your config are not encrypted by buzon (they are external files managed by you).
-- OAuth2 tokens are managed separately and are not covered by this encryption.
+La contraseña de cifrado requiere mantenerse disponible para recuperar los datos. Las claves y certificados externos de PGP y S/MIME, así como los tokens OAuth, se gestionan por separado.

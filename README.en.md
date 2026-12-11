@@ -10,7 +10,7 @@ Buzón is a terminal email client built in Go with Bubble Tea. It is a fork of [
 
 ## Install
 
-Use the Go version in [go.mod](go.mod) and a C compiler. On Linux, you also need the PC/SC headers. See the [installation guide](docs/docs/installation.md) for platform prerequisites.
+Use the Go version in [go.mod](go.mod) and a C compiler. On Linux, you also need the PC/SC headers. See the [installation guide](docs/docs/en/installation.md) for platform prerequisites.
 
 ```sh
 go install github.com/dcaceresc/buzon@latest
@@ -37,11 +37,12 @@ When you open Buzón inside Herdr 0.6.9 or later, it uses the session's `done` s
 
 ## Google Chat
 
-Open **Google Chat** to follow the guided OAuth client setup and connect your account. The [Google Chat setup guide (Spanish)](docs/docs/setup-guides/google-chat.md) also lists the required scopes.
+Open **Google Chat** to follow the guided OAuth client setup and connect your account. The [Google Chat setup guide](docs/docs/en/setup-guides/google-chat.md) also lists the required scopes.
 
 ## Documentation and license
 
-- [Usage and shortcuts](docs/docs/usage.md)
-- [Account configuration](docs/docs/Configuration.md)
+- [English documentation](docs/docs/en/index.md) · [Documentación en español](docs/docs/index.md)
+- [Usage and shortcuts](docs/docs/en/usage.md)
+- [Account configuration](docs/docs/en/Configuration.md)
 - [Developing and contributing](CONTRIBUTING.md)
 - [MIT license and original copyright notice](LICENSE)
