@@ -181,7 +181,7 @@ func (s *Service) RememberAccount() error {
 func (s *Service) storeAuthorization(ctx context.Context, token *oauth2.Token, profile Account) error {
 	scope, _ := token.Extra("scope").(string)
 	granted := strings.Fields(scope)
-	if !slices.Contains(granted, scopeSpaces) || !slices.Contains(granted, scopeMessages) {
+	if (!slices.Contains(granted, scopeSpaces) && !slices.Contains(granted, scopeManageSpaces)) || (!slices.Contains(granted, scopeMessages) && !slices.Contains(granted, scopeManageMessages)) {
 		return ErrScope
 	}
 	if profile.Subject == "" || len(profile.Subject) > 255 {

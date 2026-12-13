@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os/exec"
 	"runtime"
-	"slices"
 	"strings"
 	"time"
 
@@ -34,16 +33,6 @@ func (s *Service) Authorize(viewCtx context.Context, returnText string) error {
 }
 
 func (s *Service) AuthorizeEmail(viewCtx context.Context, returnText, email string) error {
-	return s.authorizeEmail(viewCtx, returnText, email, false)
-}
-
-// AuthorizeReactions requests permission to add emoji reactions for the
-// currently linked account. Reading Chat keeps using the existing grant.
-func (s *Service) AuthorizeReactions(viewCtx context.Context, returnText string) error {
-	return s.authorizeEmail(viewCtx, returnText, s.account.Email, true)
-}
-
-func (s *Service) authorizeEmail(viewCtx context.Context, returnText, email string, requireReactions bool) error {
 	ctx, cancel := context.WithTimeout(viewCtx, 5*time.Minute)
 	defer cancel()
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
@@ -52,9 +41,6 @@ func (s *Service) authorizeEmail(viewCtx context.Context, returnText, email stri
 	}
 
 	cfg := s.config
-	if requireReactions || s.CanReact() {
-		cfg.Scopes = append(slices.Clone(cfg.Scopes), scopeReact)
-	}
 	cfg.RedirectURL = "http://" + listener.Addr().String() + "/callback"
 	state, verifier := oauth2.GenerateVerifier(), oauth2.GenerateVerifier()
 	results := make(chan callbackResult, 1)
@@ -99,9 +85,6 @@ func (s *Service) authorizeEmail(viewCtx context.Context, returnText, email stri
 		}
 		if token.RefreshToken == "" {
 			return ErrAccess
-		}
-		if scope, _ := token.Extra("scope").(string); requireReactions && !hasReactionScope(strings.Fields(scope)) {
-			return ErrScope
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()

@@ -105,13 +105,18 @@ func (m *GoogleChat) changeChatAccount(authorize bool, load func(context.Context
 				m.err = err
 				return nil
 			}
-			return m.activateChatAccount(service)
+			cmd := m.activateChatAccount(service)
+			if !authorize && m.shouldRenew(service) {
+				return m.authorize()
+			}
+			return cmd
 		}}
 	}
 }
 
 func (m *GoogleChat) activateChatAccount(service *googlechat.Service) tea.Cmd {
 	m.closeMessageSearch()
+	m.searchOptions = googlechat.SearchOptions{}
 	m.closeReactionPeople()
 	m.unreadOnly = false
 	m.stopWatch()
@@ -127,7 +132,13 @@ func (m *GoogleChat) activateChatAccount(service *googlechat.Service) tea.Cmd {
 		m.drafts = make(map[string]chatDraft)
 	}
 	m.service, m.room, m.self = service, nil, ""
+	m.thread, m.threadNext, m.quote = "", "", nil
+	m.actionStatus = ""
 	m.pendingChatEmail = ""
+	m.filter.Reset()
+	m.filtering = false
+	m.replying = false
+	m.focusCompose(chatConversationList)
 	if account := service.Account(); service.Connected() {
 		i := slices.IndexFunc(m.linkedChatAccounts, func(a googlechat.Account) bool { return a.ID == account.ID })
 		if i < 0 {
@@ -152,4 +163,10 @@ func (m *GoogleChat) activateChatAccount(service *googlechat.Service) tea.Cmd {
 		return m.loadSpaces("")
 	}
 	return nil
+}
+
+func (m *GoogleChat) SetRenewedAccounts(accounts map[string]bool) { m.renewedAccounts = accounts }
+
+func (m *GoogleChat) shouldRenew(service *googlechat.Service) bool {
+	return m.renewedAccounts != nil && !m.renewedAccounts[service.Account().ID] && service.NeedsAuthorization()
 }

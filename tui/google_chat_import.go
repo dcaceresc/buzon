@@ -130,10 +130,11 @@ func (m *GoogleChat) importChatGIF(dialog *chatAttachmentDialog, download func(c
 			}
 			m.importedGIFs[path] = struct{}{}
 			m.importedGIFData[path] = data
-			draft := m.drafts[room]
+			draft := m.drafts[m.draftSlot(room)]
 			draft.files = append(draft.files, path)
+			m.attachmentCursor = len(draft.files) - 1
 			draft.requestID = ""
-			m.drafts[room] = draft
+			m.drafts[m.draftSlot(room)] = draft
 			m.attachmentDialog, m.sendError = nil, nil
 			return m.debounceChatDraft()
 		}}

@@ -39,15 +39,16 @@ var (
 )
 
 const (
-	keyringService = "buzon-google-chat"
-	scopeEmail     = "https://www.googleapis.com/auth/userinfo.email"
-	scopeSpaces    = "https://www.googleapis.com/auth/chat.spaces.readonly"
-	scopeMessages  = "https://www.googleapis.com/auth/chat.messages.readonly"
-	scopeMembers   = "https://www.googleapis.com/auth/chat.memberships.readonly"
-	scopeSend      = "https://www.googleapis.com/auth/chat.messages.create"
-	scopeReact     = "https://www.googleapis.com/auth/chat.messages.reactions.create"
-	chatAPI        = "https://chat.googleapis.com/v1/"
-	userInfoAPI    = "https://openidconnect.googleapis.com/v1/userinfo"
+	keyringService       = "buzon-google-chat"
+	scopeEmail           = "https://www.googleapis.com/auth/userinfo.email"
+	scopeSpaces          = "https://www.googleapis.com/auth/chat.spaces.readonly"
+	scopeMessages        = "https://www.googleapis.com/auth/chat.messages.readonly"
+	scopeMembers         = "https://www.googleapis.com/auth/chat.memberships.readonly"
+	scopeSend            = "https://www.googleapis.com/auth/chat.messages.create"
+	scopeManageReactions = "https://www.googleapis.com/auth/chat.messages.reactions"
+	scopeReact           = "https://www.googleapis.com/auth/chat.messages.reactions.create"
+	chatAPI              = "https://chat.googleapis.com/v1/"
+	userInfoAPI          = "https://openidconnect.googleapis.com/v1/userinfo"
 )
 
 type Service struct {
@@ -88,11 +89,12 @@ func (e *ResponseError) Diagnostic() string {
 }
 
 type Space struct {
-	Name           string
-	DisplayName    string
-	SpaceType      string
-	LastActiveTime time.Time
-	Peer           User `json:"-"`
+	Name                string
+	DisplayName         string
+	SpaceType           string
+	SpaceThreadingState string
+	LastActiveTime      time.Time
+	Peer                User `json:"-"`
 }
 
 type User struct {
@@ -102,14 +104,20 @@ type User struct {
 }
 
 type Message struct {
-	Name         string
-	Text         string
-	CreateTime   time.Time
-	Sender       User
-	LocalAuthor  bool              `json:"-"`
-	Attachments  []Attachment      `json:"attachment,omitempty"`
-	AttachedGIFs []AttachedGIF     `json:"attachedGifs,omitempty"`
-	Reactions    []ReactionSummary `json:"emojiReactionSummaries,omitempty"`
+	Name           string
+	Text           string
+	CreateTime     time.Time
+	LastUpdateTime time.Time
+	DeleteTime     time.Time
+	FormattedText  string
+	Thread         Thread
+	ThreadedReply  bool   `json:"threadReply,omitempty"`
+	QuotedMessage  *Quote `json:"quotedMessageMetadata"`
+	Sender         User
+	LocalAuthor    bool              `json:"-"`
+	Attachments    []Attachment      `json:"attachment,omitempty"`
+	AttachedGIFs   []AttachedGIF     `json:"attachedGifs,omitempty"`
+	Reactions      []ReactionSummary `json:"emojiReactionSummaries,omitempty"`
 }
 
 type ReactionSummary struct {
@@ -167,13 +175,16 @@ func openClient(path string) (*Service, error) {
 	s := &Service{path: path, config: oauth2.Config{
 		ClientID:     file.Installed.ID,
 		ClientSecret: file.Installed.Secret,
-		Scopes:       []string{"openid", scopeSpaces, scopeMessages, scopeMembers, scopeSend, scopeEmail},
+		Scopes:       []string{"openid", scopeEmail, scopeManageMessages, scopeManageSpaces, scopeManageMembers, scopeDeleteSpace, scopeReadState, scopeSections, scopeAvailability},
 		Endpoint: oauth2.Endpoint{
 			AuthURL:   "https://accounts.google.com/o/oauth2/v2/auth",
 			TokenURL:  "https://oauth2.googleapis.com/token",
 			AuthStyle: oauth2.AuthStyleInParams,
 		},
 	}}
+	if PreviewEnabled() {
+		s.config.Scopes = append(s.config.Scopes, scopeSpaceSettings, scopeCustomEmoji)
+	}
 	return s, nil
 }
 
@@ -204,6 +215,9 @@ func (s *Service) NeedsAuthorization() bool {
 		if scope == scopeEmail {
 			continue // Existing authorized accounts can keep their current grant.
 		}
+		if scope == scopeReact && s.CanReact() {
+			continue
+		}
 		if !slices.Contains(s.scopes, scope) {
 			return true
 		}
@@ -211,8 +225,12 @@ func (s *Service) NeedsAuthorization() bool {
 	return false
 }
 
+func (s *Service) hasScope(scope string) bool {
+	return s.Connected() && slices.Contains(s.scopes, scope)
+}
+
 func (s *Service) CanSend() bool {
-	return s.Connected() && slices.Contains(s.scopes, scopeSend)
+	return s.Connected() && (s.hasScope(scopeSend) || s.hasScope(scopeManageMessages))
 }
 
 func (s *Service) CanReact() bool {
@@ -220,7 +238,7 @@ func (s *Service) CanReact() bool {
 }
 
 func hasReactionScope(scopes []string) bool {
-	for _, scope := range []string{scopeReact, "https://www.googleapis.com/auth/chat.messages.reactions", "https://www.googleapis.com/auth/chat.messages"} {
+	for _, scope := range []string{scopeReact, scopeManageReactions, scopeManageMessages} {
 		if slices.Contains(scopes, scope) {
 			return true
 		}
@@ -356,8 +374,28 @@ func (s *Service) listMessages(ctx context.Context, space, page string, query ur
 
 // SendMessage posts a message in the selected conversation. The caller
 // supplies a stable request ID when retrying the same message.
+type Thread struct {
+	Name string `json:"name"`
+}
+type Quote struct {
+	Name           string    `json:"name"`
+	LastUpdateTime time.Time `json:"lastUpdateTime"`
+	Type           string    `json:"quoteType,omitempty"`
+	Snapshot       *struct {
+		Text   string
+		Sender string
+	} `json:"quotedMessageSnapshot,omitempty"`
+}
+type MessageDestination struct {
+	Thread string
+	Quote  *Quote
+}
+
 func (s *Service) SendMessage(ctx context.Context, space, text, requestID string, refs ...AttachmentDataRef) (Message, error) {
-	if !spaceName.MatchString(space) || (strings.TrimSpace(text) == "" && len(refs) == 0) || requestID == "" {
+	return s.SendTo(ctx, space, text, requestID, MessageDestination{}, refs...)
+}
+func (s *Service) SendTo(ctx context.Context, space, text, requestID string, destination MessageDestination, refs ...AttachmentDataRef) (Message, error) {
+	if !spaceName.MatchString(space) || (strings.TrimSpace(text) == "" && len(refs) == 0 && destination.Quote == nil) || requestID == "" {
 		return Message{}, ErrNetwork
 	}
 	type uploadedAttachment struct {
@@ -370,10 +408,22 @@ func (s *Service) SendMessage(ctx context.Context, space, text, requestID string
 		}
 		attachments = append(attachments, uploadedAttachment{Data: ref})
 	}
+	var thread *Thread
+	if destination.Thread != "" {
+		if !threadName.MatchString(destination.Thread) || !strings.HasPrefix(destination.Thread, space+"/threads/") {
+			return Message{}, ErrRejected
+		}
+		thread = &Thread{Name: destination.Thread}
+	}
+	if destination.Quote != nil && (MessageSpace(destination.Quote.Name) == "" || destination.Quote.LastUpdateTime.IsZero()) {
+		return Message{}, ErrRejected
+	}
 	body, err := json.Marshal(struct {
+		Thread      *Thread              `json:"thread,omitempty"`
+		Quote       *Quote               `json:"quotedMessageMetadata,omitempty"`
 		Text        string               `json:"text,omitempty"`
 		Attachments []uploadedAttachment `json:"attachment,omitempty"`
-	}{Text: text, Attachments: attachments})
+	}{Thread: thread, Quote: destination.Quote, Text: text, Attachments: attachments})
 	if err != nil {
 		return Message{}, ErrNetwork
 	}
@@ -382,6 +432,9 @@ func (s *Service) SendMessage(ctx context.Context, space, text, requestID string
 	}
 	var message Message
 	query := url.Values{"requestId": {requestID}}
+	if thread != nil {
+		query.Set("messageReplyOption", "REPLY_MESSAGE_OR_FAIL")
+	}
 	err = s.request(ctx, http.MethodPost, chatAPI+space+"/messages?"+query.Encode(), body, &message)
 	return message, err
 }
@@ -398,6 +451,9 @@ func (s *Service) get(ctx context.Context, path, page string, query url.Values, 
 }
 
 func (s *Service) request(ctx context.Context, method, target string, body []byte, result any) error {
+	if !s.Connected() {
+		return ErrAccess
+	}
 	request, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(body))
 	if err != nil {
 		return ErrNetwork
@@ -414,12 +470,12 @@ func (s *Service) request(ctx context.Context, method, target string, body []byt
 		return ErrNetwork
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		failure := parseResponseError(resp.StatusCode, resp.Body)
 		failure.RetryAfter = retryAfter(resp.Header.Get("Retry-After"), time.Now())
 		return failure
 	}
-	if json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(result) != nil {
+	if result != nil && json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(result) != nil {
 		return ErrNetwork
 	}
 	return nil

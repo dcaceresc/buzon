@@ -70,6 +70,9 @@ func (m *Model) routeHover(x, y int) bool {
 	if m.palette.IsOpen() {
 		return m.palette.Hover(x, y) || changed
 	}
+	if m.chat != nil {
+		return m.chat.Hover(x, y) || changed
+	}
 	if h, ok := m.current.(tui.Hoverer); ok {
 		return h.Hover(x, y) || changed
 	}
@@ -86,6 +89,9 @@ func (m *Model) hidePointer() {
 	m.pointerX, m.pointerY = -1, -1
 	if m.palette.IsOpen() {
 		m.palette.Hover(-1, -1)
+	}
+	if m.chat != nil {
+		m.chat.Hover(-1, -1)
 	}
 	leave(m.current)
 }
@@ -107,7 +113,14 @@ func leave(view tea.Model) {
 // the view there) drops any hover it kept from before.
 func (m *Model) rehover() {
 	if !m.pointerKnown || m.palette.IsOpen() || m.pointerOnToast() {
+		if m.chat != nil {
+			m.chat.Hover(-1, -1)
+		}
 		leave(m.current)
+		return
+	}
+	if m.chat != nil {
+		m.chat.Hover(m.pointerX, m.pointerY)
 		return
 	}
 	if h, ok := m.current.(tui.Hoverer); ok {
@@ -130,6 +143,9 @@ func (m *Model) pointerShape() string {
 	}
 	if m.palette.IsOpen() {
 		return m.palette.PointerShape()
+	}
+	if m.chat != nil {
+		return m.chat.PointerShape()
 	}
 	if s, ok := m.current.(tui.PointerShaper); ok {
 		return s.PointerShape()

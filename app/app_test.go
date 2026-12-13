@@ -122,7 +122,7 @@ func TestChatCapturesMouseWithoutAnExplicitPreference(t *testing.T) {
 	t.Cleanup(m.closeGoogleChat)
 
 	setMouse(t, nil)
-	if mode := m.View().MouseMode; mode != tea.MouseModeCellMotion {
+	if mode := m.View().MouseMode; mode != tea.MouseModeAllMotion {
 		t.Fatalf("Chat with unset mouse preference uses mode %v", mode)
 	}
 	disabled := false

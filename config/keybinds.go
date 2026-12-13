@@ -28,6 +28,7 @@ type KeybindsConfig struct {
 	Composer ComposerKeys `json:"composer"`
 	Folder   FolderKeys   `json:"folder"`
 	Drafts   DraftsKeys   `json:"drafts"`
+	Chat     ChatKeys     `json:"chat"`
 }
 
 type GlobalKeys struct {
@@ -91,6 +92,22 @@ type FolderKeys struct {
 type DraftsKeys struct {
 	Open   string `json:"open"`
 	Delete string `json:"delete"`
+}
+
+type ChatKeys struct {
+	NewConversation string `json:"new_conversation"`
+	NewGroup        string `json:"new_group"`
+	NewSpace        string `json:"new_space"`
+	OpenThread      string `json:"open_thread"`
+	Quote           string `json:"quote"`
+	Edit            string `json:"edit"`
+	React           string `json:"react"`
+	ReactionPeople  string `json:"reaction_people"`
+	MarkUnread      string `json:"mark_unread"`
+	Attach          string `json:"attach"`
+	Emoji           string `json:"emoji"`
+	Mention         string `json:"mention"`
+	Send            string `json:"send"`
 }
 
 func defaultKeybinds() KeybindsConfig {
@@ -167,6 +184,16 @@ func ValidateKeybinds(kb KeybindsConfig) []string {
 			// "tab" with next_field and spell_dismiss reusing "esc" with cancel
 			// are deliberate: the spellcheck popup intercepts before those handlers.
 		},
+		"chat_list": {"new_conversation": kb.Chat.NewConversation, "new_group": kb.Chat.NewGroup, "new_space": kb.Chat.NewSpace},
+		"chat_history": {
+			"open_thread":     kb.Chat.OpenThread,
+			"quote":           kb.Chat.Quote,
+			"edit":            kb.Chat.Edit,
+			"react":           kb.Chat.React,
+			"reaction_people": kb.Chat.ReactionPeople,
+			"mark_unread":     kb.Chat.MarkUnread,
+		},
+		"chat_composer": {"attach": kb.Chat.Attach, "emoji": kb.Chat.Emoji, "mention": kb.Chat.Mention, "send": kb.Chat.Send},
 		"folder": {
 			"next_folder":   kb.Folder.NextFolder,
 			"prev_folder":   kb.Folder.PrevFolder,

@@ -22,18 +22,22 @@ func (m *GoogleChat) FindConversation() tea.Cmd {
 }
 
 func (m *GoogleChat) conversationPalette() tea.Cmd {
-	spaces := m.visibleSpaces()
-	commands := make([]PaletteCommand, 0, len(spaces)+1)
-	for _, space := range spaces {
+	rows := m.conversationRows()
+	commands := make([]PaletteCommand, 0, len(rows)+1)
+	for _, row := range rows {
+		label := m.spaceLabel(row.space)
+		if row.thread != "" {
+			label = chatThreadIcon + " " + row.title + " · " + label
+		}
 		commands = append(commands, PaletteCommand{
-			Title: m.spaceLabel(space),
+			Title: label,
 			Action: func() tea.Msg {
 				return GoogleChatResult{view: m, apply: func() tea.Cmd {
 					if m.loading || m.sending || m.attachmentDialog != nil {
 						return nil
 					}
-					for i, current := range m.visibleSpaces() {
-						if current.Name == space.Name {
+					for i, current := range m.conversationRows() {
+						if current.key() == row.key() {
 							m.selected = i
 							return m.openSpace()
 						}

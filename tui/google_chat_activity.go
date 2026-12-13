@@ -12,8 +12,9 @@ import (
 type chatActivityKey struct{ account, space string }
 
 type ChatActivity struct {
-	newest map[chatActivityKey]time.Time
-	read   map[chatActivityKey]time.Time
+	newest      map[chatActivityKey]time.Time
+	read        map[chatActivityKey]time.Time
+	openThreads map[chatActivityKey][]chatConversationRow
 }
 
 func (a *ChatActivity) Add(notices []googlechat.Notification) {
@@ -28,7 +29,15 @@ func (a *ChatActivity) Add(notices []googlechat.Notification) {
 	}
 }
 
-func (m *GoogleChat) SetActivity(activity *ChatActivity) { m.activity = activity }
+func (m *GoogleChat) SetActivity(activity *ChatActivity) {
+	m.activity = activity
+	if activity != nil {
+		if activity.openThreads == nil {
+			activity.openThreads = make(map[chatActivityKey][]chatConversationRow)
+		}
+		m.openThreads = activity.openThreads
+	}
+}
 
 func (m *GoogleChat) activityKey(space string) chatActivityKey {
 	if m.service != nil {
@@ -42,43 +51,34 @@ func (m *GoogleChat) unread(space string) bool {
 	return m.activity != nil && m.activity.newest[key].After(m.activity.read[key])
 }
 
-func (m *GoogleChat) visibleSpaces() []googlechat.Space {
-	if !m.unreadOnly {
-		return m.spaces.Items
-	}
-	var result []googlechat.Space
-	for _, space := range m.spaces.Items {
-		if m.unread(space.Name) {
-			result = append(result, space)
-		}
-	}
-	return result
-}
-
 func (m *GoogleChat) selectedSpaceName() string {
-	if spaces := m.visibleSpaces(); m.selected >= 0 && m.selected < len(spaces) {
-		return spaces[m.selected].Name
+	if rows := m.conversationRows(); m.selected >= 0 && m.selected < len(rows) {
+		return rows[m.selected].space.Name
 	}
 	return ""
 }
 
 func (m *GoogleChat) restoreSpaceSelection(name string) {
-	m.selected = max(0, slices.IndexFunc(m.visibleSpaces(), func(space googlechat.Space) bool {
-		return space.Name == name
-	}))
+	rows := m.conversationRows()
+	index := slices.IndexFunc(rows, func(row chatConversationRow) bool { return row.key() == name })
+	if index < 0 && m.room != nil && m.thread != "" && name == m.thread {
+		index = slices.IndexFunc(rows, func(row chatConversationRow) bool { return row.key() == m.room.Name })
+	}
+	m.selected = max(0, index)
+}
+
+func (m *GoogleChat) lastActivity(space googlechat.Space) time.Time {
+	if m.activity != nil {
+		if incoming := m.activity.newest[m.activityKey(space.Name)]; incoming.After(space.LastActiveTime) {
+			return incoming
+		}
+	}
+	return space.LastActiveTime
 }
 
 func (m *GoogleChat) sortSpaces() {
-	active := func(space googlechat.Space) time.Time {
-		if m.activity != nil {
-			if incoming := m.activity.newest[m.activityKey(space.Name)]; incoming.After(space.LastActiveTime) {
-				return incoming
-			}
-		}
-		return space.LastActiveTime
-	}
 	slices.SortStableFunc(m.spaces.Items, func(a, b googlechat.Space) int {
-		return active(b).Compare(active(a))
+		return m.lastActivity(b).Compare(m.lastActivity(a))
 	})
 }
 
@@ -100,7 +100,7 @@ func mergeChatSpaces(existing, incoming []googlechat.Space) []googlechat.Space {
 }
 
 func (m *GoogleChat) ApplyActivity(notices []googlechat.Notification) tea.Cmd {
-	selected := m.selectedSpaceName()
+	selected := m.selectedConversationName()
 	if m.activity != nil {
 		m.activity.Add(notices)
 	}
@@ -111,7 +111,7 @@ func (m *GoogleChat) ApplyActivity(notices []googlechat.Notification) tea.Cmd {
 }
 
 func (m *GoogleChat) toggleUnread() tea.Cmd {
-	selected := m.selectedSpaceName()
+	selected := m.selectedConversationName()
 	m.unreadOnly = !m.unreadOnly
 	m.restoreSpaceSelection(selected)
 	m.focusCompose(chatConversationList)
@@ -147,7 +147,7 @@ func (m *GoogleChat) loadUnreadSpaces() tea.Cmd {
 		}
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			if m.service == service {
-				selected := m.selectedSpaceName()
+				selected := m.selectedConversationName()
 				m.spaces.Items = mergeChatSpaces(m.spaces.Items, spaces)
 				m.sortSpaces()
 				m.restoreSpaceSelection(selected)
@@ -158,12 +158,15 @@ func (m *GoogleChat) loadUnreadSpaces() tea.Cmd {
 }
 
 func (m *GoogleChat) readVisibleHistory() {
-	if m.activity == nil || m.room == nil || m.loading || m.err != nil || m.composeFocus != chatHistoryFocus {
+	if m.actionBusy || m.activity == nil || m.room == nil || m.loading || m.err != nil || m.composeFocus != chatHistoryFocus {
 		return
 	}
-	selected := m.selectedSpaceName()
+	selected := m.selectedConversationName()
 	key := m.activityKey(m.room.Name)
 	read := m.activity.read[key]
+	if m.thread != "" && m.service != nil {
+		read = m.readSync.confirmed[chatReadTarget{m.service.Account().ID, m.room.Name, m.thread}]
+	}
 	top := m.body.YOffset()
 	bottom := top + m.body.Height()
 	visible := make(map[string]bool)
@@ -176,14 +179,19 @@ func (m *GoogleChat) readVisibleHistory() {
 		}
 		visible[item.key.message] = true
 	}
+	var latest time.Time
 	for _, msg := range m.messages.Items {
 		if visible[msg.Name] && msg.CreateTime.After(read) && (m.readLimit.IsZero() || !msg.CreateTime.After(m.readLimit)) {
 			read = msg.CreateTime
+			latest = read
 		}
 	}
 	if m.activity.read == nil {
 		m.activity.read = make(map[chatActivityKey]time.Time)
 	}
-	m.activity.read[key] = read
+	if m.thread == "" {
+		m.activity.read[key] = read
+	}
+	m.enqueueChatRead(latest)
 	m.restoreSpaceSelection(selected)
 }

@@ -75,15 +75,27 @@ func (m *GoogleChat) chatTabSpans() (int, []inboxTabSpan) {
 	count := min(len(m.accountTabs), max(1, (m.width+1)/(inboxTabMinLabel+3)))
 	first := min(max(0, active-count+1), len(m.accountTabs)-count)
 	labels := make([]string, count)
+	counts := make([]string, count)
+	unread := make(map[string]int)
+	if m.activity != nil {
+		for key, latest := range m.activity.newest {
+			if latest.After(m.activity.read[key]) {
+				unread[key.account]++
+			}
+		}
+	}
 	limit := 0
 	for i, tab := range m.accountTabs[first : first+count] {
 		labels[i] = tab.label
+		if n := unread[tab.id]; tab.id != "" && n > 0 {
+			counts[i] = inboxCount(n)
+		}
 		limit = max(limit, ansi.StringWidth(tab.label))
 	}
 	if count == 1 {
 		limit = min(limit, max(0, m.width-2))
 	}
-	return first, layoutAccountTabs(labels, make([]string, count), limit, m.width)
+	return first, layoutAccountTabs(labels, counts, limit, m.width)
 }
 
 func (m *GoogleChat) selectChatAccountTab(index int) tea.Cmd {

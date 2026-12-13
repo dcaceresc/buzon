@@ -31,7 +31,7 @@ Usa nombres de tecla como `enter`, `tab`, `esc`, `up` y `down`. Escribe combinac
 }
 ```
 
-Las áreas del archivo son `global`, `inbox`, `email`, `composer`, `folder` y `drafts`. La paleta lista las acciones disponibles en la pantalla actual. La barra de ayuda refleja los cambios y, con [el ratón habilitado](UI.md#mouse-support), los indicadores interactivos ejecutan el mismo atajo al hacer clic.
+Las áreas del archivo son `global`, `inbox`, `email`, `composer`, `folder`, `drafts` y `chat`. La paleta lista las acciones disponibles en la pantalla actual. La barra de ayuda refleja los cambios y, con [el ratón habilitado](UI.md#mouse-support), los indicadores interactivos ejecutan el mismo atajo al hacer clic.
 
 El texto que escribes en un campo tiene prioridad sobre los atajos de letras. Las combinaciones fijas del editor de texto o de la terminal se comportan según su propio contexto. Si dos acciones comparten una tecla en la misma área, revisa la advertencia de Buzón y ajusta alguna de ellas. Para volver a los valores predeterminados, guarda una copia del archivo y renómbralo antes de reiniciar.
 
@@ -51,3 +51,5 @@ Si cambias los atajos globales de navegación, las flechas siguen disponibles do
 ```
 
 Comprueba los conflictos con la paleta y el corrector después de cambiar los atajos. Puedes cambiar también las teclas de sugerencias para conservar el comportamiento esperado.
+
+Para personalizar Chat, añade una sección `chat` con las claves `new_conversation`, `new_group`, `new_space`, `open_thread`, `quote`, `edit`, `react`, `reaction_people`, `mark_unread`, `attach`, `emoji`, `mention`, `send`. Chat comparte las teclas de Correo para responder, reenviar, borrar y abrir adjuntos. Si hay un conflicto en el mismo panel, prevalece el atajo compartido.

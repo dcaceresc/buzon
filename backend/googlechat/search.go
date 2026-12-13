@@ -12,14 +12,44 @@ import (
 )
 
 func (s *Service) SearchMessages(ctx context.Context, text, space, page string) (Page[Message], error) {
+	return s.SearchMessagesWithOptions(ctx, text, space, page, SearchOptions{})
+}
+
+type SearchOptions struct {
+	MentionsMe    bool
+	Sender        string
+	After, Before time.Time
+	HasAttachment bool
+}
+
+func (s *Service) SearchMessagesWithOptions(ctx context.Context, text, space, page string, options SearchOptions) (Page[Message], error) {
 	text = strings.TrimSpace(text)
-	if text == "" || space != "" && !spaceName.MatchString(space) {
+	if text == "" && !options.MentionsMe && options.Sender == "" && options.After.IsZero() && options.Before.IsZero() && !options.HasAttachment || space != "" && !spaceName.MatchString(space) {
 		return Page[Message]{}, ErrRejected
 	}
-	filter := strconv.Quote(text)
-	if space != "" {
-		filter += " AND space.name = " + strconv.Quote(space)
+	var terms []string
+	if text != "" {
+		terms = append(terms, strconv.Quote(text))
 	}
+	if space != "" {
+		terms = append(terms, "space.name = "+strconv.Quote(space))
+	}
+	if options.MentionsMe {
+		terms = append(terms, "annotations.user_mentions.user.name:"+strconv.Quote("users/me"))
+	}
+	if options.Sender != "" {
+		terms = append(terms, "sender.name = "+strconv.Quote("users/"+options.Sender))
+	}
+	if !options.After.IsZero() {
+		terms = append(terms, "create_time > "+strconv.Quote(options.After.UTC().Format(time.RFC3339)))
+	}
+	if !options.Before.IsZero() {
+		terms = append(terms, "create_time < "+strconv.Quote(options.Before.UTC().Format(time.RFC3339)))
+	}
+	if options.HasAttachment {
+		terms = append(terms, "attachment:*")
+	}
+	filter := strings.Join(terms, " AND ")
 	body, err := json.Marshal(map[string]any{"filter": filter, "pageSize": 20, "pageToken": page})
 	if err != nil {
 		return Page[Message]{}, err

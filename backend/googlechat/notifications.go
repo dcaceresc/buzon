@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -42,6 +43,7 @@ type Notification struct {
 	Space     string
 	Message   string
 	Created   time.Time
+	Silent    bool
 }
 
 type notificationRetry struct {
@@ -182,6 +184,18 @@ func (a *notificationAccount) poll(ctx context.Context, accountID string) ([]Not
 			continue
 		}
 		state.retry = notificationRetry{}
+		if len(messages) > 0 && a.service.CanSyncReadState() {
+			if read, err := a.service.ReadState(ctx, space.Name, ""); err == nil {
+				messages = slices.DeleteFunc(messages, func(message Notification) bool { return !message.Created.After(read.LastReadTime) })
+			}
+		}
+		if len(messages) > 0 && PreviewEnabled() {
+			if settings, err := a.service.NotificationSettings(ctx, space.Name); err == nil && (settings.MuteSetting == "MUTED" || settings.NotificationSetting == "OFF") {
+				for i := range messages {
+					messages[i].Silent = true
+				}
+			}
+		}
 		incoming = append(incoming, messages...)
 	}
 	for name := range a.spaces {

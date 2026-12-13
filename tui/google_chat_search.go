@@ -10,9 +10,12 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/dcaceresc/buzon/backend/googlechat"
+	overlay "github.com/floatpane/bubble-overlay"
 )
 
 type chatMessageSearch struct {
+	options  googlechat.SearchOptions
+	mentions bool
 	input    textinput.Model
 	cancel   context.CancelFunc
 	query    string
@@ -33,7 +36,7 @@ func (m *GoogleChat) openMessageSearch() tea.Cmd {
 	input.SetStyles(ThemedTextInputStyles())
 	input.SetVirtualCursor(false)
 	cmd := input.Focus()
-	m.search = &chatMessageSearch{input: input, labels: make(map[string]string)}
+	m.search = &chatMessageSearch{input: input, options: m.searchOptions, labels: make(map[string]string)}
 	for _, space := range m.spaces.Items {
 		m.search.labels[space.Name] = m.spaceTitle(space)
 	}
@@ -63,7 +66,7 @@ func (m *GoogleChat) handleMessageSearch(msg tea.Msg) tea.Cmd {
 			return nil
 		case "enter":
 			text := strings.TrimSpace(s.input.Value())
-			if text == "" || s.loading {
+			if text == "" && !s.mentions && s.options == (googlechat.SearchOptions{}) || s.loading {
 				return nil
 			}
 			if s.query != text || s.err != nil || len(s.results.Items) == 0 {
@@ -108,9 +111,10 @@ func (m *GoogleChat) resetMessageSearch(s *chatMessageSearch) {
 func (m *GoogleChat) fetchMessageSearch(s *chatMessageSearch, query, page string) tea.Cmd {
 	ctx, cancel := context.WithCancel(m.ctx)
 	s.cancel, s.query, s.loading, s.err = cancel, query, true, nil
-	service, scope := m.service, s.space
+	service, scope, options := m.service, s.space, s.options
+	options.MentionsMe = s.mentions
 	return func() tea.Msg {
-		results, err := service.SearchMessages(ctx, query, scope, page)
+		results, err := service.SearchMessagesWithOptions(ctx, query, scope, page, options)
 		return GoogleChatResult{view: m, apply: func() tea.Cmd {
 			if ctx.Err() != nil || m.search != s || m.service != service {
 				return nil
@@ -147,7 +151,7 @@ func (m *GoogleChat) loadSearchSpaceLabels(s *chatMessageSearch, messages []goog
 	for _, msg := range messages {
 		name := googlechat.MessageSpace(msg.Name)
 		if _, known := s.labels[name]; !known && name != "" {
-			s.labels[name] = name
+			s.labels[name] = t("google_chat.group")
 			names = append(names, name)
 		}
 	}
@@ -178,7 +182,7 @@ func (m *GoogleChat) loadSearchSpaceLabels(s *chatMessageSearch, messages []goog
 	}
 }
 
-func (m *GoogleChat) renderMessageSearch() tea.View {
+func (m *GoogleChat) renderMessageSearch(base tea.View) tea.View {
 	s := m.search
 	scope := t("google_chat.search_all")
 	if s.space != "" && m.room != nil {
@@ -187,10 +191,25 @@ func (m *GoogleChat) renderMessageSearch() tea.View {
 	if m.room != nil {
 		scope = "Tab · " + scope
 	}
-	panel := Panel{Title: t("google_chat.search_messages"), Info: scope, Width: m.width, Height: m.height, Focused: true, PadX: 1}
+	w, h := min(searchBoxMaxWidth, m.width), min(m.height, 5+min(searchMaxResults, len(s.results.Items)))
+	panel := Panel{Title: t("google_chat.search_messages"), Info: scope, Width: w, Height: h, Focused: true, PadX: searchPadX}
+	if s.options != (googlechat.SearchOptions{}) {
+		panel.Title = t("google_chat.search_filters")
+	}
+	if s.mentions {
+		panel.Title = t("google_chat.mentions")
+	}
 	x, y, width, height := panel.Inner()
 	s.input.SetWidth(max(1, width))
 	panel.Lines = []string{s.input.View()}
+	if height >= 3 {
+		panel.Lines = []string{"", s.input.View()}
+		y++
+		if len(s.results.Items) > 0 {
+			panel.Dividers = []int{2}
+			panel.Lines = append(panel.Lines, "")
+		}
+	}
 	status := ""
 	switch {
 	case s.loading:
@@ -209,24 +228,24 @@ func (m *GoogleChat) renderMessageSearch() tea.View {
 		msg := s.results.Items[i]
 		sender := chatUserLabel(msg.Sender)
 		if sender == "" {
-			sender = chatText(msg.Sender.Name, false)
+			sender = t("google_chat.unknown_sender")
 		}
 		snippet := strings.Join(strings.Fields(chatText(msg.Text, false)), " ")
 		if snippet == "" && len(chatMessageFiles(msg)) != 0 {
 			snippet = t("google_chat.received_files")
 		}
 		label := fmt.Sprintf("%s · %s · %s · %s", sender, s.labels[googlechat.MessageSpace(msg.Name)], msg.CreateTime.Local().Format("2006-01-02 15:04"), snippet)
-		panel.Lines = append(panel.Lines, paintRow(inboxFit(label, width), width, s.selected == i, false))
+		panel.Lines = append(panel.Lines, paintRow(selectionMarker(s.selected == i)+inboxFit(label, width-1), width, s.selected == i, false))
 	}
-	hint := t("google_chat.search_hint")
+	hint := fmt.Sprintf(t("google_chat.search_hint"), cancelKey())
 	if s.results.Next != "" {
 		hint += " · Ctrl+N " + t("google_chat.more")
 	}
 	panel.Footer = hint
-	result := tea.NewView(panel.Render())
+	result := tea.NewView(overlay.Center(base.Content, panel.Render(), m.width, m.height))
 	if cursor := s.input.Cursor(); cursor != nil && height > 0 && cursor.Position.X < width {
-		cursor.Position.X += x
-		cursor.Position.Y += y
+		cursor.Position.X += x + (m.width-w)/2
+		cursor.Position.Y += y + (m.height-h)/2
 		result.Cursor = cursor
 	}
 	return result

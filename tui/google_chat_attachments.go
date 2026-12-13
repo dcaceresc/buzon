@@ -12,6 +12,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/dcaceresc/buzon/backend/googlechat"
+	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/view"
 )
 
@@ -85,19 +86,20 @@ func (m *GoogleChat) setChatFilePicker(picker tea.Model) {
 func (m *GoogleChat) OpenAttachmentDialog() bool { return m.attachmentDialog != nil }
 
 func (m *GoogleChat) removeChatFile() {
-	m.removeDraftFile(len(m.drafts[m.room.Name].files) - 1)
+	m.removeDraftFile(m.attachmentCursor)
 }
 
 func (m *GoogleChat) removeDraftFile(index int) {
-	draft := m.drafts[m.room.Name]
+	draft := m.drafts[m.draftSlot(m.room.Name)]
 	if index >= 0 && index < len(draft.files) {
 		path := draft.files[index]
 		m.releaseImportedGIF(path)
 		delete(draft.missing, path)
 		draft.files = slices.Delete(draft.files, index, index+1)
+		m.attachmentCursor = min(m.attachmentCursor, max(0, len(draft.files)-1))
 		draft.uploads = draft.uploads[:min(len(draft.uploads), index)]
 		draft.requestID = ""
-		m.drafts[m.room.Name] = draft
+		m.drafts[m.draftSlot(m.room.Name)] = draft
 		m.sendError = nil
 		m.saveChatDraftNow()
 	}
@@ -153,10 +155,11 @@ func (m *GoogleChat) handleAttachmentDialog(msg tea.Msg) tea.Cmd {
 				}
 				switch result := result.(type) {
 				case FileSelectedMsg:
-					draft := m.drafts[m.room.Name]
+					draft := m.drafts[m.draftSlot(m.room.Name)]
 					draft.files = append(draft.files, result.Paths...)
+					m.attachmentCursor = max(0, len(draft.files)-1)
 					draft.requestID = ""
-					m.drafts[m.room.Name] = draft
+					m.drafts[m.draftSlot(m.room.Name)] = draft
 					m.sendError = nil
 					m.attachmentDialog = nil
 					return m.debounceChatDraft()
@@ -177,16 +180,16 @@ func (m *GoogleChat) handleAttachmentDialog(msg tea.Msg) tea.Cmd {
 		return m.handleChatAttachmentSource(dialog, msg)
 	}
 	if key, ok := msg.(tea.KeyPressMsg); ok {
-		if key.String() == "esc" {
+		if key.String() == "esc" || key.String() == cancelKey() {
 			m.closeAttachmentDialog(dialog)
 			return nil
 		}
 		file := dialog.files[dialog.selected]
 		switch key.String() {
-		case "up", "down":
+		case "up", "down", config.Keybinds.Global.NavUp, config.Keybinds.Global.NavDown:
 			if !dialog.expanded && !dialog.loading {
 				step := 1
-				if key.String() == "up" {
+				if key.String() == "up" || key.String() == config.Keybinds.Global.NavUp {
 					step = -1
 				}
 				dialog.selected = max(0, min(dialog.selected+step, len(dialog.files)-1))
@@ -423,7 +426,7 @@ func chatFileWindow(dialog *chatAttachmentDialog, rows int) int {
 }
 
 func (m *GoogleChat) chatFileHints(dialog *chatAttachmentDialog) []helpEntry {
-	hints := []helpEntry{helpItem("", "esc", t("google_chat.back"))}
+	hints := []helpEntry{helpItem("", cancelKey(), t("google_chat.back"))}
 	file := dialog.files[dialog.selected]
 	if file.AttachmentDataRef.ResourceName != "" {
 		hints = append(hints, helpItem("", "s", t("google_chat.save_file")))
@@ -473,7 +476,7 @@ func (m *GoogleChat) renderAttachmentDialog() tea.View {
 	return tea.NewView(panel.Render())
 }
 
-func sendChatDraft(ctx context.Context, service *googlechat.Service, space, text string, draft chatDraft) ([]googlechat.AttachmentDataRef, googlechat.Message, error) {
+func sendChatDraft(ctx context.Context, service *googlechat.Service, space, text string, draft chatDraft, destinations ...googlechat.MessageDestination) ([]googlechat.AttachmentDataRef, googlechat.Message, error) {
 	uploads := append([]googlechat.AttachmentDataRef(nil), draft.uploads...)
 	var waitUntil time.Time
 	for _, path := range draft.files[len(uploads):] {
@@ -492,7 +495,11 @@ func sendChatDraft(ctx context.Context, service *googlechat.Service, space, text
 	if err := waitChatWrite(ctx, waitUntil); err != nil {
 		return uploads, googlechat.Message{}, err
 	}
-	message, err := service.SendMessage(ctx, space, text, draft.requestID, uploads...)
+	var destination googlechat.MessageDestination
+	if len(destinations) > 0 {
+		destination = destinations[0]
+	}
+	message, err := service.SendTo(ctx, space, text, draft.requestID, destination, uploads...)
 	return uploads, message, err
 }
 

@@ -247,10 +247,7 @@ func (m *ReplySplitView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.routeButton(msg, true)
 
 	case tea.KeyPressMsg:
-		s := msg.String()
-		kb := config.Keybinds
-		isSwitch := s == replySplitSwitchKey ||
-			(msg.Text == "" && (s == kb.Folder.FocusInbox || s == kb.Folder.FocusPreview))
+		isSwitch := isReplyPaneSwitch(msg)
 		if m.focusComposer {
 			if isSwitch {
 				m.focusComposer = false
@@ -265,6 +262,13 @@ func (m *ReplySplitView) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// All other messages (spellcheck results, draft autosave, etc.) go to composer.
 	_, cmd := m.composer.Update(msg)
 	return m, cmd
+}
+
+// A printable pane shortcut belongs to the draft while the editor is focused.
+func isReplyPaneSwitch(msg tea.KeyPressMsg) bool {
+	key := msg.String()
+	folder := config.Keybinds.Folder
+	return key == replySplitSwitchKey || msg.Text == "" && (key == folder.FocusInbox || key == folder.FocusPreview)
 }
 
 // updateEmailKey handles a key while the email pane has focus. The pane

@@ -130,10 +130,11 @@ type Model struct {
 	oauthCh      chan tea.Msg
 	logPanel     *tui.LogPanel
 
-	palette            *palette.Palette
-	chat               *tui.GoogleChat
-	chatConsentOffered bool
-	chatNotifications  chatNotifications
+	palette             *palette.Palette
+	chat                *tui.GoogleChat
+	chatConsentOffered  bool
+	chatRenewedAccounts map[string]bool
+	chatNotifications   chatNotifications
 
 	pendingJobID  string
 	sendNotice    string
@@ -1301,7 +1302,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reuseView = true
 		return m, guardCmd(cmd)
 	}
-	if motion, ok := msg.(tea.MouseMotionMsg); m.chat == nil && ok && motion.Button == tea.MouseNone {
+	if motion, ok := msg.(tea.MouseMotionMsg); ok && motion.Button == tea.MouseNone {
 		return m, guardCmd(m.hover(motion.X, motion.Y))
 	}
 	m.notePointer(msg)
@@ -1382,7 +1383,7 @@ func (m *Model) reconcile(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	cmds := []tea.Cmd{pre, cmd}
 	if m.chat != nil && !m.quitting {
-		cmds = append(cmds, m.chat.LoadVisiblePreviews())
+		cmds = append(cmds, m.chat.LoadVisiblePreviews(), m.chat.SyncChatRead(), m.chat.PollChatRead())
 	}
 	switch {
 	case viewChanged(previous, m.current):
@@ -1642,7 +1643,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	if m.chat != nil && !m.palette.IsOpen() {
 		switch msg := msg.(type) {
 		case tea.KeyPressMsg:
-			if binding := config.Keybinds.Global.CommandPalette; binding != "" && msg.String() == binding {
+			global := config.Keybinds.Global
+			key := msg.String()
+			if m.chat.IsComposing() && tui.IsTypeableKey(key) {
+				return m, m.chat.Handle(msg)
+			}
+			if key != "" && key == global.CommandPalette {
 				var commands []tui.PaletteCommand
 				if m.chat.CanOpenCommands() {
 					commands = append(m.chat.PaletteCommands(), palette.NavigationCommands(false)...)
@@ -1652,19 +1658,13 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 				}
 				return m, nil
 			}
-			switch msg.String() {
-			case "ctrl+c":
+			switch key {
+			case global.Quit:
 				return m, m.requestQuit()
-			case "esc":
+			case global.Cancel, "esc":
 				if m.chat.OpenAttachmentDialog() {
-					return m, m.chat.Handle(msg)
+					return m, m.chat.Handle(tea.KeyPressMsg{Code: tea.KeyEscape})
 				}
-				if !m.chat.Back() {
-					m.closeGoogleChat()
-				}
-				return m, nil
-			}
-			if msg.String() == config.Keybinds.Global.Cancel && !m.chat.IsComposing() {
 				if !m.chat.Back() {
 					m.closeGoogleChat()
 				}
@@ -3520,10 +3520,8 @@ func (m *Model) render() tea.View {
 	v.ReportFocus = os.Getenv("TMUX") != ""
 	// Keep saved mouse preferences on every screen. When no choice has
 	// been saved, Chat enables clicks and scrolling for inline controls.
-	if config.MouseEnabled != nil && *config.MouseEnabled {
+	if config.MouseEnabled != nil && *config.MouseEnabled || config.MouseEnabled == nil && m.chat != nil {
 		v.MouseMode = tea.MouseModeAllMotion
-	} else if config.MouseEnabled == nil && m.chat != nil {
-		v.MouseMode = tea.MouseModeCellMotion
 	} else {
 		v.MouseMode = tea.MouseModeNone
 	}

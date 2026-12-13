@@ -50,11 +50,9 @@ func TestChatComposerPicksAndRemovesAttachment(t *testing.T) {
 	m.service = &googlechat.Service{}
 	m.beginCompose()
 
-	for range 3 {
-		m.Handle(tea.KeyPressMsg{Code: tea.KeyTab})
-	}
+	m.Handle(tea.KeyPressMsg{Code: tea.KeyTab})
 	if m.composeFocus != chatAttachButton {
-		t.Fatal("Tab should reach the attachment button after Send and Emojis")
+		t.Fatal("Tab should reach the attachment button from the editor")
 	}
 	m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if !m.OpenAttachmentDialog() {
@@ -74,9 +72,9 @@ func TestChatComposerPicksAndRemovesAttachment(t *testing.T) {
 	if m.OpenAttachmentDialog() || !strings.Contains(ansi.Strip(m.View().Content), "receipt.pdf") {
 		t.Fatal("the selected file should appear in the composer")
 	}
-	m.Handle(tea.KeyPressMsg{Code: tea.KeyDelete})
+	m.Handle(tea.KeyPressMsg{Code: 'd', Text: "d"})
 	if len(m.drafts[m.room.Name].files) != 0 {
-		t.Fatal("Delete should remove the selected file from the draft")
+		t.Fatal("d should remove the selected file from the draft")
 	}
 }
 
@@ -170,10 +168,10 @@ func TestChatHistoryKeyboardSelectsWholeMessages(t *testing.T) {
 				{Name: "text-and-images", Sender: googlechat.User{DisplayName: "Rita"}, Text: strings.Repeat("wrap ", 16), Attachments: []googlechat.Attachment{first, last}},
 			}, false, true)
 
-			m.Handle(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+			m.Handle(tea.KeyPressMsg{Code: ']', Mod: tea.ModCtrl})
 			item, ok := m.selectedHistoryItem()
 			if m.composeFocus != chatHistoryFocus || !ok || item.key.message != "text-and-images" || len(item.files) != 2 {
-				t.Fatalf("Shift+Tab did not select the latest message: %+v", item)
+				t.Fatalf("Ctrl+] did not select the latest message: %+v", item)
 			}
 			if len(m.historyItems) != 2 {
 				t.Fatal("the history should contain one selectable item per message")
@@ -202,9 +200,9 @@ func TestChatHistoryKeyboardSelectsWholeMessages(t *testing.T) {
 			if item, ok := m.selectedHistoryItem(); m.OpenAttachmentDialog() || !ok || item.key.message != "attachment-only" || m.body.YOffset() != offset {
 				t.Fatal("Escape should return to the same message and scroll position")
 			}
-			m.Handle(tea.KeyPressMsg{Code: 'a', Mod: tea.ModAlt})
+			m.Handle(tea.KeyPressMsg{Code: tea.KeyTab})
 			if !m.OpenAttachmentDialog() || len(m.attachmentDialog.files) != 3 {
-				t.Fatal("Alt+A should list attachments from all messages")
+				t.Fatal("Tab should list attachments from all messages")
 			}
 		})
 	}
@@ -242,7 +240,7 @@ func TestChatHistorySelectionSurvivesPreviewMessagesAndResize(t *testing.T) {
 		AttachmentDataRef: googlechat.AttachmentDataRef{ResourceName: "capture"}}
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	m.applyMessages([]googlechat.Message{{Name: "selected", CreateTime: start, Attachments: []googlechat.Attachment{file}}}, false, true)
-	m.Handle(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	m.Handle(tea.KeyPressMsg{Code: ']', Mod: tea.ModCtrl})
 	m.LoadVisiblePreviews()
 	m.applyInlinePreview(m.inlinePreviews, m.inlinePreviewKey(file), view.ImageFrame{Lines: []string{"▀", "▀"}, Placement: view.ImagePlacement{Cols: 1, Rows: 2}})
 	m.applyMessages([]googlechat.Message{{Name: "older", CreateTime: start.Add(-time.Minute), Text: strings.Repeat("text ", 90)}}, true, false)

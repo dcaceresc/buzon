@@ -27,18 +27,22 @@ func TestChatReactsToSelectedMessageWithoutEditingDraft(t *testing.T) {
 	}, false, true)
 	m.focusCompose(chatHistoryFocus)
 	m.historySelected = 0
-	react := tea.KeyPressMsg{Code: 'r', Text: "r"}
-	m.Handle(react)
+	m.openChatReactionPicker()
 	if m.emoji == nil || m.emoji.reactionMessage != "spaces/one/messages/first" {
 		t.Fatal("reaction picker did not target the selected message")
 	}
 	if !m.Back() || m.emoji != nil || m.composeFocus != chatHistoryFocus {
 		t.Fatal("Escape did not return to the selected message")
 	}
-	m.Handle(react)
-	if cmd := m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter}); cmd == nil || !m.reacting || m.emoji != nil ||
+	m.openChatReactionPicker()
+	cmd := m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if cmd == nil || !m.reacting || m.emoji != nil ||
 		m.editor.Value() != "unsent draft" || m.composeFocus != chatHistoryFocus {
 		t.Fatal("choosing an emoji should queue a reaction and preserve focus and draft")
+	}
+	m.Handle(cmd())
+	if m.reacting || !strings.Contains(m.reactionStatus, "Choose Authorize in the command palette") {
+		t.Fatalf("missing permission should only show authorization guidance, got %q", m.reactionStatus)
 	}
 }
 
