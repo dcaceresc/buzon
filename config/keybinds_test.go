@@ -83,6 +83,9 @@ func TestLoadKeybindsFromDir_ParsesCustom(t *testing.T) {
 	if Keybinds.Inbox.Delete != "x" {
 		t.Errorf("expected inbox.delete=x, got %q", Keybinds.Inbox.Delete)
 	}
+	if Keybinds.Chat.OpenThread != "t" || Keybinds.Chat.Attach != "alt+a" {
+		t.Fatalf("legacy config did not inherit Chat defaults: %+v", Keybinds.Chat)
+	}
 	if Keybinds.Composer.UndoSend != "u" {
 		t.Errorf("expected composer.undo_send=u, got %q", Keybinds.Composer.UndoSend)
 	}

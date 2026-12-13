@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"github.com/dcaceresc/buzon/backend/googlechat"
 	"os"
 	"path/filepath"
 	"sync"
@@ -19,7 +20,7 @@ type chatDraftWriter struct {
 
 func (m *GoogleChat) draftKey(room string) chatActivityKey {
 	if m.service != nil && m.service.Connected() {
-		return m.activityKey(room)
+		return m.activityKey(m.draftSlot(room))
 	}
 	return chatActivityKey{}
 }
@@ -39,6 +40,9 @@ func loadChatDraft(ctx context.Context, key chatActivityKey) loadedChatDraft {
 		return loadedChatDraft{err: err}
 	}
 	draft := chatDraft{text: saved.Text, lastSubmitted: saved.LastSubmitted, requestID: saved.RequestID}
+	if saved.QuoteName != "" {
+		draft.quote = &googlechat.Quote{Name: saved.QuoteName, LastUpdateTime: saved.QuoteTime}
+	}
 	loaded := loadedChatDraft{imports: make(map[string][]byte)}
 	for _, file := range saved.Files {
 		if len(file.GIF) != 0 {
@@ -87,6 +91,7 @@ func (m *GoogleChat) applyLoadedChatDraft(key chatActivityKey, loaded loadedChat
 	}
 	m.drafts[key.space] = loaded.draft
 	m.editor.SetValue(loaded.draft.text)
+	m.quote = loaded.draft.quote
 }
 
 func (m *GoogleChat) draftSave(room string, draft chatDraft) func() error {
@@ -101,6 +106,9 @@ func (m *GoogleChat) draftSave(room string, draft chatDraft) func() error {
 	}
 	revision := writer.revision.Add(1)
 	saved := config.ChatDraft{Text: draft.text, LastSubmitted: draft.lastSubmitted, RequestID: draft.requestID}
+	if draft.quote != nil {
+		saved.QuoteName, saved.QuoteTime = draft.quote.Name, draft.quote.LastUpdateTime
+	}
 	for _, path := range draft.files {
 		file := config.ChatDraftFile{Path: path}
 		if data := m.importedGIFData[path]; len(data) != 0 {
@@ -123,9 +131,10 @@ func (m *GoogleChat) saveChatDraftNow() {
 		return
 	}
 	room := m.room.Name
-	draft := m.drafts[room]
+	draft := m.drafts[m.draftSlot(room)]
 	draft.text = m.editor.Value()
-	m.drafts[room] = draft
+	draft.quote = m.quote
+	m.drafts[m.draftSlot(room)] = draft
 	if save := m.draftSave(room, draft); save != nil {
 		m.noteChatDraftSave(save())
 	}
@@ -141,9 +150,10 @@ func (m *GoogleChat) noteChatDraftSave(err error) {
 
 func (m *GoogleChat) debounceChatDraft() tea.Cmd {
 	room := m.room.Name
-	draft := m.drafts[room]
+	draft := m.drafts[m.draftSlot(room)]
 	draft.text = m.editor.Value()
-	m.drafts[room] = draft
+	draft.quote = m.quote
+	m.drafts[m.draftSlot(room)] = draft
 	save := m.draftSave(room, draft)
 	if save == nil {
 		return nil
@@ -172,7 +182,7 @@ func (m *GoogleChat) draftFileLabel(draft chatDraft, path string) string {
 
 func (m *GoogleChat) manageDraftFiles() tea.Cmd {
 	room := m.room.Name
-	draft := m.drafts[room]
+	draft := m.drafts[m.draftSlot(room)]
 	var commands []PaletteCommand
 	for index, path := range draft.files {
 		label := t("google_chat.remove_draft_file") + " · " + m.draftFileLabel(draft, path)

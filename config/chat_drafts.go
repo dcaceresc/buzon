@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 type ChatDraftFile struct {
@@ -18,6 +19,8 @@ type ChatDraftFile struct {
 const chatDraftDirectory = "chat-drafts"
 
 type ChatDraft struct {
+	QuoteName     string
+	QuoteTime     time.Time
 	Text          string
 	LastSubmitted string
 	RequestID     string
@@ -56,7 +59,7 @@ func SaveChatDraft(account, space string, draft ChatDraft) error {
 		return err
 	}
 	defer lockFile(path)()
-	if draft.Text == "" && len(draft.Files) == 0 {
+	if draft.Text == "" && len(draft.Files) == 0 && draft.QuoteName == "" {
 		err := os.Remove(path)
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil

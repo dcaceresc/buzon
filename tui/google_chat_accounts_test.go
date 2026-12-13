@@ -97,26 +97,44 @@ func TestChatTabsIncludeMailAccountsAndSwitchWithMouse(t *testing.T) {
 	m.activateChatAccount(service)
 	m.loading = false
 	commands := m.PaletteCommands()
-	if len(commands) != 4 || commands[0].Title != "Switch account" || commands[1].Title != "Refresh" ||
-		commands[2].Title != "Search Chat messages" || commands[3].Title != "Unread only" {
-		t.Fatalf("unexpected commands for an empty conversation list: %+v", commands)
+	want := []string{"Switch account", "Disconnect", "Authorize", "Refresh", "Search Chat messages", "Unread only", "Message search filters", "Mentions of me"}
+	if len(commands) != len(want) {
+		t.Fatalf("unexpected commands: %+v", commands)
+	}
+	for i, title := range want {
+		if commands[i].Title != title {
+			t.Fatalf("command %d = %q, want %q", i, commands[i].Title, title)
+		}
+	}
+	if cmd := m.Handle(tea.KeyPressMsg{Code: 'd', Text: "d"}); cmd != nil || m.loading || !m.service.Connected() {
+		t.Fatal("mail delete key must never disconnect Chat")
 	}
 	firstLine, _, _ := strings.Cut(ansi.Strip(m.View().Content), "\n")
 	if len(m.accountTabs) != 2 || m.activeChatAccountTab() != 0 || !strings.Contains(firstLine, "first@example.test") || !strings.Contains(firstLine, "second@example.test") || strings.Contains(firstLine, "mail-only-secret") {
 		t.Fatalf("expected one visible tab per mail address: %q", firstLine)
 	}
 	for _, key := range []tea.KeyPressMsg{
-		{Code: tea.KeyRight}, {Code: tea.KeyRight, Mod: tea.ModAlt}, {Code: 'l'}, {Code: 's', Mod: tea.ModAlt},
+		{Code: tea.KeyRight, Mod: tea.ModAlt}, {Code: 's', Mod: tea.ModAlt},
 	} {
 		if cmd := m.Handle(key); cmd != nil || m.activeChatAccountTab() != 0 {
 			t.Fatalf("removed account shortcut %q still switched accounts", key.String())
 		}
 	}
+	for _, key := range []tea.KeyPressMsg{{Code: tea.KeyRight}, {Code: 'l', Text: "l"}} {
+		if cmd := m.Handle(key); cmd != nil || m.activeChatAccountTab() != 1 {
+			t.Fatal("next tab should select the unlinked account without starting OAuth")
+		}
+		cmd := m.Handle(tea.KeyPressMsg{Code: 'h', Text: "h"})
+		if cmd == nil || m.Handle(cmd()) == nil || m.activeChatAccountTab() != 0 {
+			t.Fatal("previous tab should reopen the linked account")
+		}
+		m.loading = false
+	}
 	_, spans := m.chatTabSpans()
 	if cmd := m.Handle(tea.MouseClickMsg{Button: tea.MouseLeft, X: spans[1].x0, Y: 0}); cmd != nil {
 		t.Fatal("navigating to an unlinked account must not start OAuth")
 	}
-	if m.activeChatAccountTab() != 1 || m.service.Connected() || !strings.Contains(ansi.Strip(m.View().Content), "Press Enter to connect second@example.test") {
+	if m.activeChatAccountTab() != 1 || m.service.Connected() || !strings.Contains(ansi.Strip(m.View().Content), "Press enter to connect second@example.test") {
 		t.Fatal("the unlinked mail account should be selected and offer Google authorization")
 	}
 	_, spans = m.chatTabSpans()

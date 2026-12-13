@@ -15,8 +15,9 @@ const (
 )
 
 type watchedMessage struct {
-	created   time.Time
-	reactions []ReactionSummary
+	created          time.Time
+	updated, deleted time.Time
+	reactions        []ReactionSummary
 }
 
 // Watch emits new messages and reaction changes within the recent overlap.
@@ -66,6 +67,7 @@ func (s *Service) poll(ctx context.Context, space string, since, cursor time.Tim
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	query := messageWatchQuery(cursor)
+	query.Set("showDeleted", "true")
 	page := ""
 	for {
 		batch, err := s.listMessages(ctx, space, page, query)
@@ -77,10 +79,10 @@ func (s *Service) poll(ctx context.Context, space string, since, cursor time.Tim
 			if message.Name == "" {
 				continue
 			}
-			if previous, ok := seen[message.Name]; ok && slices.Equal(previous.reactions, message.Reactions) {
+			if previous, ok := seen[message.Name]; ok && previous.updated.Equal(message.LastUpdateTime) && previous.deleted.Equal(message.DeleteTime) && slices.Equal(previous.reactions, message.Reactions) {
 				continue
 			}
-			seen[message.Name] = watchedMessage{created: message.CreateTime, reactions: slices.Clone(message.Reactions)}
+			seen[message.Name] = watchedMessage{created: message.CreateTime, updated: message.LastUpdateTime, deleted: message.DeleteTime, reactions: slices.Clone(message.Reactions)}
 			if message.CreateTime.After(since) {
 				since = message.CreateTime
 			}

@@ -216,3 +216,5 @@ Next launch writes a fresh default file.
   }
 }
 ```
+
+To customize Chat, add a `chat` section with the keys `new_conversation`, `new_group`, `new_space`, `open_thread`, `quote`, `edit`, `react`, `reaction_people`, `mark_unread`, `attach`, `emoji`, `mention`, `send`. Chat shares the mail bindings for replying, forwarding, deleting and opening attachments. If bindings conflict in the same pane, the shared binding wins.

@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/dcaceresc/buzon/backend/googlechat"
+	"github.com/dcaceresc/buzon/config"
 )
 
 type chatReactionHit struct {
@@ -217,9 +218,9 @@ func (m *GoogleChat) handleReactionPeople(msg tea.Msg) {
 		switch msg.String() {
 		case "esc":
 			m.closeReactionPeople()
-		case "up":
+		case "up", config.Keybinds.Global.NavUp:
 			delta = -1
-		case "down":
+		case "down", config.Keybinds.Global.NavDown:
 			delta = 1
 		case "pgup":
 			delta = -visible
@@ -245,7 +246,7 @@ func (m *GoogleChat) handleReactionPeople(msg tea.Msg) {
 }
 
 func reactionPeopleHints() []helpEntry {
-	return []helpEntry{helpItem("", "esc", t("google_chat.back"))}
+	return []helpEntry{helpItem("", cancelKey(), t("google_chat.back"))}
 }
 
 func (m *GoogleChat) renderReactionPeople() tea.View {

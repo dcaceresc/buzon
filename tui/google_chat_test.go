@@ -12,6 +12,11 @@ import (
 	"github.com/dcaceresc/buzon/backend/googlechat"
 )
 
+func (m *GoogleChat) beginCompose() {
+	m.prepareChatDraft()
+	m.focusCompose(chatEditor)
+}
+
 func TestChatOpensFirstConversationWhenListLoads(t *testing.T) {
 	m := NewGoogleChat()
 	defer m.Close()
@@ -59,8 +64,8 @@ func TestChatEscapeFocusesListAndKeepsConversation(t *testing.T) {
 				t.Fatalf("the conversation list and active history should both be visible:\n%s", frame)
 			}
 			if m.Handle(tea.KeyPressMsg{Code: tea.KeyEnter}) != nil || m.room != first ||
-				m.watch != watch || !m.editor.Focused() || m.editor.Value() != "Unsent draft" {
-				t.Fatal("selecting the active row should return to its editor without reloading")
+				m.watch != watch || m.composeFocus != chatHistoryFocus || m.editor.Value() != "Unsent draft" {
+				t.Fatal("selecting the active row should return to its history without reloading")
 			}
 
 			m.Back()
@@ -150,6 +155,7 @@ func TestChatDraftSurvivesExitingEditorAndKeepsRetryID(t *testing.T) {
 	m.sending = false // simulate the result of an unsuccessful send
 	room := *m.room
 	m.Back()
+	m.Handle(tea.KeyPressMsg{Code: 'y', Text: "y"})
 	m.room = &room
 	m.beginCompose()
 	if m.editor.Value() != "Hola!" || m.sendMessage() == nil {
@@ -208,7 +214,7 @@ func TestNewChatMessagesPreserveReadingPosition(t *testing.T) {
 	}
 }
 
-func TestChatComposerTabThenEnterSends(t *testing.T) {
+func TestChatComposerFollowsMailOrderThenEnterSends(t *testing.T) {
 	m := NewGoogleChat()
 	defer m.Close()
 	m.Resize(96, 22)
@@ -222,7 +228,12 @@ func TestChatComposerTabThenEnterSends(t *testing.T) {
 	if m.sending {
 		t.Fatal("Enter in the editor should insert a line break")
 	}
-	m.handleCompose(tea.KeyPressMsg{Code: tea.KeyTab})
+	for _, want := range []chatComposeFocus{chatAttachButton, chatEmojiButton, chatSendButton} {
+		m.handleCompose(tea.KeyPressMsg{Code: tea.KeyTab})
+		if m.composeFocus != want {
+			t.Fatalf("focus %v, want %v", m.composeFocus, want)
+		}
+	}
 	if m.composeFocus != chatSendButton || !strings.Contains(ansi.Strip(m.View().Content), "Send") {
 		t.Fatal("Tab should focus the visible Send button")
 	}

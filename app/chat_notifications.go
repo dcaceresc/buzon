@@ -69,6 +69,7 @@ func (m *Model) receiveChatNotifications(msg chatNotificationsMsg) tea.Cmd {
 	}
 	next := n.pollCmd(googlechat.NotificationInterval)
 	var updateActivity tea.Cmd
+	count := msg.count
 	if len(msg.messages) != 0 {
 		if m.chat != nil {
 			updateActivity = m.chat.ApplyActivity(msg.messages)
@@ -76,14 +77,17 @@ func (m *Model) receiveChatNotifications(msg chatNotificationsMsg) tea.Cmd {
 			n.activity.Add(msg.messages)
 		}
 		for _, item := range msg.messages {
+			if item.Silent {
+				continue
+			}
+			count++
 			if !item.Created.Before(n.last.Created) {
 				n.last = item
 			}
 		}
 	}
-	count := msg.count + len(msg.messages)
 	if count == 0 {
-		return next
+		return tea.Batch(next, updateActivity)
 	}
 	n.count += count
 	n.toastGen++
@@ -119,6 +123,10 @@ func (m *Model) resolveChatNotification(target googlechat.Notification) tea.Cmd 
 
 func (m *Model) newGoogleChat() *tui.GoogleChat {
 	chat := tui.NewGoogleChat()
+	if m.chatRenewedAccounts == nil {
+		m.chatRenewedAccounts = make(map[string]bool)
+	}
+	chat.SetRenewedAccounts(m.chatRenewedAccounts)
 	chat.SetActivity(&m.chatNotifications.activity)
 	if m.config != nil {
 		chat.SetImagePreferences(m.config.DisableImages, m.config.AutoLoadRemoteImages)

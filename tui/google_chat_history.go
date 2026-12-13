@@ -56,7 +56,7 @@ func (m *GoogleChat) prepareHistoryText(width int, now time.Time) {
 	}
 	ctx := chatHistoryTextContext{
 		width: width, year: now.Year(), day: now.YearDay(), location: now.Location(),
-		headingStyle: inboxStyles.activeTab.Render("heading"),
+		headingStyle: inboxStyles.unread.Render("heading") + inboxStyles.muted.Render("date"),
 		empty:        t("google_chat.no_text"),
 		unknown:      t("google_chat.unknown_sender"),
 	}
@@ -69,8 +69,12 @@ func (m *GoogleChat) prepareHistoryText(width int, now time.Time) {
 }
 
 func (m *GoogleChat) historyTextLines(key chatHistoryKey, message googlechat.Message, width, bubbleWidth int, own, hasFiles bool, now time.Time) []string {
+	text := message.FormattedText
+	if text == "" {
+		text = message.Text
+	}
 	input := chatHistoryTextInput{
-		text: message.Text, sender: message.Sender, created: message.CreateTime, own: own, hasFiles: hasFiles,
+		text: text, sender: message.Sender, created: message.CreateTime, own: own, hasFiles: hasFiles,
 	}
 	if cached, ok := m.historyText.rows[key]; ok && cached.input == input {
 		return cached.lines
@@ -78,14 +82,16 @@ func (m *GoogleChat) historyTextLines(key chatHistoryKey, message googlechat.Mes
 
 	var body []string
 	if heading := m.messageHeading(message, own, now); heading != "" {
-		body = append(body, inboxStyles.activeTab.Render(heading))
+		body = append(body, heading)
 	}
-	bodyText := chatText(message.Text, true)
+	bodyText := chatText(text, true)
 	if bodyText == "" && !hasFiles {
 		bodyText = m.historyText.context.empty
 	}
 	if bodyText != "" {
-		body = append(body, bodyText)
+		for _, line := range strings.Split(bodyText, "\n") {
+			body = append(body, formatChatLine(line))
+		}
 	}
 	var lines []string
 	if len(body) != 0 {
@@ -151,7 +157,7 @@ func (m *GoogleChat) renderHistoryLines(panelWidth int) []string {
 		}
 		// A text-cell background change can erase out-of-band Sixel.
 		// The attachment label carries the selection color.
-		lines[i] = paintRow(line, panelWidth, selected && !m.attachmentHits[row].preview, false)
+		lines[i] = paintRow(line, panelWidth, selected && !m.attachmentHits[row].preview, m.hover.indexOf(chatHistoryRow) == row && !m.attachmentHits[row].preview)
 	}
 	return lines
 }

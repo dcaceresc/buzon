@@ -52,6 +52,21 @@
     "focus_preview": "]",
     "focus_inbox": "["
   },
+  "chat": {
+    "new_conversation": "ctrl+n",
+    "new_group": "alt+g",
+    "new_space": "alt+n",
+    "open_thread": "t",
+    "quote": "c",
+    "edit": "e",
+    "react": "g",
+    "reaction_people": "v",
+    "mark_unread": "u",
+    "attach": "alt+a",
+    "emoji": "alt+e",
+    "mention": "alt+m",
+    "send": "alt+s"
+  },
   "drafts": {
     "open": "enter",
     "delete": "d"

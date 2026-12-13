@@ -646,26 +646,18 @@ func (m *Composer) retreatFocus(focusList []int) {
 }
 
 func (m *Composer) cycleFocus(focusList []int, delta int) {
-	if len(focusList) == 0 {
-		return
+	m.focusIndex = cycleVisibleFocus(focusList, m.focusIndex, delta)
+}
+
+func cycleVisibleFocus[T comparable](order []T, current T, step int) T {
+	if len(order) == 0 {
+		return current
 	}
-	pos := -1
-	for i, f := range focusList {
-		if f == m.focusIndex {
-			pos = i
-			break
-		}
+	pos := slices.Index(order, current)
+	if pos < 0 && step < 0 {
+		pos = len(order)
 	}
-	if pos == -1 {
-		if delta > 0 {
-			pos = -1
-		} else {
-			pos = len(focusList)
-		}
-	}
-	pos += delta
-	pos = ((pos % len(focusList)) + len(focusList)) % len(focusList)
-	m.focusIndex = focusList[pos]
+	return order[((pos+step)%len(order)+len(order))%len(order)]
 }
 
 // NewComposerWithAccounts initializes a composer with multiple account support.

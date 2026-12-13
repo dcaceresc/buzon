@@ -31,7 +31,7 @@ func TestChatActivityKeepsSelectionAndUnreadAfterOpeningOlderResult(t *testing.T
 	room := m.spaces.Items[0]
 	m.room = &room
 	m.toggleUnread()
-	if len(m.visibleSpaces()) != 1 || m.selectedSpaceName() != room.Name {
+	if len(m.conversationRows()) != 1 || m.selectedSpaceName() != room.Name {
 		t.Fatal("unread filter did not show the pending conversation")
 	}
 	m.readLimit = old
@@ -46,7 +46,7 @@ func TestChatActivityKeepsSelectionAndUnreadAfterOpeningOlderResult(t *testing.T
 		t.Fatal("opening an older target cleared newer activity")
 	}
 	m.moveHistorySelection(1)
-	if m.unread(room.Name) || len(m.visibleSpaces()) != 0 {
+	if m.unread(room.Name) || len(m.conversationRows()) != 0 {
 		t.Fatal("moving through the visible history should clear pending activity")
 	}
 }

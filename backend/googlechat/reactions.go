@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // ReactionUsers lists the users who added the selected emoji to a message.
@@ -64,7 +65,7 @@ func (s *Service) ReactionUsers(ctx context.Context, space, message string, emoj
 func sameReactionEmoji(selected, emoji ReactionEmoji) bool {
 	switch {
 	case selected.Unicode != "":
-		return selected.Unicode == emoji.Unicode
+		return strings.ReplaceAll(selected.Unicode, "\uFE0F", "") == strings.ReplaceAll(emoji.Unicode, "\uFE0F", "")
 	case selected.CustomEmoji.UID != "" && emoji.CustomEmoji.UID != "":
 		return selected.CustomEmoji.UID == emoji.CustomEmoji.UID
 	default:

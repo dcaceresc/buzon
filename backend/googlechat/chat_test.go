@@ -6,8 +6,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,6 +31,16 @@ func TestChatAuthorizationStoredSeparately(t *testing.T) {
 	if err != nil || service.Connected() {
 		t.Fatalf("new client unexpectedly connected or failed: %v", err)
 	}
+	target, err := url.Parse(service.config.AuthCodeURL("state"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	requested := strings.Fields(target.Query().Get("scope"))
+	for _, scope := range []string{"openid", scopeEmail, scopeManageSpaces, scopeManageMessages, scopeManageMembers, scopeDeleteSpace, scopeReadState, scopeSections, scopeAvailability} {
+		if !slices.Contains(requested, scope) {
+			t.Errorf("initial consent is missing %s", scope)
+		}
+	}
 	if err := keyring.Set(keyringService, "chat-client", "chat-token"); err != nil {
 		t.Fatal(err)
 	}
@@ -46,8 +58,19 @@ func TestChatAuthorizationStoredSeparately(t *testing.T) {
 		t.Fatal(err)
 	}
 	service, err = Open(ctx)
-	if err != nil || service.NeedsAuthorization() || !service.CanSend() {
+	if err != nil || service.NeedsAuthorization() || !service.CanSend() || !service.CanReact() {
 		t.Fatalf("saved permissions did not restore: %v", err)
+	}
+	withoutReactions := []string{"openid", scopeEmail, scopeSpaces, scopeMessages, scopeMembers, scopeSend}
+	token = (&oauth2.Token{RefreshToken: "partial-token"}).WithExtra(map[string]any{
+		"scope": strings.Join(withoutReactions, " "),
+	})
+	if err := service.storeAuthorization(ctx, token, service.Account()); err != nil {
+		t.Fatal(err)
+	}
+	service, err = Open(ctx)
+	if err != nil || !service.Connected() || !service.NeedsAuthorization() || !service.CanSend() || service.CanReact() {
+		t.Fatalf("a saved grant missing only reactions should keep its other permissions and request renewal: %v", err)
 	}
 	if err := service.Disconnect(); err != nil {
 		t.Fatal(err)

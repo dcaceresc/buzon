@@ -96,6 +96,9 @@ func (m *GoogleChat) chatSetupPanel() (Panel, []hintHit) {
 	}
 	_, _, width, rows := panel.Inner()
 	content := t(chatSetupSteps[setup.step])
+	if setup.step == 1 && googlechat.PreviewEnabled() {
+		content += "\n\n" + t("google_chat.setup_preview_scopes")
+	}
 	action := "google_chat.setup_next"
 	if setup.step == len(chatSetupSteps)-1 {
 		path := chatText(setup.path, false)
