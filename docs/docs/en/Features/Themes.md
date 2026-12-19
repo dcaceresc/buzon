@@ -22,6 +22,7 @@ Your selection is saved to `config.json` and persists across sessions.
 | **Lavender**         | Purple and violet tones                                                 |
 | **Ocean**            | Cool blue palette                                                       |
 | **Peach**            | Warm orange and peach tones                                             |
+| **Dracula**         | Dark background with violet accents                                      |
 | **Catppuccin Mocha** | Based on the popular [Catppuccin](https://catppuccin.com/) color scheme |
 
 ## Custom Themes
@@ -30,11 +31,11 @@ You can create your own themes by adding JSON files to `~/.config/buzon/themes/`
 
 ### Example Custom Theme
 
-Create a file like `~/.config/buzon/themes/dracula.json`:
+Create a file like `~/.config/buzon/themes/violet.json`:
 
 ```json
 {
-  "name": "Dracula",
+  "name": "Violet",
   "accent": "#BD93F9",
   "accent_dark": "#6272A4",
   "accent_text": "#F8F8F2",

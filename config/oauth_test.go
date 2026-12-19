@@ -3,12 +3,43 @@ package config
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/dcaceresc/buzon/internal/testhome"
 )
+
+func TestOAuthHelperUsesResolvedConfigDirectory(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Skip("Python is required by the OAuth helper")
+	}
+	if !xdgHonoured() {
+		t.Skip("XDG_CONFIG_HOME is not read on this platform")
+	}
+	testhome.Use(t, t.TempDir())
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	script, err := OAuthScriptPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	code := `
+import pathlib, runpy, sys
+helper = runpy.run_path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+assert pathlib.Path(helper["get_token_dir"]()) == root / "oauth_tokens"
+assert pathlib.Path(helper["client_credentials_file_for"]("gmail")) == root / "oauth_client.json"
+assert pathlib.Path(helper["client_credentials_file_for"]("outlook")) == root / "oauth_client_outlook.json"
+`
+	if out, err := exec.Command(python, "-c", code, script, filepath.Join(xdg, "buzon")).CombinedOutput(); err != nil {
+		t.Fatalf("OAuth helper: %v\n%s", err, out)
+	}
+}
 
 // Token requests call OAuthScriptPath concurrently and then run the script, so
 // every caller must find the complete script at the returned path.

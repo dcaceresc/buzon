@@ -5,9 +5,11 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/dcaceresc/buzon/config"
 )
 
 // Theme defines the color palette for the application.
@@ -201,6 +203,23 @@ var CatppuccinMocha = Theme{
 	Contrast:   lipgloss.Color("#1E1E2E"),
 }
 
+var Dracula = Theme{
+	Name:       "Dracula",
+	Accent:     lipgloss.Color("#BD93F9"),
+	AccentDark: lipgloss.Color("#6272A4"),
+	AccentText: lipgloss.Color("#F8F8F2"),
+	Secondary:  lipgloss.Color("#6272A4"),
+	SubtleText: lipgloss.Color("#6272A4"),
+	MutedText:  lipgloss.Color("#F8F8F2"),
+	DimText:    lipgloss.Color("#F8F8F2"),
+	Danger:     lipgloss.Color("#FF5555"),
+	Warning:    lipgloss.Color("#FFB86C"),
+	Tip:        lipgloss.Color("#F1FA8C"),
+	Link:       lipgloss.Color("#8BE9FD"),
+	Directory:  lipgloss.Color("#BD93F9"),
+	Contrast:   lipgloss.Color("#282A36"),
+}
+
 var Native = Theme{
 	Name:       "Native",
 	Accent:     lipgloss.Color("42"),
@@ -227,20 +246,21 @@ var BuiltinThemes = []Theme{
 	Ocean,
 	Peach,
 	CatppuccinMocha,
+	Dracula,
 }
 
 // ActiveTheme is the currently active theme used for styling.
 var ActiveTheme = Buzon
 
 // SetTheme sets the active theme by name. Returns true if found.
-// It searches built-in themes first, then custom themes.
+// Existing custom Dracula themes take precedence over the newer preset.
 func SetTheme(name string) bool {
 	if name == "" {
 		ActiveTheme = Buzon
 		return true
 	}
 	for _, t := range BuiltinThemes {
-		if strings.EqualFold(t.Name, name) {
+		if strings.EqualFold(t.Name, name) && t.Name != Dracula.Name {
 			ActiveTheme = t
 			return true
 		}
@@ -253,24 +273,31 @@ func SetTheme(name string) bool {
 			return true
 		}
 	}
+	if strings.EqualFold(Dracula.Name, name) {
+		ActiveTheme = Dracula
+		return true
+	}
 	return false
 }
 
 // AllThemes returns all available themes (built-in + custom).
 func AllThemes() []Theme {
-	all := make([]Theme, len(BuiltinThemes)) //nolint:prealloc
-	copy(all, BuiltinThemes)
-	all = append(all, LoadCustomThemes()...)
-	return all
+	custom := LoadCustomThemes()
+	all := slices.Clone(BuiltinThemes)
+	if slices.ContainsFunc(custom, func(t Theme) bool { return strings.EqualFold(t.Name, Dracula.Name) }) {
+		all = slices.DeleteFunc(all, func(t Theme) bool { return t.Name == Dracula.Name })
+	}
+	return append(all, custom...)
 }
 
-// LoadCustomThemes loads custom themes from ~/.config/buzon/themes/*.json.
+// LoadCustomThemes loads custom themes from the config directory's
+// themes/*.json (~/.config/buzon/themes by default).
 func LoadCustomThemes() []Theme {
-	home, err := os.UserHomeDir()
+	cfgDir, err := config.GetConfigDir()
 	if err != nil {
 		return nil
 	}
-	themesDir := filepath.Join(home, ".config", "buzon", "themes")
+	themesDir := filepath.Join(cfgDir, "themes")
 	entries, err := os.ReadDir(themesDir)
 	if err != nil {
 		return nil

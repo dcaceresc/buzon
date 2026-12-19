@@ -7,7 +7,7 @@ sidebar_position: 5
 
 [Documentation](index.md) · [Español](../Configuration.md)
 
-Configuration is stored in `~/.config/buzon/config.json`.
+Buzón stores settings in `~/.config/buzon/config.json` by default. On Linux and other supported Unix systems, it uses `$XDG_CONFIG_HOME/buzon` when the variable contains an absolute path. An existing `~/.config/buzon` stays active until the Buzón directory under XDG exists.
 
 ## Example Configuration
 
@@ -63,13 +63,17 @@ Configuration is stored in `~/.config/buzon/config.json`.
 
 `send_as_email` is optional. When set, Buzón uses it for the outgoing `From` header while continuing to authenticate with the account's login address.
 
-`smtp_username` is optional. When set, Buzón uses it instead of `email` when authenticating with the SMTP server. Set this when your mail provider uses different credentials for IMAP and SMTP — for example, a full email address for IMAP but a short username for SMTP. The corresponding SMTP password is stored separately in the OS keyring under the key `<email>:smtp-password`; if no SMTP-specific password is stored, the main account password is used as a fallback.
+`smtp_username` is optional. When set, Buzón uses it instead of `email` when authenticating with the SMTP server. Set this when your mail provider uses different credentials for IMAP and SMTP — for example, a full email address for IMAP but a short username for SMTP. The corresponding SMTP password is stored separately in the OS keyring under the key `<email>:smtp-password`; if no SMTP-specific password is stored, the main account password is used as a fallback. Set either credential in the server fields during manual setup or account editing. Leave the SMTP password blank to keep the stored one.
 
 `enable_split_pane` enables a side-by-side view where the email list and the selected email are shown on the same screen.
 
 `enable_detailed_dates` shows absolute inbox dates using your configured `date_format` instead of relative labels like "2 hours ago".
 
 `auto_load_remote_images` (default `false`) loads an email's remote images as soon as it opens, without you pressing `I`. Read [Remote Images](Features/Images.md#remote-images) before you turn it on. Toggle via Settings → General → Load Remote Images.
+
+`disable_notifications` (default `false`) turns off new-mail desktop notifications from the application and the daemon. Mail continues to sync.
+
+`suggest_contacts_from_all_accounts` (default `false`) lets the composer suggest contacts from other accounts after those from the sending account.
 
 `disable_spellcheck` (default `false`) turns off the composer spellcheck entirely — no underline highlights, no dictionary download, no popup. Toggle via Settings → General → Spellcheck.
 
@@ -85,7 +89,7 @@ Configuration is stored in `~/.config/buzon/config.json`.
 
 ## Data Locations
 
-Configuration and persistent data are stored in `~/.config/buzon/`:
+The configuration directory contains these files:
 
 | File | Description |
 |------|-------------|

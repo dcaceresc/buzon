@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"image/color"
+	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -164,6 +166,76 @@ func TestInboxSearchResultsFilterByActiveAccountTab(t *testing.T) {
 	email := inbox.GetEmailAtIndex(0)
 	if email == nil || email.UID != 1 {
 		t.Fatalf("GetEmailAtIndex should use filtered search results, got %#v", email)
+	}
+}
+
+func TestInboxUnreadOnlyFiltersCurrentAccountAndUpdatesAfterRead(t *testing.T) {
+	accounts := []config.Account{{ID: "a", FetchEmail: "a@example.com"}, {ID: "b", FetchEmail: "b@example.com"}}
+	emails := []fetcher.Email{
+		{UID: 1, AccountID: "a", Subject: "A read", IsRead: true},
+		{UID: 2, AccountID: "a", Subject: "A unread"},
+		{UID: 3, AccountID: "b", Subject: "B unread"},
+	}
+	inbox := NewInbox(emails, accounts)
+	inbox.Update(tea.KeyPressMsg{Code: 'U', Text: "U"})
+	if got := len(inbox.list.Items()); got != 2 {
+		t.Fatalf("ALL unread view has %d items, want 2", got)
+	}
+	inbox.Update(tea.KeyPressMsg{Code: tea.KeyRight, Text: "right"})
+	if got := len(inbox.list.Items()); got != 1 {
+		t.Fatalf("account A unread view has %d items, want 1", got)
+	}
+	inbox.MarkEmailAsRead(2, "a")
+	if got := len(inbox.list.Items()); got != 0 {
+		t.Fatalf("read message remained in unread view: %d items", got)
+	}
+	inbox.Update(tea.KeyPressMsg{Code: 'U', Text: "U"})
+	if got := len(inbox.list.Items()); got != 2 {
+		t.Fatalf("account A full view has %d items, want 2", got)
+	}
+}
+
+func TestInboxUnreadOnlyPaginatesPastReadMessages(t *testing.T) {
+	accounts := []config.Account{{ID: "a", FetchEmail: "a@example.com"}, {ID: "b", FetchEmail: "b@example.com"}}
+	inbox := NewInbox([]fetcher.Email{{UID: 1, AccountID: "a", IsRead: true}}, accounts)
+	_, cmd := inbox.Update(tea.KeyPressMsg{Code: 'U', Text: "U"})
+	if cmd == nil {
+		t.Fatal("empty unread view should fetch another page")
+	}
+	var got []string
+	for _, msg := range collectMsgs(cmd) {
+		if fetch, ok := msg.(FetchMoreEmailsMsg); ok {
+			got = append(got, fetch.AccountID)
+		}
+	}
+	if strings.Join(got, ",") != "a,b" {
+		t.Fatalf("requested accounts %v, want a and b at once", got)
+	}
+	inbox.Update(EmailsAppendedMsg{Mailbox: MailboxInbox, AccountID: "a"})
+	inbox.Update(EmailsAppendedMsg{Mailbox: MailboxInbox, AccountID: "b", Emails: []fetcher.Email{{UID: 2, AccountID: "b", Subject: "unread"}}})
+	if got := len(inbox.list.Items()); got != 1 {
+		t.Fatalf("unread page did not appear: %d items", got)
+	}
+}
+
+func TestInboxUnreadOnlyStopsAutoFetchingAfterCap(t *testing.T) {
+	accounts := []config.Account{{ID: "a", FetchEmail: "a@example.com"}}
+	inbox := NewInbox([]fetcher.Email{{UID: 1, AccountID: "a", IsRead: true}}, accounts)
+	_, cmd := inbox.Update(tea.KeyPressMsg{Code: 'U', Text: "U"})
+	for page := 2; page <= maxUnreadFillPages+1; page++ {
+		if cmd == nil {
+			t.Fatalf("auto-fetch stopped before page %d", page)
+		}
+		_, cmd = inbox.Update(EmailsAppendedMsg{Mailbox: MailboxInbox, AccountID: "a", Emails: []fetcher.Email{{UID: uint32(page), AccountID: "a", IsRead: true}}})
+	}
+	if cmd != nil {
+		t.Fatalf("unread view kept fetching past %d pages", maxUnreadFillPages)
+	}
+	if !strings.Contains(inbox.listInfo(), "older mail not loaded") {
+		t.Fatalf("list info %q does not say older mail was not loaded", inbox.listInfo())
+	}
+	if _, cmd = inbox.Update(tea.KeyPressMsg{Code: 'j', Text: "j"}); cmd == nil {
+		t.Fatal("a key press should allow another page")
 	}
 }
 
@@ -1505,5 +1577,84 @@ func TestInboxEmptyStateWhenNothingMatches(t *testing.T) {
 	content = ansi.Strip(inbox.View().Content)
 	if !strings.Contains(content, inboxSearchGlyph+" No matching emails") || strings.Contains(content, "No emails") {
 		t.Fatalf("a search without hits shows:\n%s", content)
+	}
+}
+
+// TestVisualSelectionUsesFilteredRows covers #1803: with a filter applied the
+// anchor and the cursor are indexes into the visible rows, so the picked UIDs
+// must come from those rows and not from the unfiltered mailbox.
+func TestVisualSelectionUsesFilteredRows(t *testing.T) {
+	now := time.Now()
+	emails := []fetcher.Email{
+		{UID: 1, From: "bob@example.com", Subject: "invoice", Date: now, AccountID: "a1"},
+		{UID: 2, From: "alice@example.com", Subject: "lunch", Date: now.Add(-time.Minute), AccountID: "a1"},
+		{UID: 3, From: "carol@example.com", Subject: "notes", Date: now.Add(-2 * time.Minute), AccountID: "a1"},
+		{UID: 4, From: "bob@example.com", Subject: "receipt", Date: now.Add(-3 * time.Minute), AccountID: "a1"},
+	}
+	inbox := NewInbox(emails, []config.Account{{ID: "a1", Email: "me@example.com"}})
+	inbox.SetSize(80, 20)
+	inbox.list.SetFilterText("bob")
+	visible := inbox.list.VisibleItems()
+	if len(visible) != 2 {
+		t.Fatalf("filter shows %d rows, want 2", len(visible))
+	}
+	want := map[uint32]bool{}
+	for _, it := range visible {
+		want[it.(item).uid] = true
+	}
+
+	inbox.toggleVisualMode()
+	inbox.list.CursorDown()
+	inbox.updateVisualSelection()
+
+	got := map[uint32]bool{}
+	for uid := range inbox.selectedUIDs {
+		got[uid] = true
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("visual selection picked %v, want the filtered rows %v", got, want)
+	}
+}
+
+// TestNormalizeInboxRowText: line breaks and tabs become spaces, and text
+// without any comes back as it is without a copy.
+func TestNormalizeInboxRowText(t *testing.T) {
+	if got, want := normalizeInboxRowText("a\r\nb\tc\nd\re"), "a b c d e"; got != want {
+		t.Errorf("normalizeInboxRowText = %q, want %q", got, want)
+	}
+	for _, s := range []string{"", "plain text", "Zoë ✉ 日本語 <a@example.com>"} {
+		if got := normalizeInboxRowText(s); got != s {
+			t.Errorf("normalizeInboxRowText(%q) = %q, want it unchanged", s, got)
+		}
+	}
+	if n := testing.AllocsPerRun(100, func() { _ = normalizeInboxRowText("plain text") }); n != 0 {
+		t.Errorf("normalizeInboxRowText of plain text allocates %v times, want 0", n)
+	}
+}
+
+// TestInboxSetEmailsAllocations: rebuilding the list of 5000 emails builds
+// the list model with its items in one pass. Building it with the items and
+// then applying each setting re-paginated them every time and took about
+// 68000 allocations and 26 MB a rebuild; one pass takes about 36000 and 9 MB.
+func TestInboxSetEmailsAllocations(t *testing.T) {
+	const maxAllocs, maxBytes = 52000, 17 << 20
+	accounts := []config.Account{{ID: "a", Email: "a@example.com"}}
+	emails := inboxBenchEmails(5000)
+	inbox := NewInbox(emails, accounts)
+
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	allocs := testing.AllocsPerRun(3, func() { inbox.SetEmails(emails, accounts) })
+	runtime.ReadMemStats(&after)
+	bytesPerRun := (after.TotalAlloc - before.TotalAlloc) / 4
+
+	if allocs > maxAllocs {
+		t.Errorf("SetEmails of 5000 emails allocates %v times, want at most %d", allocs, maxAllocs)
+	}
+	if bytesPerRun > maxBytes {
+		t.Errorf("SetEmails of 5000 emails allocates %d bytes, want at most %d", bytesPerRun, maxBytes)
+	}
+	if got := len(inbox.list.Items()); got != 5000 {
+		t.Errorf("list has %d items, want 5000", got)
 	}
 }

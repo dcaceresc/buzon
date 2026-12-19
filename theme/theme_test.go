@@ -109,3 +109,62 @@ func TestBuiltinThemesLeaveOptionalColorsDerived(t *testing.T) {
 		}
 	}
 }
+
+// TestSetThemeSelectsDracula checks that Dracula is a built-in preset that
+// can be picked by name without a custom theme file, using the official
+// Dracula palette (draculatheme.com).
+func TestSetThemeSelectsDracula(t *testing.T) {
+	home := t.TempDir() // no custom themes
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
+	saved := ActiveTheme
+	t.Cleanup(func() { ActiveTheme = saved })
+
+	if !SetTheme("dracula") {
+		t.Fatal(`SetTheme("dracula") = false, want a built-in Dracula theme`)
+	}
+	if ActiveTheme.Name != "Dracula" {
+		t.Fatalf("active theme = %q, want Dracula", ActiveTheme.Name)
+	}
+	for name, got := range map[string][2]any{
+		"accent (purple)":       {ActiveTheme.Accent, lipgloss.Color("#BD93F9")},
+		"secondary (comment)":   {ActiveTheme.Secondary, lipgloss.Color("#6272A4")},
+		"danger (red)":          {ActiveTheme.Danger, lipgloss.Color("#FF5555")},
+		"warning (orange)":      {ActiveTheme.Warning, lipgloss.Color("#FFB86C")},
+		"link (cyan)":           {ActiveTheme.Link, lipgloss.Color("#8BE9FD")},
+		"contrast (background)": {ActiveTheme.Contrast, lipgloss.Color("#282A36")},
+	} {
+		if got[0] != got[1] {
+			t.Errorf("%s = %v, want %v", name, got[0], got[1])
+		}
+	}
+}
+
+func TestExistingCustomDraculaTakesPrecedence(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	saved := ActiveTheme
+	t.Cleanup(func() { ActiveTheme = saved })
+	dir := filepath.Join(home, ".config", "buzon", "themes")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	custom := []byte(`{"name":"dracula","accent":"#123456"}`)
+	if err := os.WriteFile(filepath.Join(dir, "dracula.json"), custom, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !SetTheme("Dracula") || ActiveTheme.Accent != lipgloss.Color("#123456") {
+		t.Fatal("the custom Dracula settings were replaced by the preset")
+	}
+	listed := 0
+	for _, th := range AllThemes() {
+		if strings.EqualFold(th.Name, "Dracula") {
+			listed++
+		}
+	}
+	if listed != 1 {
+		t.Fatalf("the picker offers %d themes named Dracula, want one", listed)
+	}
+}

@@ -3,34 +3,8 @@ package notifications
 import (
 	"fmt"
 
-	"github.com/dcaceresc/buzon/clib/macos"
-	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/fetcher"
-	"github.com/dcaceresc/buzon/notify"
 )
-
-// SendNewMail sends a desktop notification for new mail in a folder.
-func SendNewMail(cfg *config.Config, accountID, folderName string) {
-	if cfg != nil && cfg.DisableNotifications {
-		return
-	}
-	accountName := accountID
-	if cfg != nil {
-		if acc := cfg.GetAccountByID(accountID); acc != nil {
-			accountName = acc.Email
-		}
-	}
-	go notify.Send("Buzón", fmt.Sprintf("New mail in %s (%s)", folderName, accountName)) //nolint:errcheck
-}
-
-// SyncUnreadBadge sets the macOS dock badge to the unread count, if enabled.
-func SyncUnreadBadge(cfg *config.Config, store interface{ CountUnread() int }) {
-	if cfg != nil && cfg.DisableNotifications {
-		return
-	}
-	count := store.CountUnread()
-	_ = macos.SetBadge(count)
-}
 
 // CountUnread counts unread emails across all stores, deduplicated by UID.
 func CountUnread(emailsByAcct, folderEmails map[string][]fetcher.Email) int {

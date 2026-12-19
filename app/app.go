@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -92,6 +93,10 @@ type sendFinishedMsg struct {
 	result tea.Msg
 }
 
+// undoFailedMsg reports that the mail service could not cancel the email
+// being undone, which usually means it was already sent.
+type undoFailedMsg struct{}
+
 // quitWaitExpiredMsg ends the wait for in-flight sends after a quit.
 type quitWaitExpiredMsg struct{ gen int }
 
@@ -103,6 +108,11 @@ const quitSendWait = 15 * time.Second
 const staleWatch = "\x00stale"
 
 const maxBodyFetchRetries = 3
+
+// fetchStaleAfter is how long a folder fetch may run before it is taken for
+// hung (a connection can stall without ever failing) and stops holding back
+// new ones.
+const fetchStaleAfter = 2 * time.Minute
 
 // Model is the main Bubble Tea application model that orchestrates the TUI.
 type Model struct {
@@ -183,8 +193,9 @@ type Model struct {
 	quitting  bool
 	finalQuit tea.Cmd
 
-	// pendingDraftID is the draft to delete once the email being sent is
-	// confirmed; a failed send keeps it.
+	// pendingDraftID is the draft to delete once an email sent without the
+	// daemon is confirmed; a failed send keeps it. The daemon deletes the
+	// draft of the emails it queues itself.
 	pendingDraftID string
 
 	badgeGen   int
@@ -199,9 +210,17 @@ type Model struct {
 	// directWatch is the folder each account's direct IDLE connection
 	// watches (no daemon), to avoid reconnecting for an unchanged folder.
 	directWatch map[string]string
+	// fetchStarted is when the fetch of each folder in flight began, and
+	// fetchWanted marks the folders another fetch was asked for meanwhile.
+	fetchStarted map[string]time.Time
+	fetchWanted  map[string]bool
 	// inboxOpen is set from entering the inbox until the service is shut
 	// down (esc to the menu); only then do folders get watched.
 	inboxOpen bool
+	// daemonMayBeStale is set while a running daemon may hold older settings
+	// than the disk: at start (it outlives the app) and after settings were
+	// saved with no service to tell. The next daemon connection reloads them.
+	daemonMayBeStale bool
 
 	// sendsInFlight holds, by send id, the composer of each email whose
 	// send command has not reported back yet (nil for other senders).
@@ -231,21 +250,22 @@ func NewModel(cfg *config.Config, mailtoURL *url.URL, plugins *plugin.Manager, s
 	idleUpdates := make(chan fetcher.IdleUpdate, 16)
 	store := emailstore.NewStore()
 	m := &Model{
-		config:        cfg,
-		plugins:       plugins,
-		store:         store,
-		idleUpdates:   idleUpdates,
-		idleWatcher:   fetcher.NewIdleWatcher(idleUpdates),
-		providers:     make(map[string]backend.Provider),
-		mailtoURL:     mailtoURL,
-		showLogPanel:  showLogPanel,
-		logCh:         logCh,
-		logPanel:      logPanel,
-		palette:       palette.New(),
-		graphics:      tui.NewGraphicsPainter(),
-		subs:          newFolderSubscriptions(),
-		actionManager: emailactions.NewManager(emailactions.Dependencies{Config: cfg}, store, nil),
-		pluginBridge:  pluginbridge.NewManager(plugins, store, cfg, nil),
+		config:           cfg,
+		plugins:          plugins,
+		store:            store,
+		idleUpdates:      idleUpdates,
+		idleWatcher:      fetcher.NewIdleWatcher(idleUpdates),
+		providers:        make(map[string]backend.Provider),
+		mailtoURL:        mailtoURL,
+		showLogPanel:     showLogPanel,
+		logCh:            logCh,
+		logPanel:         logPanel,
+		palette:          palette.New(),
+		graphics:         tui.NewGraphicsPainter(),
+		subs:             newFolderSubscriptions(),
+		daemonMayBeStale: true,
+		actionManager:    emailactions.NewManager(emailactions.Dependencies{Config: cfg}, store, nil),
+		pluginBridge:     pluginbridge.NewManager(plugins, store, cfg, nil),
 	}
 
 	m.updateCurrentFromConfig(cfg, mailtoURL)
@@ -626,6 +646,13 @@ func (m *Model) notificationCmd(title, body string, local func() error) tea.Cmd 
 // startService starts the mail service in the background (a seam for tests).
 var startService = daemonclient.StartService
 
+// cachedEmailBody looks an email body up in the on-disk cache (a seam for
+// tests). The first call loads the whole cache, so it must not run in Update.
+var cachedEmailBody = config.GetCachedEmailBody
+
+// fetchFolderEmails fetches a folder for every account (a seam for tests).
+var fetchFolderEmails = fetchcmd.FetchFolderEmailsCmd
+
 // ensureService starts the mail service in the background when there is
 // none and returns a command that reports when it is ready. Connecting can
 // take seconds (the daemon may have to be started first), so it never runs
@@ -752,11 +779,9 @@ func (m *Model) handleDaemonEvent(event *daemonrpc.Event) []tea.Cmd {
 	case daemonrpc.EventNewMail:
 		var ev daemonrpc.NewMailEvent
 		if err := json.Unmarshal(event.Data, &ev); err == nil {
+			// The sync that follows fetches the folder.
 			if alert := m.notifyNewMail(ev.AccountID, ev.Folder); alert != nil {
 				cmds = append(cmds, alert)
-			}
-			if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == ev.Folder {
-				cmds = append(cmds, fetchcmd.FetchFolderEmailsCmd(m.config, ev.Folder))
 			}
 		}
 	case daemonrpc.EventSendFailed:
@@ -768,11 +793,23 @@ func (m *Model) handleDaemonEvent(event *daemonrpc.Event) []tea.Cmd {
 		var ev daemonrpc.SyncCompleteEvent
 		if err := json.Unmarshal(event.Data, &ev); err == nil {
 			if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == ev.Folder {
-				cmds = append(cmds, fetchcmd.FetchFolderEmailsCmd(m.config, ev.Folder))
+				cmds = append(cmds, m.fetchFolder(ev.Folder))
 			}
 		}
 	}
 	return cmds
+}
+
+// cachedBodyCmd answers from the body cache, or else runs fetch. The lookup
+// can load the whole cache from disk, so it runs in the command, not in Update.
+func (m *Model) cachedBodyCmd(folder string, uid uint32, accountID string, fromCache func(*config.CachedEmailBody, []fetcher.Attachment) tea.Msg, fetch tea.Cmd) tea.Cmd {
+	threshold := m.config.GetBodyCacheThreshold()
+	return func() tea.Msg {
+		if cached := cachedEmailBody(folder, uid, accountID, threshold); cached != nil {
+			return fromCache(cached, m.cachedAttachmentsToFetcher(cached.Attachments))
+		}
+		return fetch()
+	}
 }
 
 func (m *Model) cachedAttachmentsToFetcher(cached []config.CachedAttachment) []fetcher.Attachment {
@@ -996,6 +1033,8 @@ func (m *Model) reloadService() {
 				log.Printf("config reload: %v", err)
 			}
 		}()
+	} else {
+		m.daemonMayBeStale = true
 	}
 	// Without the daemon, IDLE runs here on a copy of the old settings.
 	m.forgetDirectWatches()
@@ -1094,46 +1133,76 @@ func (m *Model) cacheFolderEmailBodies(folderName string, emails []fetcher.Email
 	emailstore.CacheFolderSnapshot(folderName, emails, failed, m.config.GetAccountIDs(), m.config.GetBodyCacheThreshold())
 }
 
+// fetchFolder fetches a folder unless one is already running for it, in which
+// case it only notes that another is wanted: folderFetched starts it once the
+// running one returns. So at most one fetch (one connection per account)
+// runs per folder and one waits behind it, however many events ask for it.
+func (m *Model) fetchFolder(folderName string) tea.Cmd {
+	if m.fetchStarted == nil {
+		m.fetchStarted = make(map[string]time.Time)
+		m.fetchWanted = make(map[string]bool)
+	}
+	if started, running := m.fetchStarted[folderName]; running && time.Since(started) < fetchStaleAfter {
+		m.fetchWanted[folderName] = true
+		return nil
+	}
+	delete(m.fetchWanted, folderName)
+	m.fetchStarted[folderName] = time.Now()
+	return fetchFolderEmails(m.config, folderName)
+}
+
+// folderFetched marks the fetch of a folder as returned and starts the one
+// asked for meanwhile, if any.
+func (m *Model) folderFetched(folderName string) tea.Cmd {
+	delete(m.fetchStarted, folderName)
+	if !m.fetchWanted[folderName] {
+		return nil
+	}
+	return m.fetchFolder(folderName)
+}
+
 func (m *Model) refreshFolderEmails(folderName string) tea.Cmd {
 	delete(m.store.FolderEmails, folderName)
 	m.folderInbox.SetRefreshing(true)
-	return fetchcmd.FetchFolderEmailsCmd(m.config, folderName)
+	return m.fetchFolder(folderName)
 }
 
 func (m *Model) fetchCurrentFolderEmails(folderName string) tea.Cmd {
 	if cached, ok := m.store.FolderEmails[folderName]; ok {
 		m.setFolderInboxEmails(folderName, cached)
-		return m.pluginNotifyCmd()
+		return tea.Batch(m.folderInbox.ContinueUnreadFetch(), m.pluginNotifyCmd())
 	}
 	if diskCached := emailstore.LoadFolderEmailsFromCache(folderName); len(diskCached) > 0 {
 		m.store.FolderEmails[folderName] = diskCached
 		m.setFolderInboxEmails(folderName, diskCached)
-		return tea.Batch(fetchcmd.FetchFolderEmailsCmd(m.config, folderName), m.pluginNotifyCmd())
+		return tea.Batch(m.fetchFolder(folderName), m.pluginNotifyCmd())
 	}
 	m.folderInbox.SetLoadingEmails(true)
-	return tea.Batch(fetchcmd.FetchFolderEmailsCmd(m.config, folderName), m.pluginNotifyCmd())
+	return tea.Batch(m.fetchFolder(folderName), m.pluginNotifyCmd())
 }
 
-func (m *Model) markEmailReadAndQueue(accountID string, uid uint32, suppress bool) tea.Cmd {
-	if suppress {
+func (m *Model) markEmailReadAndQueue(accountID string, uid uint32, folder string, skip bool) tea.Cmd {
+	if skip {
 		return nil
 	}
-	m.store.MarkEmailAsReadInStores(uid, accountID)
-	m.markInboxRowRead(uid, accountID)
+	m.store.MarkEmailAsReadInStores(uid, accountID, folder)
+	listCmd := m.markInboxRowRead(uid, accountID, folder)
 	account := m.config.GetAccountByID(accountID)
 	if account != nil {
-		return fetchcmd.MarkEmailAsReadCmd(account, uid, accountID, m.folderName())
+		return tea.Batch(listCmd, fetchcmd.MarkEmailAsReadCmd(account, uid, accountID, folder))
 	}
-	return nil
+	return listCmd
 }
 
 // markInboxRowRead marks an opened email read in the mail screen's list as
 // well, which builds its rows from its own copy of the emails, so the row
 // stops looking unread without waiting for the folder to be fetched again.
-func (m *Model) markInboxRowRead(uid uint32, accountID string) {
-	if m.folderInbox != nil {
-		m.folderInbox.GetInbox().MarkEmailAsRead(uid, accountID)
+// The command it returns refills the unread-only view if the row left it.
+func (m *Model) markInboxRowRead(uid uint32, accountID, folder string) tea.Cmd {
+	if m.folderInbox == nil || m.folderInbox.GetCurrentFolder() != folder {
+		return nil
 	}
+	return m.folderInbox.MarkEmailAsRead(uid, accountID)
 }
 
 func (m *Model) maybeYubiKeyNotification(accountID string, attachments []fetcher.Attachment) tea.Cmd {
@@ -1176,6 +1245,9 @@ func (m *Model) updateConfigFromCredentials(msg tui.Credentials) {
 				if account.Password == "" {
 					account.Password = acc.Password
 				}
+				if account.SMTPPassword == "" {
+					account.SMTPPassword = acc.SMTPPassword
+				}
 				m.config.Accounts[i] = account
 				break
 			}
@@ -1194,6 +1266,8 @@ func buildAccount(id string, msg tui.Credentials, fetchEmail string) config.Acco
 		Name:            msg.Name,
 		Email:           msg.Host,
 		Password:        msg.Password,
+		SMTPUsername:    msg.SMTPUsername,
+		SMTPPassword:    msg.SMTPPassword,
 		ServiceProvider: msg.Provider,
 		FetchEmail:      fetchEmail,
 		SendAsEmail:     msg.SendAsEmail,
@@ -1507,12 +1581,6 @@ func (m *Model) quit() tea.Cmd {
 	if composer := getCurrentComposer(m.current); composer != nil && composer.HasContent() {
 		m.saveDraftOnQuit(composer)
 	}
-	if m.pendingJobID != "" && m.pendingDraftID != "" {
-		// The email in its undo window is sent anyway once buzon is gone,
-		// so its draft goes now (EmailDelayExpiredMsg will never arrive).
-		m.deleteDraftAfterSend(m.pendingDraftID)
-		m.pendingDraftID = ""
-	}
 	flush := m.batchActionCmd()
 	m.shutdownService()
 	if flush != nil {
@@ -1545,7 +1613,7 @@ func viewChanged(a, b tea.Model) bool {
 // twice) and bypass the handler's checks (a body from another folder shown).
 func selfRouted(msg tea.Msg) bool {
 	switch msg.(type) {
-	case tui.PreviewBodyFetchedMsg, tui.FolderEmailsAppendedMsg:
+	case tui.PreviewBodyFetchedMsg, tui.FolderEmailsFetchedMsg, tui.FolderEmailsAppendedMsg:
 		return true
 	}
 	return false
@@ -1897,8 +1965,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		seen := make(map[string]bool)
 		var cachedFolders []string
 		unread := make(map[string]int)
+		accountFolders := make(map[string][]string)
 		for _, acc := range m.config.Accounts {
 			folders, counters := config.GetCachedFolders(acc.ID)
+			if folders != nil {
+				accountFolders[acc.ID] = folders
+			}
 			for _, f := range folders {
 				if !seen[f] {
 					seen[f] = true
@@ -1913,8 +1985,14 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			cachedFolders = append([]string{emailstore.FolderInbox}, cachedFolders...)
 		}
 		m.folderInbox = tui.NewFolderInbox(cachedFolders, m.config.Accounts)
+		for accID, folders := range accountFolders {
+			m.folderInbox.SetAccountFolders(accID, folders)
+		}
 		m.folderInbox.SetUnreadCounts(unread)
 		m.setFolderInboxDefaults()
+		// The service may already run (e.g. after a send from the menu), so
+		// ensureService below would not hand the new inbox to the managers.
+		m.updateSubordinates()
 		m.loadFolderInboxCache(emailstore.FolderInbox)
 		m.current = m.folderInbox
 		m.updateCurrentWindowSize()
@@ -1924,7 +2002,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		batchCmds := []tea.Cmd{
 			m.current.Init(),
 			fetchcmd.FetchFoldersCmd(m.config),
-			fetchcmd.FetchFolderEmailsCmd(m.config, emailstore.FolderInbox),
+			m.fetchFolder(emailstore.FolderInbox),
 			// Connecting to the mail service can take seconds; mail loads
 			// meanwhile and new-mail notifications start once it is ready.
 			m.ensureService(),
@@ -1938,6 +2016,16 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	case serviceReadyMsg:
 		if msg.svc != m.service {
 			return m, nil // shut down while it was starting
+		}
+		if msg.svc.IsDaemon() && m.daemonMayBeStale {
+			// The daemon may predate settings saved while there was no
+			// service to tell; make it re-read them from disk.
+			m.daemonMayBeStale = false
+			go func() {
+				if err := msg.svc.ReloadConfig(); err != nil {
+					log.Printf("config reload: %v", err)
+				}
+			}()
 		}
 		if m.inboxOpen && m.folderInbox != nil {
 			return m, m.watchFolder(m.folderInbox.GetCurrentFolder())
@@ -1986,6 +2074,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 				}
 			}
 			toSave = append(toSave, af)
+			m.folderInbox.SetAccountFolders(accID, af.names)
 		}
 		// The folder cache is one shared file: save sequentially, never in
 		// concurrent goroutines that overwrite each other.
@@ -2069,18 +2158,23 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		return m, nil
 
 	case tui.FolderEmailsFetchedMsg:
+		followUp := m.folderFetched(msg.FolderName)
 		if m.folderInbox == nil {
-			return m, nil
+			return m, followUp
 		}
 		previous := m.store.FolderEmails[msg.FolderName]
 		if len(previous) == 0 {
 			previous = emailstore.LoadFolderEmailsFromCache(msg.FolderName)
 		}
 		// Accounts whose fetch failed keep their known mail instead of vanishing.
-		emails := emailstore.MergeFolderFetch(previous, msg.Emails, msg.Errors)
+		// Mail an action removed stays out while the server may still list it.
+		fetched := m.actionManager.FilterFetched(msg.FolderName, msg.Emails, msg.Errors)
+		// Failed accounts keep their previous mail, which may come from the
+		// disk cache and still hold mail an action removed.
+		emails := m.actionManager.FilterPage(msg.FolderName, emailstore.MergeFolderFetch(previous, fetched, msg.Errors))
 		if m.plugins != nil {
 			// Only mail that actually arrived, not the whole folder on every refresh.
-			for _, email := range emailstore.NewEmails(previous, msg.Emails) {
+			for _, email := range emailstore.NewEmails(previous, fetched) {
 				t := m.plugins.EmailToTable(email.UID, email.From, email.To, email.Subject, email.Date, email.IsRead, email.AccountID, msg.FolderName)
 				m.plugins.CallHook(plugin.HookEmailReceived, t)
 			}
@@ -2092,13 +2186,17 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			errCmd = m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.refresh_failed"), msg.FolderName, len(msg.Errors)))
 		}
 		if m.folderInbox.GetCurrentFolder() != msg.FolderName {
-			return m, errCmd
+			return m, tea.Batch(errCmd, followUp)
 		}
 		m.setFolderInboxEmails(msg.FolderName, emails)
-		return m, tea.Batch(append(m.pluginFlagCmds(), m.pluginNotifyCmd(), errCmd)...)
+		// A fetch queued behind this one ends the refresh when it returns.
+		if followUp == nil {
+			m.folderInbox.SetRefreshing(false)
+		}
+		return m, tea.Batch(append(m.pluginFlagCmds(), m.pluginNotifyCmd(), errCmd, m.folderInbox.ContinueUnreadFetch(), followUp)...)
 
 	case tui.FetchFolderMoreEmailsMsg:
-		if msg.AccountID == "" || m.config == nil {
+		if msg.AccountID == "" || m.config == nil || m.folderInbox == nil || m.folderInbox.GetCurrentFolder() != msg.FolderName {
 			return m, nil
 		}
 		account := m.config.GetAccountByID(msg.AccountID)
@@ -2109,20 +2207,19 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if msg.Limit > 0 {
 			limit = msg.Limit
 		}
-		return m, tea.Batch(
-			func() tea.Msg { return tui.FetchingMoreEmailsMsg{} },
-			fetchcmd.FetchFolderEmailsPaginatedCmd(account, msg.FolderName, limit, msg.Offset),
-		)
+		_, _ = m.folderInbox.Update(tui.FetchingMoreEmailsMsg{FolderName: msg.FolderName})
+		return m, fetchcmd.FetchFolderEmailsPaginatedCmd(account, msg.FolderName, limit, msg.Offset)
 
 	case tui.FolderEmailsAppendedMsg:
 		if m.folderInbox == nil || m.folderInbox.GetCurrentFolder() != msg.FolderName {
 			return m, nil
 		}
-		m.folderInbox.Update(msg)
+		msg.Emails = m.actionManager.FilterPage(msg.FolderName, msg.Emails)
+		_, fetchCmd := m.folderInbox.Update(msg)
 		m.store.AppendToFolder(msg.FolderName, msg.Emails)
 		m.cacheFolderEmailBodies(msg.FolderName, m.store.FolderEmails[msg.FolderName], nil)
 		m.syncUnreadBadge()
-		return m, nil
+		return m, fetchCmd
 
 	case tui.MoveEmailToFolderMsg:
 		if m.config == nil {
@@ -2132,8 +2229,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if account == nil {
 			return m, nil
 		}
-		folderName := m.folderName()
-		if m.folderInbox != nil {
+		folderName := cmp.Or(msg.SourceFolder, m.folderName())
+		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == folderName {
 			m.folderInbox.GetInbox().RemoveEmail(msg.UID, msg.AccountID)
 		}
 		flushCmd := m.batchActionCmd()
@@ -2144,10 +2241,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if m.folderInbox == nil {
 			return m, nil
 		}
-		folderName := m.folderName()
-		if cached := config.GetCachedEmailBody(folderName, msg.UID, msg.AccountID, m.config.GetBodyCacheThreshold()); cached != nil {
-			attachments := m.cachedAttachmentsToFetcher(cached.Attachments)
-			return m, func() tea.Msg {
+		folderName := cmp.Or(msg.Folder, m.folderName())
+		return m, m.cachedBodyCmd(folderName, msg.UID, msg.AccountID,
+			func(cached *config.CachedEmailBody, attachments []fetcher.Attachment) tea.Msg {
 				return tui.PreviewBodyFetchedMsg{
 					UID:          msg.UID,
 					Body:         cached.Body,
@@ -2156,9 +2252,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 					AccountID:    msg.AccountID,
 					Folder:       folderName,
 				}
-			}
-		}
-		return m, fetchcmd.FetchPreviewBodyCmd(m.config, msg.UID, msg.AccountID, folderName)
+			},
+			fetchcmd.FetchPreviewBodyCmd(m.config, msg.UID, msg.AccountID, folderName))
 
 	case tui.PreviewBodyFetchedMsg:
 		if msg.Err != nil {
@@ -2219,14 +2314,14 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if m.folderInbox == nil {
 			return m, nil
 		}
-		return m, fetchcmd.FetchFolderEmailsCmd(m.config, m.folderInbox.GetCurrentFolder())
+		return m, m.fetchFolder(m.folderInbox.GetCurrentFolder())
 
 	case tui.IdleNewMailMsg:
 		alert := m.notifyNewMail(msg.AccountID, msg.FolderName)
 		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == msg.FolderName {
 			return m, tea.Batch(
 				alert,
-				fetchcmd.FetchFolderEmailsCmd(m.config, msg.FolderName),
+				m.fetchFolder(msg.FolderName),
 				idledaemon.ListenForIdleUpdates(m.idleUpdates),
 			)
 		}
@@ -2293,10 +2388,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			limit = msg.Limit
 		}
 		folderName := m.folderName()
-		return m, tea.Batch(
-			func() tea.Msg { return tui.FetchingMoreEmailsMsg{} },
-			fetchcmd.FetchFolderEmailsPaginatedCmd(account, folderName, limit, msg.Offset),
-		)
+		m.current, _ = m.current.Update(tui.FetchingMoreEmailsMsg{FolderName: folderName})
+		return m, fetchcmd.FetchFolderEmailsPaginatedCmd(account, folderName, limit, msg.Offset)
 
 	case tui.SearchRequestedMsg:
 		folderName := msg.FolderName
@@ -2405,6 +2498,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			emailIndex := m.store.GetEmailIndex(email.UID, email.AccountID)
 			sz := m.currentWindowSize()
 			emailView := tui.NewEmailView(email, emailIndex, sz.Width, sz.Height, mailbox, m.config.DisableImages)
+			emailView.SetFolder(previewPane.GetFolder())
 			emailView.SetDateFormat(m.config.GetDateFormat())
 			emailView.SetAutoLoadRemoteImages(m.config.AutoLoadRemoteImages)
 			m.current = emailView
@@ -2421,9 +2515,10 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			m.folderInbox.OpenSplitPreview(email.UID, email.AccountID, &email)
 			m.current = m.folderInbox
 			m.updateCurrentWindowSize()
-			markReadCmd := m.markEmailReadAndQueue(email.AccountID, email.UID, false)
+			folderName := cmp.Or(ev.GetFolder(), m.folderName())
+			markReadCmd := m.markEmailReadAndQueue(email.AccountID, email.UID, folderName, email.IsRead)
 			return m, tea.Batch(append(m.pluginFlagCmds(), markReadCmd, func() tea.Msg {
-				return tui.UpdatePreviewMsg{UID: email.UID, AccountID: email.AccountID}
+				return tui.UpdatePreviewMsg{UID: email.UID, AccountID: email.AccountID, Folder: folderName}
 			})...)
 		}
 		return m, nil
@@ -2461,6 +2556,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if msg.AuthMethod != "" {
 			login.SetAuthMethod(msg.AuthMethod)
 		}
+		login.SetSMTPUsername(msg.SMTPUsername)
 		m.current = login
 		m.updateCurrentWindowSize()
 		return m, m.current.Init()
@@ -2596,6 +2692,10 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			log.Printf("Failed to enable encryption: %v", msg.Err)
 			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.enable_encryption_failed"), msg.Err))
 		}
+		// The daemon cannot read encrypted data: the reload makes it notice
+		// and exit, and the next service runs in the app (direct mode).
+		m.reloadService()
+		m.shutdownService()
 		return m, nil
 
 	case tui.SecureModeDisabledMsg:
@@ -2644,6 +2744,10 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		return m, m.current.Init()
 
 	case tui.ViewEmailMsg:
+		folderName := cmp.Or(msg.Folder, m.folderName())
+		if folderName != m.folderName() {
+			return m, nil
+		}
 		email := msg.Email
 		if email == nil {
 			email = m.store.GetEmailByUIDAndAccount(msg.UID, msg.AccountID)
@@ -2653,7 +2757,6 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if email == nil {
 			return m, nil
 		}
-		folderName := m.folderName()
 		suppressRead := false
 		if m.plugins != nil {
 			t := m.plugins.EmailToTable(email.UID, email.From, email.To, email.Subject, email.Date, email.IsRead, email.AccountID, folderName)
@@ -2663,14 +2766,15 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if m.config.EnableSplitPane && m.folderInbox != nil {
 			m.folderInbox.OpenSplitPreview(msg.UID, msg.AccountID, email)
 			m.current = m.folderInbox
-			cmd = m.markEmailReadAndQueue(msg.AccountID, msg.UID, suppressRead)
+			cmd = m.markEmailReadAndQueue(msg.AccountID, msg.UID, folderName, suppressRead || email.IsRead)
 			return m, tea.Batch(append(m.pluginFlagCmds(), cmd, func() tea.Msg {
-				return tui.UpdatePreviewMsg{UID: msg.UID, AccountID: msg.AccountID}
+				return tui.UpdatePreviewMsg{UID: msg.UID, AccountID: msg.AccountID, Folder: folderName}
 			})...)
 		}
-		if cached := config.GetCachedEmailBody(folderName, msg.UID, msg.AccountID, m.config.GetBodyCacheThreshold()); cached != nil {
-			attachments := m.cachedAttachmentsToFetcher(cached.Attachments)
-			return m, func() tea.Msg {
+		m.current = tui.NewStatus(i18n.GetManager().T("app_status.fetching_message"))
+		m.updateCurrentWindowSize()
+		bodyCmd := m.cachedBodyCmd(folderName, msg.UID, msg.AccountID,
+			func(cached *config.CachedEmailBody, attachments []fetcher.Attachment) tea.Msg {
 				return tui.EmailBodyFetchedMsg{
 					UID:          msg.UID,
 					Body:         cached.Body,
@@ -2680,17 +2784,25 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 					Mailbox:      msg.Mailbox,
 					Folder:       folderName,
 				}
-			}
-		}
-		m.current = tui.NewStatus(i18n.GetManager().T("app_status.fetching_message"))
-		m.updateCurrentWindowSize()
-		return m, tea.Batch(append(m.pluginFlagCmds(), m.current.Init(), fetchcmd.FetchFolderEmailBodyCmd(m.config, msg.UID, msg.AccountID, folderName, msg.Mailbox), m.pluginNotifyCmd())...)
+			},
+			fetchcmd.FetchFolderEmailBodyCmd(m.config, msg.UID, msg.AccountID, folderName, msg.Mailbox))
+		return m, tea.Batch(append(m.pluginFlagCmds(), m.current.Init(), bodyCmd, m.pluginNotifyCmd())...)
 
-	case tui.FetchErr:
-		log.Printf("paginated fetch error: %v", error(msg))
-		return m, m.showErrorCmd(error(msg).Error())
+	case tui.FolderEmailsPageFailedMsg:
+		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() != msg.FolderName {
+			return m, nil
+		}
+		if m.folderInbox != nil && m.current != m.folderInbox {
+			_, _ = m.folderInbox.Update(msg)
+		}
+		log.Printf("paginated fetch error for %s: %v", msg.FolderName, msg.Err)
+		return m, m.showErrorCmd(msg.Err.Error())
 
 	case tui.EmailBodyFetchedMsg:
+		bodyFolder := cmp.Or(msg.Folder, m.folderName())
+		if bodyFolder != m.folderName() {
+			return m, nil
+		}
 		if msg.Err != nil {
 			log.Printf("could not fetch email body: %v", msg.Err)
 			m.pendingBodyFetchUID = 0
@@ -2699,10 +2811,6 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 				m.current = m.folderInbox
 			}
 			return m, m.showErrorCmd(msg.Err.Error())
-		}
-		bodyFolder := msg.Folder
-		if bodyFolder == "" {
-			bodyFolder = m.folderName()
 		}
 		// If body is empty or whitespace-only, retry the fetch instead of showing incomplete content
 		if strings.TrimSpace(msg.Body) == "" {
@@ -2739,16 +2847,18 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		var markReadCmd tea.Cmd
 		pluginSuppressed := m.plugins != nil && m.plugins.TakeAutoReadSuppressed()
 		if !email.IsRead && !pluginSuppressed {
-			m.store.MarkEmailAsReadInStores(msg.UID, msg.AccountID)
-			m.markInboxRowRead(msg.UID, msg.AccountID)
+			m.store.MarkEmailAsReadInStores(msg.UID, msg.AccountID, bodyFolder)
+			rowCmd := m.markInboxRowRead(msg.UID, msg.AccountID, bodyFolder)
 			account := m.config.GetAccountByID(msg.AccountID)
 			if account != nil {
 				markReadCmd = fetchcmd.MarkEmailAsReadCmd(account, msg.UID, msg.AccountID, bodyFolder)
 			}
+			markReadCmd = tea.Batch(rowCmd, markReadCmd)
 		}
 		emailIndex := m.store.GetEmailIndex(msg.UID, msg.AccountID)
 		sz := m.currentWindowSize()
 		emailView := tui.NewEmailView(*email, emailIndex, sz.Width, sz.Height, msg.Mailbox, m.config.DisableImages)
+		emailView.SetFolder(bodyFolder)
 		emailView.SetDateFormat(m.config.GetDateFormat())
 		emailView.SetAutoLoadRemoteImages(m.config.AutoLoadRemoteImages)
 		m.current = emailView
@@ -2972,7 +3082,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			accountID = m.config.GetFirstAccount().ID
 		}
 		msg.AccountID = accountID
-		cmd := send.LoadForwardAttachmentsCmd(m.config, msg, m.folderName())
+		cmd := send.LoadForwardAttachmentsCmd(m.config, msg, cmp.Or(msg.Folder, m.folderName()))
 		return m, tea.Batch(cmd, m.showInfoCmd(i18n.GetManager().T("app_status.loading_forward_attachments")))
 
 	case tui.ForwardReadyMsg:
@@ -3131,6 +3241,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		serviceCmd := m.ensureService()
 		m.sendNotice = m.sendEmailNotice(msg)
 		m.pendingDraftID = draftID
+		msg.DraftID = draftID
 		m.current = m.newHomeMenu()
 		m.updateCurrentWindowSize()
 		backgroundWrites.Go(func() { m.saveContactsAfterSend(msg) })
@@ -3168,7 +3279,15 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			m.pendingJobID = ""
 			m.sendNotice = ""
 			m.previousModel = nil
-			m.finishDraftAfterSend()
+			if msg.JobID == "" {
+				// Without the daemon the email was sent before it was
+				// reported, so its draft can go.
+				m.finishDraftAfterSend()
+			} else {
+				// The daemon deletes the draft once the email is sent; if it
+				// fails, the draft is what is left.
+				m.pendingDraftID = ""
+			}
 			if m.plugins != nil {
 				m.plugins.CallHook(plugin.HookEmailSendAfter)
 			}
@@ -3176,6 +3295,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			return m, nil
 		}
 		return m, nil
+
+	case undoFailedMsg:
+		m.sendNotice = ""
+		m.previousModel = nil
+		m.pendingDraftID = ""
+		return m, m.showErrorCmd(i18n.GetManager().T("app_status.send_undo_failed"))
 
 	case tui.UndoSendMsg:
 		m.sendNotice = ""
@@ -3334,10 +3459,12 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 			return m, nil
 		}
-		folderName := m.folderName()
+		folderName := cmp.Or(msg.Folder, m.folderName())
 		if m.folderInbox != nil {
 			m.current = m.folderInbox
-			m.folderInbox.GetInbox().RemoveEmail(msg.UID, msg.AccountID)
+			if m.folderInbox.GetCurrentFolder() == folderName {
+				m.folderInbox.GetInbox().RemoveEmail(msg.UID, msg.AccountID)
+			}
 		}
 		flushCmd := m.batchActionCmd()
 		pa, notice := m.actionManager.HandleDeleteEmailMsg(msg, folderName)
@@ -3351,27 +3478,31 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 			return m, nil
 		}
-		folderName := m.folderName()
+		folderName := cmp.Or(msg.Folder, m.folderName())
 		if m.folderInbox != nil {
 			m.current = m.folderInbox
-			m.folderInbox.GetInbox().RemoveEmail(msg.UID, msg.AccountID)
+			if m.folderInbox.GetCurrentFolder() == folderName {
+				m.folderInbox.GetInbox().RemoveEmail(msg.UID, msg.AccountID)
+			}
 		}
 		flushCmd := m.batchActionCmd()
 		pa, notice := m.actionManager.HandleArchiveEmailMsg(msg, folderName)
 		return m, tea.Batch(flushCmd, m.actionManager.StartActionGracePeriod(pa, notice))
 
 	case tui.EmailMarkedReadMsg:
+		m.syncUnreadBadge()
 		if msg.Err != nil {
 			log.Printf("Error marking email as read: %v", msg.Err)
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.mark_read_failed"), msg.Err))
 		}
-		m.syncUnreadBadge()
 		return m, nil
 
 	case tui.EmailMarkedUnreadMsg:
+		m.syncUnreadBadge()
 		if msg.Err != nil {
 			log.Printf("Error marking email as unread: %v", msg.Err)
+			return m, m.showErrorCmd(fmt.Sprintf(i18n.GetManager().T("app_status.mark_unread_failed"), msg.Err))
 		}
-		m.syncUnreadBadge()
 		return m, nil
 
 	case tui.EmailActionDoneMsg:
@@ -3389,8 +3520,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 			return m, nil
 		}
-		folderName := m.folderName()
-		if m.folderInbox != nil {
+		folderName := cmp.Or(msg.Folder, m.folderName())
+		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == folderName {
 			m.folderInbox.GetInbox().RemoveEmails(msg.UIDs, msg.AccountID)
 		}
 		flushCmd := m.batchActionCmd()
@@ -3405,8 +3536,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 			}
 			return m, nil
 		}
-		folderName := m.folderName()
-		if m.folderInbox != nil {
+		folderName := cmp.Or(msg.Folder, m.folderName())
+		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == folderName {
 			m.folderInbox.GetInbox().RemoveEmails(msg.UIDs, msg.AccountID)
 		}
 		flushCmd := m.batchActionCmd()
@@ -3421,8 +3552,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 		if account == nil {
 			return m, nil
 		}
-		folderName := m.folderName()
-		if m.folderInbox != nil {
+		folderName := cmp.Or(msg.SourceFolder, m.folderName())
+		if m.folderInbox != nil && m.folderInbox.GetCurrentFolder() == folderName {
 			m.folderInbox.GetInbox().RemoveEmails(msg.UIDs, msg.AccountID)
 		}
 		flushCmd := m.batchActionCmd()
@@ -3432,8 +3563,13 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
 	case tui.BatchEmailActionDoneMsg:
 		if msg.Err != nil {
 			log.Printf("Batch %s failed: %v", msg.Action, msg.Err)
-			return m, m.showErrorCmd(msg.Err.Error())
+			errCmd := m.showErrorCmd(msg.Err.Error())
+			if folder := m.actionManager.ActionDone(msg); folder != "" {
+				return m, tea.Batch(errCmd, m.fetchFolder(folder))
+			}
+			return m, errCmd
 		}
+		m.actionManager.ActionDone(msg)
 		return m, nil
 
 	case tui.DownloadAttachmentMsg:

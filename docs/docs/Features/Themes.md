@@ -6,7 +6,7 @@ Ve a **Configuración → Tema**, recorre las opciones para ver la vista previa 
 
 ![Selector de temas](../assets/features/theme_settings.png)
 
-Buzón incluye **Buzón**, **Native**, **Rose**, **Lavender**, **Ocean**, **Peach** y **Catppuccin Mocha**. Native usa el color de acento del sistema en macOS.
+Buzón incluye **Buzón**, **Native**, **Rose**, **Lavender**, **Ocean**, **Peach**, **Catppuccin Mocha** y **Dracula**. Native usa el color de acento del sistema en macOS.
 
 ## Crear un tema
 
@@ -14,7 +14,7 @@ Guarda un archivo JSON en `~/.config/buzon/themes/`. Los colores aceptan valores
 
 ```json
 {
-  "name": "Dracula",
+  "name": "Violeta",
   "accent": "#BD93F9",
   "accent_dark": "#6272A4",
   "accent_text": "#F8F8F2",

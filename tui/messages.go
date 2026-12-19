@@ -1,6 +1,8 @@
 package tui
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/dcaceresc/buzon/backend"
 	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/daemonrpc"
@@ -34,6 +36,9 @@ type ViewEmailMsg struct {
 	AccountID string
 	Mailbox   MailboxKind
 	Email     *fetcher.Email
+	// Folder is the folder the email was in when this was issued. UIDs are
+	// only unique per folder, so it must not be resolved later.
+	Folder string
 }
 
 type SendEmailMsg struct {
@@ -54,6 +59,7 @@ type SendEmailMsg struct {
 	EncryptSMIME    bool                     // Whether to encrypt the email using S/MIME
 	SignPGP         bool                     // Whether to sign the email using PGP
 	EncryptPGP      bool                     // Whether to encrypt the email using PGP
+	DraftID         string                   // Draft of this email, deleted once it is sent
 }
 
 type EmailQueuedMsg struct {
@@ -86,6 +92,8 @@ type Credentials struct {
 	IMAPPort     int
 	SMTPServer   string
 	SMTPPort     int
+	SMTPUsername string // Optional SMTP login. If empty, sending authenticates as Host.
+	SMTPPassword string // Optional SMTP password. If empty, a stored one is kept, else Password is used.
 	Insecure     bool
 	AuthMethod   string // "password" or "oauth2"
 	Protocol     string // "imap" (default), "jmap", or "pop3"
@@ -187,6 +195,7 @@ type EmailsFetchedMsg struct {
 type UpdatePreviewMsg struct {
 	UID       uint32
 	AccountID string
+	Folder    string // see ViewEmailMsg.Folder
 }
 
 // ToggleSplitOrientationMsg requests switching the split pane orientation
@@ -215,6 +224,12 @@ type PreviewBodyFetchedMsg struct {
 }
 
 type FetchErr error
+
+// FolderEmailsPageFailedMsg identifies the folder whose pagination request failed.
+type FolderEmailsPageFailedMsg struct {
+	FolderName string
+	Err        error
+}
 
 type SearchRequestedMsg struct {
 	Query      backend.SearchQuery
@@ -259,7 +274,9 @@ type FetchMoreEmailsMsg struct {
 	Limit     uint32
 }
 
-type FetchingMoreEmailsMsg struct{}
+type FetchingMoreEmailsMsg struct {
+	FolderName string
+}
 
 type EmailsAppendedMsg struct {
 	Emails    []fetcher.Email
@@ -279,6 +296,7 @@ type ForwardEmailMsg struct {
 	Email     fetcher.Email
 	AccountID string
 	Mailbox   MailboxKind
+	Folder    string // see ViewEmailMsg.Folder
 }
 
 // ForwardReadyMsg opens a composer with the original message attached.
@@ -316,12 +334,14 @@ type DeleteEmailMsg struct {
 	UID       uint32
 	AccountID string
 	Mailbox   MailboxKind
+	Folder    string // see ViewEmailMsg.Folder
 }
 
 type ArchiveEmailMsg struct {
 	UID       uint32
 	AccountID string
 	Mailbox   MailboxKind
+	Folder    string // see ViewEmailMsg.Folder
 }
 
 type EmailActionDoneMsg struct {
@@ -336,12 +356,14 @@ type BatchDeleteEmailsMsg struct {
 	UIDs      []uint32
 	AccountID string
 	Mailbox   MailboxKind
+	Folder    string // see ViewEmailMsg.Folder
 }
 
 type BatchArchiveEmailsMsg struct {
 	UIDs      []uint32
 	AccountID string
 	Mailbox   MailboxKind
+	Folder    string // see ViewEmailMsg.Folder
 }
 
 type BatchMoveEmailsMsg struct {
@@ -352,6 +374,7 @@ type BatchMoveEmailsMsg struct {
 }
 
 type BatchEmailActionDoneMsg struct {
+	JobID        string // the PendingAction the call ran for
 	Count        int
 	SuccessCount int
 	FailureCount int
@@ -383,13 +406,13 @@ type AttachmentDownloadedMsg struct {
 }
 
 // ExportEmailMsg requests exporting the current email to a file.
-// Format is "html", "markdown", or "eml".
+// Format is "html", "markdown", "text", or "eml".
 type ExportEmailMsg struct {
 	Email    fetcher.Email
 	Account  string
 	Folder   string
 	Mailbox  MailboxKind
-	Format   string // "html", "markdown", or "eml"
+	Format   string // "html", "markdown", "text", or "eml"
 	SavePath string // empty means show a file picker first
 }
 
@@ -477,6 +500,7 @@ type GoToEditAccountMsg struct {
 	IMAPPort     int
 	SMTPServer   string
 	SMTPPort     int
+	SMTPUsername string
 	Insecure     bool
 	Protocol     string
 	JMAPEndpoint string
@@ -653,6 +677,14 @@ type SwitchFolderMsg struct {
 
 // JumpToFolderMsg signals opening the jump-to-folder picker from command palette.
 type JumpToFolderMsg struct{}
+
+// InboxKeyMsg presses Key on the mail list, even while the split preview has
+// focus: the command palette's inbox commands are meant for the list, and the
+// preview binds the same keys to other actions (r refreshes the list but
+// replies in the preview).
+type InboxKeyMsg struct {
+	Key tea.KeyPressMsg
+}
 
 // FolderEmailsFetchedMsg signals that emails from a folder have been fetched.
 type FolderEmailsFetchedMsg struct {

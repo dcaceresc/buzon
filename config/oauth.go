@@ -137,6 +137,10 @@ func RunOAuth2Flow(email, provider, clientID, clientSecret string, onOutput func
 			onOutput(line)
 		}
 	}
+	if scanner.Err() != nil {
+		// Drain stderr so a long line cannot block the helper before Wait.
+		_, _ = io.Copy(&stderrBuf, stderr)
+	}
 	if err := cmd.Wait(); err != nil {
 		if stderrBuf.Len() > 0 {
 			return fmt.Errorf("oauth2 flow failed: %w: %s", err, strings.TrimSpace(stderrBuf.String()))

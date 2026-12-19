@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"image/color"
 	"slices"
@@ -14,6 +15,108 @@ import (
 	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/fetcher"
 )
+
+func TestFolderPaginationFailureClearsOnlyActiveFolder(t *testing.T) {
+	const folder = "UnreadTestFolder"
+	accounts := []config.Account{{ID: "a", FetchEmail: "a@example.com"}}
+	fi := NewFolderInbox([]string{folder, "ZOtherTestFolder"}, accounts)
+	fi.SetEmails([]fetcher.Email{{UID: 1, AccountID: "a", IsRead: true}}, accounts)
+	fi.Update(tea.KeyPressMsg{Code: 'U', Text: "U"})
+	if !fi.inbox.isFetching {
+		t.Fatal("unread pagination should be marked as loading")
+	}
+	fi.Update(FolderEmailsPageFailedMsg{FolderName: "ZOtherTestFolder", Err: errors.New("old request")})
+	if !fi.inbox.isFetching {
+		t.Fatal("stale folder error cleared the current loading state")
+	}
+	fi.Update(FolderEmailsPageFailedMsg{FolderName: folder, Err: errors.New("network down")})
+	if fi.inbox.isFetching {
+		t.Fatal("failed request left the unread list loading")
+	}
+	fi.Update(FetchingMoreEmailsMsg{FolderName: "ZOtherTestFolder"})
+	if fi.inbox.isFetching {
+		t.Fatal("stale loading event restarted loading in the current folder")
+	}
+	if cmd := fi.ContinueUnreadFetch(); cmd == nil {
+		t.Fatal("unread pagination cannot retry after a failed request")
+	}
+}
+
+func TestFolderInboxUnreadOnlyFetchesCurrentFolder(t *testing.T) {
+	const folder = "UnreadTestFolder"
+	accounts := []config.Account{{ID: "a", FetchEmail: "a@example.com"}, {ID: "b", FetchEmail: "b@example.com"}}
+	fi := NewFolderInbox([]string{folder}, accounts)
+	fi.SetEmails([]fetcher.Email{{UID: 1, AccountID: "a", IsRead: true}}, accounts)
+	_, cmd := fi.Update(tea.KeyPressMsg{Code: 'U', Text: "U"})
+	if cmd == nil {
+		t.Fatal("unread-only filter should request another page")
+	}
+	got := make([]string, 0, len(accounts))
+	for _, msg := range collectMsgs(cmd) {
+		fetch, ok := msg.(FetchFolderMoreEmailsMsg)
+		if !ok || fetch.FolderName != folder {
+			t.Fatalf("request = %#v, want current folder", msg)
+		}
+		got = append(got, fetch.AccountID)
+	}
+	if strings.Join(got, ",") != "a,b" {
+		t.Fatalf("requested accounts %v, want a and b at once", got)
+	}
+	fi.Update(FolderEmailsAppendedMsg{FolderName: folder, AccountID: "a"})
+	if !fi.inbox.isFetching {
+		t.Fatal("view stopped loading while account b was still being fetched")
+	}
+	if _, cmd = fi.Update(FolderEmailsAppendedMsg{FolderName: folder, AccountID: "b"}); cmd != nil {
+		t.Fatalf("both accounts are exhausted but another page was requested: %#v", cmd())
+	}
+	if fi.inbox.isFetching {
+		t.Fatal("view still loading after every account answered")
+	}
+}
+
+func TestFolderInboxReadingMessageRefillsUnreadView(t *testing.T) {
+	const folder = "UnreadTestFolder"
+	accounts := []config.Account{{ID: "a", FetchEmail: "a@example.com"}}
+	fi := NewFolderInbox([]string{folder}, accounts)
+	fi.SetEmails([]fetcher.Email{{UID: 7, AccountID: "a", Subject: "unread"}}, accounts)
+	fi.inbox.unreadOnly = true
+	fi.inbox.updateList()
+
+	cmd := fi.MarkEmailAsRead(7, "a")
+	if got := len(fi.inbox.list.Items()); got != 0 {
+		t.Fatalf("read message remains in unread view: %d items", got)
+	}
+	if cmd == nil {
+		t.Fatal("reading the last visible message should fetch the next page")
+	}
+	fetch, ok := cmd().(FetchFolderMoreEmailsMsg)
+	if !ok || fetch.FolderName != folder || fetch.AccountID != "a" {
+		t.Fatalf("read-triggered fetch = %#v, want current folder and account", fetch)
+	}
+}
+
+func TestFolderInboxWrapsBatchedCommandsWithOriginalFolder(t *testing.T) {
+	const folder = "UnreadTestFolder"
+	fi := NewFolderInbox([]string{folder, "OtherTestFolder"}, nil)
+	fi.currentFolder = folder
+	cmd := fi.wrapInboxCmd(tea.Batch(
+		func() tea.Msg { return FetchMoreEmailsMsg{AccountID: "a", Offset: 20, Limit: 20} },
+		func() tea.Msg { return RequestRefreshMsg{} },
+	))
+	fi.currentFolder = "OtherTestFolder"
+	batch, ok := cmd().(tea.BatchMsg)
+	if !ok || len(batch) != 2 {
+		t.Fatalf("wrapped command = %#v, want two batched commands", cmd())
+	}
+	fetch, ok := batch[0]().(FetchFolderMoreEmailsMsg)
+	if !ok || fetch.FolderName != folder || fetch.AccountID != "a" || fetch.Offset != 20 {
+		t.Fatalf("batched fetch = %#v, want original folder request", fetch)
+	}
+	refresh, ok := batch[1]().(RequestRefreshMsg)
+	if !ok || refresh.FolderName != folder {
+		t.Fatalf("batched refresh = %#v, want original folder request", refresh)
+	}
+}
 
 // TestFolderInboxSplitPreviewRendersSearchHit covers the case Lea reported on
 // PR #1186: opening a search result in split-pane mode used to silently drop
@@ -692,5 +795,291 @@ func TestFolderInboxOverlayHitsOnlyDrawnRows(t *testing.T) {
 	}
 	if move, ok := cmd().(MoveEmailToFolderMsg); !ok || move.DestFolder != "Archive" {
 		t.Fatalf("got %#v, want a move to Archive", cmd())
+	}
+}
+
+// TestFolderInboxSidebarListsSelectedAccountFolders covers issue #1801: the
+// ALL tab lists every account's folders, but an account tab lists only its
+// own, and leaving a folder the account lacks opens its INBOX instead.
+func TestFolderInboxSidebarListsSelectedAccountFolders(t *testing.T) {
+	accounts := []config.Account{
+		{ID: "a", Email: "a@example.com"},
+		{ID: "b", Email: "b@example.com"},
+	}
+	all := []string{keyINBOX, "Folder A", "Folder B"}
+	fi := NewFolderInbox(all, accounts)
+	fi.SetAccountFolders("a", all)
+	fi.SetAccountFolders("b", []string{keyINBOX})
+	fi.Update(tea.WindowSizeMsg{Width: 200, Height: 60})
+	fi.activeFolderIdx = 1
+	fi.switchFolder()
+	right := tea.KeyPressMsg{Code: tea.KeyRight}
+
+	if got := fi.GetFolders(); !slices.Equal(got, all) {
+		t.Fatalf("ALL tab folders = %v, want %v", got, all)
+	}
+
+	fi.Update(right)
+	if got := fi.GetFolders(); !slices.Equal(got, all) {
+		t.Fatalf("account a folders = %v, want %v", got, all)
+	}
+
+	_, cmd := fi.Update(right)
+	if got, want := fi.GetFolders(), []string{keyINBOX}; !slices.Equal(got, want) {
+		t.Fatalf("account b folders = %v, want %v", got, want)
+	}
+	if fi.GetCurrentFolder() != keyINBOX {
+		t.Fatalf("current folder = %q, want %q", fi.GetCurrentFolder(), keyINBOX)
+	}
+	if cmd == nil {
+		t.Fatal("leaving a folder account b lacks should open its INBOX")
+	}
+	if msg, ok := cmd().(SwitchFolderMsg); !ok || msg.FolderName != keyINBOX || msg.PreviousFolder != "Folder A" {
+		t.Fatalf("switch command sent %#v, want INBOX from Folder A", msg)
+	}
+
+	fi.Update(right)
+	if got := fi.GetFolders(); !slices.Equal(got, all) {
+		t.Fatalf("ALL tab folders after switching back = %v, want %v", got, all)
+	}
+}
+
+// TestInboxKeyVisualModeKeepsListFocus starts visual mode from the command
+// palette while the split preview has focus: the keys that follow must move
+// the selection in the list, not scroll the preview. A one-off command hands
+// focus back to the preview.
+func TestInboxKeyVisualModeKeepsListFocus(t *testing.T) {
+	one := []config.Account{{ID: "a1", Email: "me@example.com"}}
+	emails := layoutTestEmails(5, "a1")
+	fi := newLayoutFolderInbox(t, []string{"INBOX"}, one, emails, 100, 30)
+	openLayoutPreview(fi, emails[0], "body")
+	kb := config.Keybinds
+
+	fi.Update(InboxKeyMsg{Key: settingsKey(kb.Inbox.ToggleThreaded)})
+	if fi.focusedPane != FocusPreview {
+		t.Fatal("a one-off palette command should give focus back to the preview")
+	}
+
+	fi.Update(InboxKeyMsg{Key: settingsKey(kb.Inbox.VisualMode)})
+	fi.Update(settingsKey(kb.Global.NavDown))
+	if n := len(fi.inbox.selectedUIDs); n != 2 {
+		t.Fatalf("after visual mode from the palette and %q, %d emails are selected, want 2", kb.Global.NavDown, n)
+	}
+}
+
+// moveDestinations opens the move overlay on the email of the account and
+// returns the folders it offers, in order, by choosing each in turn.
+func moveDestinations(t *testing.T, fi *FolderInbox, accountID string) []string {
+	t.Helper()
+	var dests []string
+	for i := range 20 {
+		fi.closeMoveOverlay()
+		selected := false
+		for idx, it := range fi.inbox.list.VisibleItems() {
+			if e, ok := it.(item); ok && e.accountID == accountID {
+				fi.inbox.list.Select(idx)
+				selected = true
+				break
+			}
+		}
+		if !selected {
+			t.Fatalf("no email of account %q in the list", accountID)
+		}
+		fi.Update(tea.KeyPressMsg{Code: 'm', Text: "m"})
+		if !fi.movingEmail {
+			return nil
+		}
+		for range i {
+			fi.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+		}
+		_, cmd := fi.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+		move, ok := runAll(t, cmd)[0].(MoveEmailToFolderMsg)
+		if !ok || move.AccountID != accountID {
+			t.Fatalf("choosing folder %d gave %#v, want a move of account %q", i, move, accountID)
+		}
+		if slices.Contains(dests, move.DestFolder) {
+			return dests
+		}
+		dests = append(dests, move.DestFolder)
+	}
+	t.Fatal("the move overlay offers more than 20 folders")
+	return nil
+}
+
+// TestMoveOverlayListsAccountFolders: on the ALL tab the move overlay offers
+// the folders of the email's own account, not those of every account, and
+// does not open for an account with no other folder.
+func TestMoveOverlayListsAccountFolders(t *testing.T) {
+	accounts := []config.Account{
+		{ID: "a", Email: "a@example.com"},
+		{ID: "b", Email: "b@example.com"},
+		{ID: "c", Email: "c@example.com"},
+	}
+	emails := []fetcher.Email{
+		{UID: 1, AccountID: "a", Subject: "from a", Date: time.Now()},
+		{UID: 2, AccountID: "b", Subject: "from b", Date: time.Now().Add(-time.Hour)},
+		{UID: 3, AccountID: "c", Subject: "from c", Date: time.Now().Add(-2 * time.Hour)},
+	}
+	all := []string{"INBOX", "Archive", "Projects", "Sent", "Trash"}
+	fi := newLayoutFolderInbox(t, all, accounts, emails, 100, 30)
+	fi.SetAccountFolders("a", []string{"Projects", "INBOX", "Archive"})
+	fi.SetAccountFolders("b", []string{"INBOX", "Trash", "Sent"})
+	fi.SetAccountFolders("c", []string{"INBOX"})
+	if fi.inbox.currentAccountID != "" {
+		t.Fatalf("not on the ALL tab: %q", fi.inbox.currentAccountID)
+	}
+
+	if got, want := moveDestinations(t, fi, "a"), []string{"Archive", "Projects"}; !slices.Equal(got, want) {
+		t.Errorf("account a offers %v, want %v", got, want)
+	}
+	if got, want := moveDestinations(t, fi, "b"), []string{"Sent", "Trash"}; !slices.Equal(got, want) {
+		t.Errorf("account b offers %v, want %v", got, want)
+	}
+	if got := moveDestinations(t, fi, "c"); got != nil {
+		t.Errorf("account c, with no other folder, offers %v", got)
+	}
+}
+
+func pressKey(t *testing.T, key string) tea.KeyPressMsg {
+	t.Helper()
+	press, ok := keyPressFromString(key)
+	if !ok {
+		t.Fatalf("%q is not a key", key)
+	}
+	return press
+}
+
+// switchToFolder moves the folder screen to folder the way a tab key does,
+// without running the fetch it asks for.
+func switchToFolder(t *testing.T, fi *FolderInbox, folder string) {
+	t.Helper()
+	idx := slices.Index(fi.folders, folder)
+	if idx < 0 {
+		t.Fatalf("folder %q is not listed in %v", folder, fi.folders)
+	}
+	fi.activeFolderIdx = idx
+	fi.switchFolder()
+}
+
+// TestFolderInboxActionsKeepTheFolderTheyWereIssuedIn: UIDs are only unique
+// per folder, and the commands run on another goroutine, so a folder switch
+// that lands before one runs must not move the action to the new folder.
+func TestFolderInboxActionsKeepTheFolderTheyWereIssuedIn(t *testing.T) {
+	accounts := []config.Account{{ID: "a1", Email: "me@example.com"}}
+	kb := config.Keybinds
+	tests := []struct {
+		name string
+		keys []string
+		want func(tea.Msg) (string, bool)
+	}{
+		{"delete", []string{kb.Inbox.Delete}, func(m tea.Msg) (string, bool) {
+			d, ok := m.(DeleteEmailMsg)
+			return d.Folder, ok
+		}},
+		{"archive", []string{kb.Inbox.Archive}, func(m tea.Msg) (string, bool) {
+			a, ok := m.(ArchiveEmailMsg)
+			return a.Folder, ok
+		}},
+		{"batch delete", []string{kb.Inbox.VisualMode, kb.Inbox.Delete}, func(m tea.Msg) (string, bool) {
+			d, ok := m.(BatchDeleteEmailsMsg)
+			return d.Folder, ok
+		}},
+		{"batch archive", []string{kb.Inbox.VisualMode, kb.Inbox.Archive}, func(m tea.Msg) (string, bool) {
+			a, ok := m.(BatchArchiveEmailsMsg)
+			return a.Folder, ok
+		}},
+		{"view", []string{keyEnter}, func(m tea.Msg) (string, bool) {
+			v, ok := m.(ViewEmailMsg)
+			return v.Folder, ok
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fi := newLayoutFolderInbox(t, []string{"INBOX", "Trash"}, accounts, layoutTestEmails(3, "a1"), 160, 30)
+			var cmd tea.Cmd
+			for _, key := range tt.keys {
+				_, cmd = fi.Update(pressKey(t, key))
+			}
+			if cmd == nil {
+				t.Fatalf("keys %v issued no command", tt.keys)
+			}
+			switchToFolder(t, fi, "Trash")
+			var folder string
+			var found bool
+			for _, msg := range collectMsgs(cmd) {
+				if f, ok := tt.want(msg); ok {
+					folder, found = f, true
+				}
+			}
+			if !found {
+				t.Fatalf("keys %v did not issue the %s message", tt.keys, tt.name)
+			}
+			if folder != "INBOX" {
+				t.Fatalf("%s carries folder %q, want INBOX, the folder it was issued in", tt.name, folder)
+			}
+		})
+	}
+}
+
+// TestFolderInboxMoveOverlayCapturesItsSource: the move command runs on
+// another goroutine, by when a later move may have overwritten the overlay
+// state, so it must not read that state lazily.
+func TestFolderInboxMoveOverlayCapturesItsSource(t *testing.T) {
+	accounts := []config.Account{{ID: "a1", Email: "me@example.com"}}
+	for _, batch := range []bool{false, true} {
+		fi := newLayoutFolderInbox(t, []string{"INBOX", "Archive"}, accounts, layoutTestEmails(3, "a1"), 160, 30)
+		fi.movingEmail = true
+		fi.moveAccountID = "a1"
+		fi.moveSourceFolder = "INBOX"
+		fi.moveUID = 2
+		if batch {
+			fi.moveUIDs = []uint32{1, 2}
+		}
+		_, cmd := fi.updateMoveOverlay(tea.KeyPressMsg{Code: tea.KeyEnter})
+		fi.moveAccountID, fi.moveSourceFolder, fi.moveUID = "", "", 0
+		switch msg := cmd().(type) {
+		case MoveEmailToFolderMsg:
+			if batch || msg.UID != 2 || msg.AccountID != "a1" || msg.SourceFolder != "INBOX" {
+				t.Fatalf("move = %+v, want UID 2 of a1 from INBOX", msg)
+			}
+		case BatchMoveEmailsMsg:
+			if !batch || len(msg.UIDs) != 2 || msg.AccountID != "a1" || msg.SourceFolder != "INBOX" {
+				t.Fatalf("batch move = %+v, want UIDs 1, 2 of a1 from INBOX", msg)
+			}
+		default:
+			t.Fatalf("overlay issued %T", msg)
+		}
+	}
+}
+
+// TestFolderInboxPreviewActionsCarryTheirFolder: a preview left open across
+// a folder switch still belongs to the folder its email came from.
+func TestFolderInboxPreviewActionsCarryTheirFolder(t *testing.T) {
+	accounts := []config.Account{{ID: "a1", Email: "me@example.com"}}
+	emails := layoutTestEmails(3, "a1")
+	for name, key := range map[string]string{"delete": config.Keybinds.Email.Delete, "archive": config.Keybinds.Email.Archive} {
+		fi := newLayoutFolderInbox(t, []string{"INBOX", "Trash"}, accounts, emails, 160, 30)
+		fi.OpenSplitPreview(emails[0].UID, emails[0].AccountID, nil)
+		fi.Update(PreviewBodyFetchedMsg{UID: emails[0].UID, AccountID: "a1", Body: "body", BodyMIMEType: "text/plain", Folder: "INBOX"})
+		if fi.previewPane == nil {
+			t.Fatal("the preview did not open")
+		}
+		switchToFolder(t, fi, "Trash")
+		_, cmd := fi.Update(pressKey(t, key))
+		if cmd == nil {
+			t.Fatalf("%s key in the preview issued no command", name)
+		}
+		var folder string
+		switch msg := cmd().(type) {
+		case DeleteEmailMsg:
+			folder = msg.Folder
+		case ArchiveEmailMsg:
+			folder = msg.Folder
+		default:
+			t.Fatalf("%s key in the preview issued %T", name, msg)
+		}
+		if folder != "INBOX" {
+			t.Fatalf("%s from the preview carries folder %q, want INBOX", name, folder)
+		}
 	}
 }

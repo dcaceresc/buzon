@@ -62,6 +62,8 @@ const (
 	inputIMAPPort
 	inputSMTPServer
 	inputSMTPPort
+	inputSMTPUsername // optional SMTP login, defaults to the email
+	inputSMTPPassword // optional SMTP password, defaults to the password
 	inputInsecure
 	inputCatchAll     // "true/false" — show all inbox messages regardless of To address
 	inputJMAPEndpoint // JMAP session URL
@@ -101,7 +103,7 @@ func newLoginForm(hideTips bool) *Login {
 			in.SetValue(loginProtocols[0])
 		case inputEmail:
 			in.CharLimit = 254
-		case inputPassword:
+		case inputPassword, inputSMTPPassword:
 			in.EchoMode = textinput.EchoPassword
 		}
 		m.inputs[i] = in
@@ -122,6 +124,7 @@ var loginExamples = [inputCount]string{
 	inputIMAPPort:     "993",
 	inputSMTPServer:   "smtp.example.com",
 	inputSMTPPort:     "587",
+	inputSMTPUsername: "jdoe",
 	inputInsecure:     "true / false",
 	inputCatchAll:     "true / false",
 	inputJMAPEndpoint: "https://api.fastmail.com/jmap/session",
@@ -138,7 +141,7 @@ func loginPlaceholder(field int) string {
 		return t("login.display_name_placeholder")
 	case inputEmail:
 		return t("login.email_placeholder")
-	case inputPassword:
+	case inputPassword, inputSMTPPassword:
 		return t("login.password_placeholder")
 	default:
 		return loginExamples[field]
@@ -193,7 +196,7 @@ func (m *Login) visibleFields() []int {
 	case protocolPOP3:
 		// POP3: custom server fields + SMTP for sending
 		fields = append(fields, inputName, inputEmail, inputFetchEmail, inputSendAsEmail, inputCatchAll, inputPassword,
-			inputPOP3Server, inputPOP3Port, inputSMTPServer, inputSMTPPort, inputInsecure)
+			inputPOP3Server, inputPOP3Port, inputSMTPServer, inputSMTPPort, inputSMTPUsername, inputSMTPPassword, inputInsecure)
 	case protocolMaildir:
 		// Maildir: local filesystem only — no auth, no network.
 		fields = append(fields, inputName, inputEmail, inputFetchEmail, inputSendAsEmail, inputCatchAll, inputMaildirPath)
@@ -207,7 +210,7 @@ func (m *Login) visibleFields() []int {
 			fields = append(fields, inputPassword)
 		}
 		if m.showCustom {
-			fields = append(fields, inputIMAPServer, inputIMAPPort, inputSMTPServer, inputSMTPPort, inputInsecure)
+			fields = append(fields, inputIMAPServer, inputIMAPPort, inputSMTPServer, inputSMTPPort, inputSMTPUsername, inputSMTPPassword, inputInsecure)
 		}
 	}
 
@@ -292,13 +295,14 @@ func (m *Login) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd, bool) {
 		}
 
 	case "ctrl+v":
-		// Toggle password visibility while focused on the password field,
+		// Toggle password visibility while focused on a password field,
 		// so typos in app-passwords are catchable without retyping.
-		if m.focusIndex == inputPassword {
-			if m.inputs[inputPassword].EchoMode == textinput.EchoPassword {
-				m.inputs[inputPassword].EchoMode = textinput.EchoNormal
+		if m.focusIndex == inputPassword || m.focusIndex == inputSMTPPassword {
+			in := &m.inputs[m.focusIndex]
+			if in.EchoMode == textinput.EchoPassword {
+				in.EchoMode = textinput.EchoNormal
 			} else {
-				m.inputs[inputPassword].EchoMode = textinput.EchoPassword
+				in.EchoMode = textinput.EchoPassword
 			}
 			return m, nil, true
 		}
@@ -444,6 +448,8 @@ func (m *Login) submitForm() func() tea.Msg {
 		IMAPPort:     imapPort,
 		SMTPServer:   m.inputs[inputSMTPServer].Value(),
 		SMTPPort:     smtpPort,
+		SMTPUsername: m.inputs[inputSMTPUsername].Value(),
+		SMTPPassword: m.inputs[inputSMTPPassword].Value(),
 		Insecure:     insecure,
 		AuthMethod:   authMethod,
 		JMAPEndpoint: m.inputs[inputJMAPEndpoint].Value(),
@@ -490,6 +496,10 @@ func (m *Login) tipText() string {
 		return t("login.tip_smtp_server")
 	case inputSMTPPort:
 		return t("login.tip_smtp_port")
+	case inputSMTPUsername:
+		return t("login.tip_smtp_username")
+	case inputSMTPPassword:
+		return t("login.tip_smtp_password")
 	case inputInsecure:
 		return t("login.tip_insecure")
 	case inputCatchAll:
@@ -569,6 +579,12 @@ func (m *Login) SetEditMode(accountID, protocol, provider, name, email, fetchEma
 	if maildirPath != "" {
 		m.inputs[inputMaildirPath].SetValue(maildirPath)
 	}
+}
+
+// SetSMTPUsername seeds the SMTP username field when editing an existing
+// account. The SMTP password is never shown: left blank, it is kept.
+func (m *Login) SetSMTPUsername(username string) {
+	m.inputs[inputSMTPUsername].SetValue(username)
 }
 
 // SetAuthMethod seeds the auth-method field ("oauth2", "password" or "token")

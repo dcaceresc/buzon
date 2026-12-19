@@ -6,7 +6,7 @@ Handles the full OAuth2 flow for Gmail and Outlook:
   - Browser-based authorization
   - Localhost callback server for auth code capture
   - Token exchange and refresh
-  - Secure token storage in ~/.config/buzon/oauth_tokens/
+  - Secure token storage under Buzón's configuration directory
 
 Usage:
   oauth.py auth   <email> [--provider gmail|outlook] [--client-id ID --client-secret SECRET]
@@ -84,12 +84,12 @@ PROVIDERS = {
 
 REDIRECT_PORT = 8189
 REDIRECT_URI = f"http://localhost:{REDIRECT_PORT}"
+CONFIG_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def get_token_dir():
     """Return the token storage directory, creating it if needed."""
-    home = os.path.expanduser("~")
-    token_dir = os.path.join(home, ".config", "buzon", "oauth_tokens")
+    token_dir = os.path.join(CONFIG_DIR, "oauth_tokens")
     os.makedirs(token_dir, mode=0o700, exist_ok=True)
     return token_dir
 
@@ -119,11 +119,10 @@ def save_tokens(email, tokens):
 
 def client_credentials_file_for(provider):
     """Return the client credentials file path for a given provider."""
-    home = os.path.expanduser("~")
     if provider == "gmail":
         # Keep backwards-compatible path for Gmail
-        return os.path.join(home, ".config", "buzon", "oauth_client.json")
-    return os.path.join(home, ".config", "buzon", f"oauth_client_{provider}.json")
+        return os.path.join(CONFIG_DIR, "oauth_client.json")
+    return os.path.join(CONFIG_DIR, f"oauth_client_{provider}.json")
 
 
 def load_client_credentials(provider):
@@ -131,8 +130,7 @@ def load_client_credentials(provider):
     path = client_credentials_file_for(provider)
     if not os.path.exists(path):
         # Also try the generic path as fallback
-        home = os.path.expanduser("~")
-        generic = os.path.join(home, ".config", "buzon", "oauth_client.json")
+        generic = os.path.join(CONFIG_DIR, "oauth_client.json")
         if provider != "gmail" and os.path.exists(generic):
             with open(generic, "r") as f:
                 data = json.load(f)
@@ -233,14 +231,14 @@ class OAuthCallbackHandler(http.server.BaseHTTPRequestHandler):
         if "code" in params:
             OAuthCallbackHandler.auth_code = params["code"][0]
             self.send_response(200)
-            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            self.wfile.write(b"""
+            self.wfile.write("""
             <html><body style="font-family: sans-serif; text-align: center; padding-top: 50px;">
             <h2>Authorization successful!</h2>
             <p>You can close this window and return to Buzón.</p>
             </body></html>
-            """)
+            """.encode("utf-8"))
         elif "error" in params:
             OAuthCallbackHandler.error = params["error"][0]
             self.send_response(400)

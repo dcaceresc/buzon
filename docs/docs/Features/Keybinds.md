@@ -9,11 +9,13 @@ Los atajos se guardan en `~/.config/buzon/keybinds.json`, que se crea al iniciar
 | Área | Teclas principales |
 | --- | --- |
 | General | `Ctrl+C` para salir, `Esc` para volver, `j/k` para navegar, `Ctrl+K` para abrir la paleta y `x` para cerrar avisos |
-| Bandeja | `v` selección visual, `T` conversaciones, `d` eliminar, `a` archivar, `r` actualizar, `/` buscar, `f` filtrar, `Enter` abrir, `h/l` cambiar pestaña |
+| Bandeja | `v` selección visual, `T` conversaciones, `U` solo no leídos, `d` eliminar, `a` archivar, `r` actualizar, `/` buscar, `f` filtrar, `Enter` abrir, `h/l` cambiar pestaña |
 | Lector | `r` responder, `Mayús+R` responder a todos, `f` reenviar, `i` mostrar imágenes, `I` cargar imágenes remotas, `Tab` adjuntos, `p/P` aplicar o enviar parches |
 | Redactor | `Ctrl+E` editor externo, `Tab` y `Mayús+Tab` cambiar de campo, `Ctrl+N/P` recorrer sugerencias, `u` deshacer |
 | Carpetas | `Tab` y `Mayús+Tab` recorrer carpetas, `m` mover, `[` enfocar lista, `]` enfocar vista previa |
 | Borradores | `Enter` abrir, `d` eliminar |
+
+Pulsa `U` en la bandeja o en una carpeta para alternar el filtro de no leídos de la cuenta actual. En el lector, abre **Exportar como…** en la paleta para guardar el correo. La opción **Texto plano** guarda el cuerpo legible en un archivo `.txt`.
 
 ## Personalizar
 

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/internal/loglevel"
 	lua "github.com/yuin/gopher-lua"
 )
@@ -184,14 +185,15 @@ func luaLoadFile(L *lua.LState) int { //nolint:gocritic
 	return 1
 }
 
-// LoadPlugins discovers and loads plugins from ~/.config/buzon/plugins/.
+// LoadPlugins discovers and loads plugins from the config directory's
+// plugins/ (~/.config/buzon/plugins/ by default).
 func (m *Manager) LoadPlugins() {
-	home, err := os.UserHomeDir()
+	cfgDir, err := config.GetConfigDir()
 	if err != nil {
 		return
 	}
 
-	pluginsDir := filepath.Join(home, ".config", "buzon", "plugins")
+	pluginsDir := filepath.Join(cfgDir, "plugins")
 	entries, err := os.ReadDir(pluginsDir)
 	if err != nil {
 		return

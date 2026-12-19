@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 
@@ -60,11 +61,15 @@ var cacheFiles = []string{
 	"folder_cache.json",
 }
 
+// OutboxCacheDirectory stores queued emails until the daemon delivers them.
+const OutboxCacheDirectory = "outbox"
+
 var cacheDirectories = []string{
 	"folder_emails",
 	"email_bodies",
 	"folder_sync",
 	chatDraftDirectory,
+	OutboxCacheDirectory,
 }
 
 type SessionCache struct {
@@ -168,6 +173,10 @@ type Config struct {
 	MouseEnabled        *bool `json:"mouse_enabled,omitempty"`
 	ShowOriginalOnReply bool  `json:"show_original_on_reply,omitempty"`
 	ShowCcBccByDefault  bool  `json:"show_cc_bcc_by_default,omitempty"`
+	// SuggestContactsFromAllAccounts offers contacts used with any account in the
+	// composer, not only those used with the sending account. Off by default to
+	// keep accounts (for example work and personal) separate.
+	SuggestContactsFromAllAccounts bool `json:"suggest_contacts_from_all_accounts,omitempty"`
 }
 
 // GetSplitPaneOrientation returns the configured split pane orientation,
@@ -469,12 +478,27 @@ func GetConfigDir() (string, error) {
 }
 
 // configDir returns the path to the configuration directory (internal).
+// On Linux and other Unix systems an absolute XDG_CONFIG_HOME is honoured
+// ($XDG_CONFIG_HOME/buzon); otherwise, and always on macOS and Windows, it
+// is ~/.config/buzon. An existing ~/.config/buzon is kept while
+// $XDG_CONFIG_HOME/buzon does not exist, so current setups are not orphaned.
 func configDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".config", "buzon"), nil
+	legacy := filepath.Join(home, ".config", "buzon")
+	xdg := os.Getenv("XDG_CONFIG_HOME")
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" || !filepath.IsAbs(xdg) {
+		return legacy, nil
+	}
+	dir := filepath.Join(xdg, "buzon")
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		if _, err := os.Stat(legacy); err == nil {
+			return legacy, nil
+		}
+	}
+	return dir, nil
 }
 
 // GetCacheDir returns the path to the cache directory (exported).
@@ -581,29 +605,30 @@ type secureDiskAccount struct {
 }
 
 type secureDiskConfig struct {
-	Accounts                []secureDiskAccount               `json:"accounts"`
-	DisableImages           bool                              `json:"disable_images,omitempty"`
-	AutoLoadRemoteImages    bool                              `json:"auto_load_remote_images,omitempty"`
-	HideTips                bool                              `json:"hide_tips,omitempty"`
-	DisableNotifications    bool                              `json:"disable_notifications,omitempty"`
-	DisableDaemon           bool                              `json:"disable_daemon,omitempty"`
-	EnableSplitPane         bool                              `json:"enable_split_pane,omitempty"`
-	SplitPaneOrientation    string                            `json:"split_pane_orientation,omitempty"`
-	EnableThreaded          bool                              `json:"enable_threaded,omitempty"`
-	EnableDetailedDates     bool                              `json:"enable_detailed_dates,omitempty"`
-	DisableSpellcheck       bool                              `json:"disable_spellcheck,omitempty"`
-	DisableSpellSuggestions bool                              `json:"disable_spell_suggestions,omitempty"`
-	Theme                   string                            `json:"theme,omitempty"`
-	MailingLists            []MailingList                     `json:"mailing_lists,omitempty"`
-	DateFormat              string                            `json:"date_format,omitempty"`
-	Language                string                            `json:"language,omitempty"`
-	BodyCacheThresholdMB    int                               `json:"body_cache_threshold_mb,omitempty"`
-	UndoDelaySeconds        int                               `json:"undo_delay_seconds,omitempty"`
-	PluginSettings          map[string]map[string]interface{} `json:"plugin_settings,omitempty"`
-	HasSeenSetupGuide       bool                              `json:"has_seen_setup_guide,omitempty"`
-	MouseEnabled            *bool                             `json:"mouse_enabled,omitempty"`
-	ShowOriginalOnReply     bool                              `json:"show_original_on_reply,omitempty"`
-	ShowCcBccByDefault      bool                              `json:"show_cc_bcc_by_default,omitempty"`
+	Accounts                       []secureDiskAccount       `json:"accounts"`
+	DisableImages                  bool                      `json:"disable_images,omitempty"`
+	AutoLoadRemoteImages           bool                      `json:"auto_load_remote_images,omitempty"`
+	HideTips                       bool                      `json:"hide_tips,omitempty"`
+	DisableNotifications           bool                      `json:"disable_notifications,omitempty"`
+	DisableDaemon                  bool                      `json:"disable_daemon,omitempty"`
+	EnableSplitPane                bool                      `json:"enable_split_pane,omitempty"`
+	SplitPaneOrientation           string                    `json:"split_pane_orientation,omitempty"`
+	EnableThreaded                 bool                      `json:"enable_threaded,omitempty"`
+	EnableDetailedDates            bool                      `json:"enable_detailed_dates,omitempty"`
+	DisableSpellcheck              bool                      `json:"disable_spellcheck,omitempty"`
+	DisableSpellSuggestions        bool                      `json:"disable_spell_suggestions,omitempty"`
+	Theme                          string                    `json:"theme,omitempty"`
+	MailingLists                   []MailingList             `json:"mailing_lists,omitempty"`
+	DateFormat                     string                    `json:"date_format,omitempty"`
+	Language                       string                    `json:"language,omitempty"`
+	BodyCacheThresholdMB           int                       `json:"body_cache_threshold_mb,omitempty"`
+	UndoDelaySeconds               int                       `json:"undo_delay_seconds,omitempty"`
+	PluginSettings                 map[string]map[string]any `json:"plugin_settings,omitempty"`
+	HasSeenSetupGuide              bool                      `json:"has_seen_setup_guide,omitempty"`
+	MouseEnabled                   *bool                     `json:"mouse_enabled,omitempty"`
+	ShowOriginalOnReply            bool                      `json:"show_original_on_reply,omitempty"`
+	ShowCcBccByDefault             bool                      `json:"show_cc_bcc_by_default,omitempty"`
+	SuggestContactsFromAllAccounts bool                      `json:"suggest_contacts_from_all_accounts,omitempty"`
 }
 
 // SaveConfig saves the given configuration to the config file and passwords to the keyring.
@@ -646,28 +671,29 @@ func SaveConfig(config *Config) error {
 	if secureMode {
 		// In secure mode, include passwords in the JSON (they'll be encrypted on disk)
 		sdc := secureDiskConfig{
-			DisableImages:           config.DisableImages,
-			AutoLoadRemoteImages:    config.AutoLoadRemoteImages,
-			HideTips:                config.HideTips,
-			DisableNotifications:    config.DisableNotifications,
-			DisableDaemon:           config.DisableDaemon,
-			EnableSplitPane:         config.EnableSplitPane,
-			SplitPaneOrientation:    config.SplitPaneOrientation,
-			EnableThreaded:          config.EnableThreaded,
-			EnableDetailedDates:     config.EnableDetailedDates,
-			DisableSpellcheck:       config.DisableSpellcheck,
-			DisableSpellSuggestions: config.DisableSpellSuggestions,
-			Theme:                   config.Theme,
-			MailingLists:            config.MailingLists,
-			DateFormat:              config.DateFormat,
-			Language:                config.Language,
-			BodyCacheThresholdMB:    config.BodyCacheThresholdMB,
-			UndoDelaySeconds:        config.UndoDelaySeconds,
-			PluginSettings:          config.PluginSettings,
-			HasSeenSetupGuide:       config.HasSeenSetupGuide,
-			MouseEnabled:            config.MouseEnabled,
-			ShowOriginalOnReply:     config.ShowOriginalOnReply,
-			ShowCcBccByDefault:      config.ShowCcBccByDefault,
+			DisableImages:                  config.DisableImages,
+			AutoLoadRemoteImages:           config.AutoLoadRemoteImages,
+			HideTips:                       config.HideTips,
+			DisableNotifications:           config.DisableNotifications,
+			DisableDaemon:                  config.DisableDaemon,
+			EnableSplitPane:                config.EnableSplitPane,
+			SplitPaneOrientation:           config.SplitPaneOrientation,
+			EnableThreaded:                 config.EnableThreaded,
+			EnableDetailedDates:            config.EnableDetailedDates,
+			DisableSpellcheck:              config.DisableSpellcheck,
+			DisableSpellSuggestions:        config.DisableSpellSuggestions,
+			Theme:                          config.Theme,
+			MailingLists:                   config.MailingLists,
+			DateFormat:                     config.DateFormat,
+			Language:                       config.Language,
+			BodyCacheThresholdMB:           config.BodyCacheThresholdMB,
+			UndoDelaySeconds:               config.UndoDelaySeconds,
+			PluginSettings:                 config.PluginSettings,
+			HasSeenSetupGuide:              config.HasSeenSetupGuide,
+			MouseEnabled:                   config.MouseEnabled,
+			ShowOriginalOnReply:            config.ShowOriginalOnReply,
+			ShowCcBccByDefault:             config.ShowCcBccByDefault,
+			SuggestContactsFromAllAccounts: config.SuggestContactsFromAllAccounts,
 		}
 		for _, acc := range config.Accounts {
 			var securePassword string
@@ -775,29 +801,30 @@ func LoadConfig() (*Config, error) {
 		Signature          string `json:"signature,omitempty"`
 	}
 	type diskConfig struct {
-		Accounts                []rawAccount                      `json:"accounts"`
-		DisableImages           bool                              `json:"disable_images,omitempty"`
-		AutoLoadRemoteImages    bool                              `json:"auto_load_remote_images,omitempty"`
-		HideTips                bool                              `json:"hide_tips,omitempty"`
-		DisableNotifications    bool                              `json:"disable_notifications,omitempty"`
-		DisableDaemon           bool                              `json:"disable_daemon,omitempty"`
-		EnableSplitPane         bool                              `json:"enable_split_pane,omitempty"`
-		SplitPaneOrientation    string                            `json:"split_pane_orientation,omitempty"`
-		EnableThreaded          bool                              `json:"enable_threaded,omitempty"`
-		EnableDetailedDates     bool                              `json:"enable_detailed_dates,omitempty"`
-		DisableSpellcheck       bool                              `json:"disable_spellcheck,omitempty"`
-		DisableSpellSuggestions bool                              `json:"disable_spell_suggestions,omitempty"`
-		Theme                   string                            `json:"theme,omitempty"`
-		MailingLists            []MailingList                     `json:"mailing_lists,omitempty"`
-		DateFormat              string                            `json:"date_format,omitempty"`
-		Language                string                            `json:"language,omitempty"`
-		BodyCacheThresholdMB    int                               `json:"body_cache_threshold_mb,omitempty"`
-		UndoDelaySeconds        int                               `json:"undo_delay_seconds,omitempty"`
-		PluginSettings          map[string]map[string]interface{} `json:"plugin_settings,omitempty"`
-		HasSeenSetupGuide       bool                              `json:"has_seen_setup_guide,omitempty"`
-		MouseEnabled            *bool                             `json:"mouse_enabled,omitempty"`
-		ShowOriginalOnReply     bool                              `json:"show_original_on_reply,omitempty"`
-		ShowCcBccByDefault      bool                              `json:"show_cc_bcc_by_default,omitempty"`
+		Accounts                       []rawAccount              `json:"accounts"`
+		DisableImages                  bool                      `json:"disable_images,omitempty"`
+		AutoLoadRemoteImages           bool                      `json:"auto_load_remote_images,omitempty"`
+		HideTips                       bool                      `json:"hide_tips,omitempty"`
+		DisableNotifications           bool                      `json:"disable_notifications,omitempty"`
+		DisableDaemon                  bool                      `json:"disable_daemon,omitempty"`
+		EnableSplitPane                bool                      `json:"enable_split_pane,omitempty"`
+		SplitPaneOrientation           string                    `json:"split_pane_orientation,omitempty"`
+		EnableThreaded                 bool                      `json:"enable_threaded,omitempty"`
+		EnableDetailedDates            bool                      `json:"enable_detailed_dates,omitempty"`
+		DisableSpellcheck              bool                      `json:"disable_spellcheck,omitempty"`
+		DisableSpellSuggestions        bool                      `json:"disable_spell_suggestions,omitempty"`
+		Theme                          string                    `json:"theme,omitempty"`
+		MailingLists                   []MailingList             `json:"mailing_lists,omitempty"`
+		DateFormat                     string                    `json:"date_format,omitempty"`
+		Language                       string                    `json:"language,omitempty"`
+		BodyCacheThresholdMB           int                       `json:"body_cache_threshold_mb,omitempty"`
+		UndoDelaySeconds               int                       `json:"undo_delay_seconds,omitempty"`
+		PluginSettings                 map[string]map[string]any `json:"plugin_settings,omitempty"`
+		HasSeenSetupGuide              bool                      `json:"has_seen_setup_guide,omitempty"`
+		MouseEnabled                   *bool                     `json:"mouse_enabled,omitempty"`
+		ShowOriginalOnReply            bool                      `json:"show_original_on_reply,omitempty"`
+		ShowCcBccByDefault             bool                      `json:"show_cc_bcc_by_default,omitempty"`
+		SuggestContactsFromAllAccounts bool                      `json:"suggest_contacts_from_all_accounts,omitempty"`
 	}
 
 	var raw diskConfig
@@ -848,6 +875,7 @@ func LoadConfig() (*Config, error) {
 	config.MouseEnabled = raw.MouseEnabled
 	config.ShowOriginalOnReply = raw.ShowOriginalOnReply
 	config.ShowCcBccByDefault = raw.ShowCcBccByDefault
+	config.SuggestContactsFromAllAccounts = raw.SuggestContactsFromAllAccounts
 
 	for _, rawAcc := range raw.Accounts {
 		acc := Account{

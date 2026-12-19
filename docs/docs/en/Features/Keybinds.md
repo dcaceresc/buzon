@@ -27,6 +27,7 @@ Plain text, not encrypted. Edit with any text editor. Restart buzon to apply cha
   "inbox": {
     "visual_mode": "v",
     "toggle_threaded": "T",
+    "toggle_unread_only": "U",
     "delete": "d",
     "archive": "a",
     "refresh": "r",
@@ -91,14 +92,16 @@ toggle threaded/delete/archive in the inbox). Each of these view actions replays
 its keybinding, so it always matches whatever you've configured — and you can
 rely on the palette for less-common actions instead of memorizing every key.
 
+Press `U` in the inbox or a folder to toggle the unread-only filter for the current account. Buzón loads older pages when it needs more unread rows.
+
 When viewing an email, the palette also includes:
 
 - **Load remote images** — fetches remote content for the current message only.
 - **Export as…** — opens a second palette to choose the format, then exports the
-  email with full headers and metadata. Opens a system save dialog on macOS, or
-  a TUI file browser on other platforms. The format choices are:
+  email. Opens a system save dialog on macOS or a TUI file browser on other platforms.
   - **Export as HTML** — a self-contained HTML file.
   - **Export as Markdown** — a Markdown file.
+  - **Export as plain text** — the readable message body as a `.txt` file.
   - **Export as EML** — the original RFC822 message verbatim as an `.eml` file,
     with all headers and body content unchanged.
 - **Open in browser** — saves the original email as HTML to a temporary file and

@@ -152,6 +152,10 @@ func Allowed(current tea.Model) bool {
 // BuildCommands assembles context-specific and global palette commands.
 func BuildCommands(current tea.Model, folderInbox *tui.FolderInbox, cfg *config.Config) []tui.PaletteCommand {
 	kb := config.Keybinds
+	unreadOnlyKey := kb.Inbox.ToggleUnreadOnly
+	if unreadOnlyKey == "" {
+		unreadOnlyKey = "U"
+	}
 	var cmds []tui.PaletteCommand
 	splitEnabled := cfg != nil && cfg.EnableSplitPane
 
@@ -184,15 +188,20 @@ func BuildCommands(current tea.Model, folderInbox *tui.FolderInbox, cfg *config.
 		}
 		cmds = append(cmds, EmailExportCommands(v, folderInbox)...)
 	case *tui.Inbox, *tui.FolderInbox:
+		listKey := KeyAction
+		if _, ok := current.(*tui.FolderInbox); ok {
+			listKey = inboxKeyAction
+		}
 		cmds = append(cmds,
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.refresh"), Hint: kb.Inbox.Refresh, Keywords: "reload sync fetch", Action: KeyAction(kb.Inbox.Refresh)},
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.search"), Hint: kb.Inbox.Search, Keywords: "find query", Action: KeyAction(kb.Inbox.Search)},
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.filter"), Hint: kb.Inbox.Filter, Keywords: "narrow", Action: KeyAction(kb.Inbox.Filter)},
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.toggle_threaded"), Hint: kb.Inbox.ToggleThreaded, Keywords: "conversation thread", Action: KeyAction(kb.Inbox.ToggleThreaded)},
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.visual_mode"), Hint: kb.Inbox.VisualMode, Keywords: "multi batch", Action: KeyAction(kb.Inbox.VisualMode)},
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.archive_selected"), Hint: kb.Inbox.Archive, Keywords: "file store", Action: KeyAction(kb.Inbox.Archive)},
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.delete_selected"), Hint: kb.Inbox.Delete, Keywords: "trash remove", Action: KeyAction(kb.Inbox.Delete)},
-			tui.PaletteCommand{Title: i18n.GetManager().T("palette.move_to_folder"), Hint: kb.Folder.Move, Keywords: "file relocate", Action: KeyAction(kb.Folder.Move)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.refresh"), Hint: kb.Inbox.Refresh, Keywords: "reload sync fetch", Action: listKey(kb.Inbox.Refresh)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.search"), Hint: kb.Inbox.Search, Keywords: "find query", Action: listKey(kb.Inbox.Search)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.filter"), Hint: kb.Inbox.Filter, Keywords: "narrow", Action: listKey(kb.Inbox.Filter)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.toggle_threaded"), Hint: kb.Inbox.ToggleThreaded, Keywords: "conversation thread", Action: listKey(kb.Inbox.ToggleThreaded)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.toggle_unread_only"), Hint: unreadOnlyKey, Keywords: "unread read filter", Action: listKey(unreadOnlyKey)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.visual_mode"), Hint: kb.Inbox.VisualMode, Keywords: "multi batch", Action: listKey(kb.Inbox.VisualMode)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.archive_selected"), Hint: kb.Inbox.Archive, Keywords: "file store", Action: listKey(kb.Inbox.Archive)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.delete_selected"), Hint: kb.Inbox.Delete, Keywords: "trash remove", Action: listKey(kb.Inbox.Delete)},
+			tui.PaletteCommand{Title: i18n.GetManager().T("palette.move_to_folder"), Hint: kb.Folder.Move, Keywords: "file relocate", Action: listKey(kb.Folder.Move)},
 			tui.PaletteCommand{Title: i18n.GetManager().T("palette.jump_to_folder"), Keywords: "navigate switch folder go", Action: func() tea.Msg { return tui.JumpToFolderMsg{} }},
 		)
 		if fi, ok := current.(*tui.FolderInbox); ok && fi.HasSplitPreview() {
@@ -274,11 +283,12 @@ func EmailExportCommands(ev *tui.EmailView, folderInbox *tui.FolderInbox) []tui.
 	formatCommands := []tui.PaletteCommand{
 		{Title: i18n.GetManager().T("palette.export_html"), Keywords: "export save html file", Action: exportAction("html")},
 		{Title: i18n.GetManager().T("palette.export_markdown"), Keywords: "export save markdown md file", Action: exportAction("markdown")},
+		{Title: i18n.GetManager().T("palette.export_text"), Keywords: "export save plain text txt body file", Action: exportAction("text")},
 		{Title: i18n.GetManager().T("palette.export_eml"), Keywords: "export save eml raw rfc822 original file", Action: exportAction("eml")},
 	}
 
 	return []tui.PaletteCommand{
-		{Title: i18n.GetManager().T("palette.export_as"), Keywords: "export save html markdown md eml raw rfc822 original file", Action: func() tea.Msg {
+		{Title: i18n.GetManager().T("palette.export_as"), Keywords: "export save html markdown md plain text txt eml raw rfc822 original file", Action: func() tea.Msg {
 			return tui.OpenPaletteMsg{Commands: formatCommands}
 		}},
 		{Title: i18n.GetManager().T("palette.open_in_browser"), Keywords: "open browser web view original", Action: openInBrowserAction},
@@ -303,6 +313,16 @@ func KeyAction(binding string) func() tea.Msg {
 	}
 	k := KeyMsgFromBinding(binding)
 	return func() tea.Msg { return tui.HintPressMsg{Key: k} }
+}
+
+// inboxKeyAction is KeyAction for the folder screen: the key goes to the
+// mail list even while the split preview has focus (see tui.InboxKeyMsg).
+func inboxKeyAction(binding string) func() tea.Msg {
+	if binding == "" {
+		return nil
+	}
+	k := KeyMsgFromBinding(binding)
+	return func() tea.Msg { return tui.InboxKeyMsg{Key: k} }
 }
 
 var namedKeyCodes = map[string]rune{

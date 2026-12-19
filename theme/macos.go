@@ -54,21 +54,3 @@ func SetNative(t Theme) {
 		ActiveTheme = Native
 	}
 }
-
-// SyncWithMacOS updates the 'Native' theme with current macOS system appearance.
-//
-// It writes ActiveTheme, which the renderer reads without synchronization, so
-// it must not run concurrently with the TUI: call it before the program
-// starts, or use MacOSNativeTheme in the background and SetNative on the UI
-// goroutine.
-func SyncWithMacOS() error {
-	if runtime.GOOS != "darwin" {
-		return nil
-	}
-	t, err := MacOSNativeTheme()
-	if err != nil {
-		return err
-	}
-	SetNative(t)
-	return nil
-}

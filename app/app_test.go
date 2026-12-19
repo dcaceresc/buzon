@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/dcaceresc/buzon/daemonrpc"
 	"github.com/dcaceresc/buzon/fetcher"
 	"github.com/dcaceresc/buzon/i18n"
+	"github.com/dcaceresc/buzon/internal/emailstore"
 	"github.com/dcaceresc/buzon/internal/palette"
 	"github.com/dcaceresc/buzon/internal/testhome"
 	"github.com/dcaceresc/buzon/plugin"
@@ -258,7 +260,9 @@ type fakeService struct {
 	unsubs       []string
 	closed       int
 	queued       int
+	draftIDs     []string
 	listens      int
+	reloads      int
 }
 
 func newFakeService(daemon bool) *fakeService {
@@ -296,13 +300,14 @@ func (f *fakeService) Unsubscribe(account, folder string) error {
 	f.unsubs = append(f.unsubs, account+"/"+folder)
 	return nil
 }
-func (f *fakeService) QueueEmail(string, []string, []string, []string, string, string, string, map[string][]byte, map[string][]byte, string, []string, bool, bool, bool, bool, int, []byte) (string, error) {
+func (f *fakeService) QueueEmail(_ string, _, _, _ []string, _, _, _ string, _, _ map[string][]byte, _ string, _ []string, _, _, _, _ bool, _ int, _ []byte, draftID string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.queueErr != nil {
 		return "", f.queueErr
 	}
 	f.queued++
+	f.draftIDs = append(f.draftIDs, draftID)
 	return "job", nil
 }
 func (f *fakeService) Close() error {
@@ -311,12 +316,29 @@ func (f *fakeService) Close() error {
 	f.closed++
 	return nil
 }
-func (f *fakeService) ReloadConfig() error { return nil }
+func (f *fakeService) ReloadConfig() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.reloads++
+	return nil
+}
+
+func (f *fakeService) reloadCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.reloads
+}
 
 func (f *fakeService) snapshot() (subs, unsubs []string, closed int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.subs...), append([]string(nil), f.unsubs...), f.closed
+}
+
+func (f *fakeService) draftIDsQueued() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.draftIDs...)
 }
 
 func (f *fakeService) counts() (queued, listens int) {
@@ -547,6 +569,49 @@ func TestOpeningInboxDoesNotWaitForTheService(t *testing.T) {
 	}
 }
 
+// The daemon outlives app sessions, so it may hold settings from before they
+// were changed on the home or settings screens; connecting makes it re-read them.
+func TestConnectingToDaemonReloadsItsConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		daemon bool
+		want   int
+	}{{"daemon", true, 1}, {"direct", false, 0}} {
+		t.Run(tc.name, func(t *testing.T) {
+			fake := newFakeService(tc.daemon)
+			release := useSlowService(t, fake)
+			m := newConfiguredModel(t)
+
+			cmd := updateQuickly(t, m, tui.GoToInboxMsg{})
+			msgs := startCmds(cmd)
+			release()
+			ready := awaitMsg[serviceReadyMsg](t, msgs, nil)
+			_, cmd = m.Update(ready)
+			startCmds(cmd)
+
+			eventually(t, "the reload count settles", func() bool { return fake.reloadCount() == tc.want })
+			// Sending reports the same service ready again: no second reload.
+			_, cmd = m.Update(serviceReadyMsg{svc: m.service})
+			startCmds(cmd)
+			time.Sleep(50 * time.Millisecond)
+			if got := fake.reloadCount(); got != tc.want {
+				t.Fatalf("%d config reloads, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestSettingsSavedWithoutServiceMarkTheDaemonStale: with no service to tell,
+// saved settings must reach the daemon on the next connection.
+func TestSettingsSavedWithoutServiceMarkTheDaemonStale(t *testing.T) {
+	m := newConfiguredModel(t)
+	m.daemonMayBeStale = false
+	m.reloadService()
+	if !m.daemonMayBeStale {
+		t.Fatal("settings saved with no service did not mark the daemon for a reload")
+	}
+}
+
 func TestServiceShutDownWhileStartingIsDiscarded(t *testing.T) {
 	first, second := newFakeService(true), newFakeService(true)
 	releases := useSlowServices(t, first, second)
@@ -599,7 +664,10 @@ func useFreshHome(t *testing.T) {
 // Windows) or to write into the next test's home.
 func waitForBackgroundWrites(t *testing.T) {
 	t.Helper()
-	t.Cleanup(backgroundWrites.Wait)
+	t.Cleanup(func() {
+		backgroundWrites.Wait()
+		emailstore.WaitForBackgroundWrites()
+	})
 }
 
 func sendFromComposer(t *testing.T, m *Model) tea.Cmd {
@@ -1096,7 +1164,7 @@ func TestFailedSendDuringQuitWaitCancelsTheQuit(t *testing.T) {
 	}
 }
 
-func TestQuitAfterHandoffDropsTheDraft(t *testing.T) {
+func TestQuitAfterHandoffLeavesTheDraftToTheDaemon(t *testing.T) {
 	fake := newFakeService(true)
 	release := useSlowService(t, fake)
 	m := newConfiguredModel(t)
@@ -1118,10 +1186,11 @@ func TestQuitAfterHandoffDropsTheDraft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, d := range cache.Drafts {
-		if d.ID == draft.ID {
-			t.Fatal("the draft of an email that was sent survived the quit")
-		}
+	if !slices.ContainsFunc(cache.Drafts, func(d config.Draft) bool { return d.ID == draft.ID }) {
+		t.Fatal("quitting deleted the draft of an email that may still fail to send; the daemon deletes it after a successful send")
+	}
+	if got := fake.draftIDsQueued(); !slices.Equal(got, []string{draft.ID}) {
+		t.Fatalf("the daemon was told draft %q, want %q", got, draft.ID)
 	}
 }
 
@@ -1222,4 +1291,50 @@ func TestFocusIsReportedOnlyInsideTmux(t *testing.T) {
 	if !m.View().ReportFocus {
 		t.Fatal("focus reporting is off inside tmux")
 	}
+}
+
+// Editing an account saves the SMTP username typed into the form, clearing
+// it when left blank, and keeps the stored SMTP password unless a new one is
+// typed, as the account password does.
+func TestEditAccountSavesSMTPCredentials(t *testing.T) {
+	cfg := &config.Config{Accounts: []config.Account{{
+		ID: "acc", Email: "me@example.com", ServiceProvider: "custom",
+		Password: "main", SMTPUsername: "old", SMTPPassword: "stored",
+	}}}
+	m := NewModel(cfg, nil, nil, false, nil, nil)
+	m.Update(tui.GoToEditAccountMsg{AccountID: "acc", Provider: "custom", Email: "me@example.com", SMTPUsername: "old"})
+
+	edit := tui.Credentials{Provider: "custom", Host: "me@example.com", SMTPUsername: "jdoe"}
+	m.updateConfigFromCredentials(edit)
+	acc := m.config.Accounts[0]
+	if acc.SMTPUsername != "jdoe" || acc.SMTPPassword != "stored" || acc.Password != "main" {
+		t.Fatalf("blank SMTP password: got username %q, SMTP password %q, password %q", acc.SMTPUsername, acc.SMTPPassword, acc.Password)
+	}
+
+	edit.SMTPUsername, edit.SMTPPassword = "", "new"
+	m.updateConfigFromCredentials(edit)
+	acc = m.config.Accounts[0]
+	if acc.SMTPUsername != "" || acc.SMTPPassword != "new" {
+		t.Fatalf("new SMTP password: got username %q, SMTP password %q", acc.SMTPUsername, acc.SMTPPassword)
+	}
+}
+
+// The daemon cannot read data encrypted by the app, so turning encryption on
+// drops the service; the next one is chosen anew (direct mode).
+func TestEnablingEncryptionDropsTheMailService(t *testing.T) {
+	fake := newFakeService(true)
+	useSlowService(t, fake)()
+	m := newConfiguredModel(t)
+	m.Update(tui.GoToInboxMsg{})
+	<-m.service.(*daemonclient.StartingService).Ready()
+	m.Update(serviceReadyMsg{svc: m.service})
+
+	m.Update(tui.SecureModeEnabledMsg{})
+	if m.service != nil {
+		t.Fatal("the mail service survived enabling encryption")
+	}
+	eventually(t, "the service is closed", func() bool {
+		_, _, closed := fake.snapshot()
+		return closed == 1
+	})
 }

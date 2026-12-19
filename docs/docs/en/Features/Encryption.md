@@ -63,6 +63,7 @@ All files will be decrypted back to plain JSON, account passwords will be restor
 ## Important Notes
 
 - **If you forget your password, your data cannot be recovered.** There is no reset mechanism.
+- When encryption is enabled, Buzón stops the daemon and syncs mail in the foreground. Background sync and mail notifications pause while the app is closed.
 - The encryption protects data at rest. Once unlocked, data is decrypted in memory for the session.
 - PGP keys and S/MIME certificates referenced by path in your config are not encrypted by buzon (they are external files managed by you).
 - OAuth2 tokens are managed separately and are not covered by this encryption.

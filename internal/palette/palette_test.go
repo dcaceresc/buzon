@@ -131,6 +131,45 @@ func TestKeyActionPressesTheKeyWithoutTyping(t *testing.T) {
 	}
 }
 
+// TestRefreshCommandDoesNotReplyFromPreview is issue #1815: with an email in
+// the focused split preview, picking Refresh in the palette replied to it,
+// since the preview binds the refresh key to reply.
+func TestRefreshCommandDoesNotReplyFromPreview(t *testing.T) {
+	email := fetcher.Email{UID: 1, AccountID: "a1", Subject: "hi"}
+	fi := tui.NewFolderInbox([]string{"INBOX"}, nil)
+	fi.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	fi.SetEmails([]fetcher.Email{email}, nil)
+	fi.OpenSplitPreview(email.UID, email.AccountID, &email)
+	fi.Update(tui.PreviewBodyFetchedMsg{UID: email.UID, AccountID: email.AccountID, Body: "body", BodyMIMEType: "text/plain"})
+	if fi.GetPreviewPane() == nil {
+		t.Fatal("preview did not open")
+	}
+
+	p := New()
+	p.Open(BuildCommands(fi, nil, nil), 100, 30)
+	p.HandleKey(KeyMsgFromBinding("r"))
+	action := p.HandleKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if action == nil {
+		t.Fatal("enter should run the selected command")
+	}
+	msg := action()
+	if press, ok := msg.(tui.HintPressMsg); ok {
+		msg = press.Key // as the app root does
+	}
+	_, cmd := fi.Update(msg)
+	if cmd == nil {
+		t.Fatal("Refresh did nothing")
+	}
+	switch msg := cmd().(type) {
+	case tui.RequestRefreshMsg:
+		if msg.FolderName != "INBOX" {
+			t.Fatalf("refreshed folder %q, want INBOX", msg.FolderName)
+		}
+	default:
+		t.Fatalf("Refresh produced %T, want RequestRefreshMsg", msg)
+	}
+}
+
 // TestHandleMouseClickRunsCommand clicks a command row of the centered
 // palette and expects its action to run and the palette to close.
 func TestHandleMouseClickRunsCommand(t *testing.T) {
@@ -324,4 +363,33 @@ func TestHandleMouseClickOnAKeyHintPressesItsKey(t *testing.T) {
 			t.Fatalf("clicking %q sent %#v, want the %s key pressed", tc.label, cmd(), tc.press)
 		}
 	}
+}
+
+func TestExportOffersPlainText(t *testing.T) {
+	tr := i18n.GetManager().T
+	ev := tui.NewEmailView(fetcher.Email{Subject: "Report", Body: "hi", BodyMIMEType: "text/plain"}, 0, 80, 24, tui.MailboxInbox, false)
+	var formats []tui.PaletteCommand
+	for _, c := range EmailExportCommands(ev, nil) {
+		if c.Title == tr("palette.export_as") {
+			open, ok := c.Action().(tui.OpenPaletteMsg)
+			if !ok {
+				t.Fatal("Export as… does not open the format palette")
+			}
+			formats = open.Commands
+		}
+	}
+	for _, c := range formats {
+		if c.Title != tr("palette.export_text") {
+			continue
+		}
+		msg, ok := c.Action().(tui.GoToSaveFilePickerMsg)
+		if !ok {
+			t.Fatal("Export as plain text does not open the save picker")
+		}
+		if msg.Format != "text" || msg.SuggestedName != "Report.txt" {
+			t.Fatalf("got format %q and name %q, want text and Report.txt", msg.Format, msg.SuggestedName)
+		}
+		return
+	}
+	t.Fatal("the export palette does not offer plain text")
 }

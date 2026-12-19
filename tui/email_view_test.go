@@ -119,7 +119,7 @@ func TestRemoteImageResultReachesNestedViews(t *testing.T) {
 	preview := NewEmailView(email, 0, 80, 24, MailboxInbox, false)
 	preview.remoteImagesLoading = true
 	preview.remoteLoadID = 42
-	folder := &FolderInbox{previewPane: preview, movingEmail: true}
+	folder := &FolderInbox{previewPane: preview, movingEmail: true, inbox: NewInbox(nil, nil)}
 	folder.Update(remoteImagesLoadedMsg{requestID: 42, body: &view.RenderedBody{Text: "loaded"}})
 	if !preview.showRemoteImages || preview.remoteImagesLoading {
 		t.Fatal("folder preview did not receive the remote image result")
@@ -369,7 +369,7 @@ func TestLoadingRemoteImagesOfEmailWithoutAnySaysSo(t *testing.T) {
 func TestLoadRemoteImagesMsgReachesSplitPreview(t *testing.T) {
 	t.Setenv("TERM", "xterm-kitty")
 	preview := NewEmailView(fetcher.Email{Body: "x", BodyMIMEType: "text/plain"}, 0, 80, 24, MailboxInbox, false)
-	folder := &FolderInbox{previewPane: preview}
+	folder := &FolderInbox{previewPane: preview, inbox: NewInbox(nil, nil)}
 	if _, cmd := folder.Update(LoadRemoteImagesMsg{}); cmd == nil || !preview.remoteImagesLoading {
 		t.Fatal("the split preview did not start loading remote images")
 	}
@@ -1431,5 +1431,48 @@ func TestEmailViewHeaderUsesTheDateFormat(t *testing.T) {
 	fi.SetDateFormat(us)
 	if !shows(us) {
 		t.Error("the open preview kept the old date layout")
+	}
+}
+
+// TestEmailViewActionsCarryItsFolder: delete and archive name the folder the
+// email was opened from, whatever folder is shown when the command runs.
+func TestEmailViewActionsCarryItsFolder(t *testing.T) {
+	RebuildStyles()
+	kb := config.Keybinds.Email
+	for name, key := range map[string]string{"delete": kb.Delete, "archive": kb.Archive} {
+		ev := NewEmailView(layoutEmailWithExtras(), 0, 100, 30, MailboxInbox, true)
+		ev.SetFolder("Trash")
+		press, ok := keyPressFromString(key)
+		if !ok {
+			t.Fatalf("%q is not a key", key)
+		}
+		_, cmd := ev.Update(press)
+		if cmd == nil {
+			t.Fatalf("%s key issued no command", name)
+		}
+		var folder string
+		switch msg := cmd().(type) {
+		case DeleteEmailMsg:
+			folder = msg.Folder
+		case ArchiveEmailMsg:
+			folder = msg.Folder
+		default:
+			t.Fatalf("%s key issued %T", name, msg)
+		}
+		if folder != "Trash" {
+			t.Fatalf("%s carries folder %q, want Trash", name, folder)
+		}
+	}
+
+	ev := NewEmailView(layoutEmailWithExtras(), 0, 100, 30, MailboxInbox, true)
+	ev.SetFolder("Trash")
+	if fwd, ok := ev.handleComposeAction(config.Keybinds.Email.Forward); !ok || fwd.(ForwardEmailMsg).Folder != "Trash" {
+		t.Fatalf("forward = %+v, want folder Trash", fwd)
+	}
+	if len(ev.email.Attachments) == 0 {
+		t.Fatal("the test email has no attachment")
+	}
+	if dl, ok := ev.downloadAttachmentCmd()().(DownloadAttachmentMsg); !ok || dl.Folder != "Trash" {
+		t.Fatalf("download = %+v, want folder Trash", dl)
 	}
 }

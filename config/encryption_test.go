@@ -2,8 +2,14 @@ package config
 
 import (
 	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zalando/go-keyring"
 )
 
 func TestEncryptDecrypt_RoundTrip(t *testing.T) {
@@ -174,5 +180,169 @@ func TestDeriveKey_DifferentSalts(t *testing.T) {
 
 	if bytes.Equal(k1, k2) {
 		t.Error("different salts should produce different keys")
+	}
+}
+
+// freshVault gives the test its own home directory and a vault that points
+// into it.
+func freshVault(t *testing.T) {
+	t.Helper()
+	isolateHome(t)
+	keyring.MockInit()
+	vaultMu.Lock()
+	cachedVault = nil
+	vaultMu.Unlock()
+	t.Cleanup(func() {
+		ClearSessionKey()
+		vaultMu.Lock()
+		cachedVault = nil
+		vaultMu.Unlock()
+	})
+}
+
+func TestEnablingEncryptionProtectsQueuedEmail(t *testing.T) {
+	freshVault(t)
+	cache, err := GetCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(cache, OutboxCacheDirectory)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "queued.json")
+	plain := []byte(`{"Subject":"private queued mail"}`)
+	if err := SecureWriteFile(path, plain, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := EnableSecureMode("correct horse battery", nil); err != nil {
+		t.Fatal(err)
+	}
+	onDisk, err := os.ReadFile(path)
+	if err != nil || bytes.Contains(onDisk, plain) {
+		t.Fatalf("queued message is not encrypted on disk: %v", err)
+	}
+	if err := DisableSecureMode(nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err := SecureReadFile(path)
+	if err != nil || !bytes.Equal(got, plain) {
+		t.Fatalf("queued message was not restored after disabling encryption: %v", err)
+	}
+}
+
+// A process that shares the data directory but never got the password (the
+// daemon) used to parse the encrypted config as JSON ("could not parse config
+// file: invalid character") and write its caches back in plain text.
+func TestLockedProcessCannotReadOrWriteEncryptedData(t *testing.T) {
+	freshVault(t)
+	if err := SaveAccountFolders("a", []string{"INBOX"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &Config{Accounts: []Account{{ID: "a", Email: "user@example.com", Password: "imap-secret", SC: &SessionCache{}}}}
+	if err := EnableSecureMode("correct horse battery", cfg); err != nil {
+		t.Fatal(err)
+	}
+
+	ClearSessionKey()
+	if _, err := LoadConfig(); !errors.Is(err, ErrLocked) {
+		t.Fatalf("LoadConfig while locked: err = %v, want ErrLocked", err)
+	}
+	if err := SaveAccountFolders("a", []string{"INBOX", "Sent"}, nil); !errors.Is(err, ErrLocked) {
+		t.Fatalf("SaveAccountFolders while locked: err = %v, want ErrLocked", err)
+	}
+	path, err := folderCacheFile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if json.Valid(raw) {
+		t.Fatalf("folder cache was written in plain text while encryption is on: %s", raw)
+	}
+
+	if _, err := VerifyPassword("correct horse battery"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig after unlock: %v", err)
+	}
+	if got.Accounts[0].Password != "imap-secret" {
+		t.Fatalf("password = %q", got.Accounts[0].Password)
+	}
+	if folders, _ := GetCachedFolders("a"); len(folders) != 1 || folders[0] != "INBOX" {
+		t.Fatalf("folders after unlock = %v, want [INBOX]", folders)
+	}
+}
+
+// A cache written while EnableSecureMode runs is already encrypted; the
+// encryption pass used to encrypt it a second time, leaving it unreadable.
+func TestEncryptionPassSkipsFilesAlreadyEncrypted(t *testing.T) {
+	freshVault(t)
+	if err := getVault().Init("correct horse battery"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveAccountFolders("a", []string{"INBOX"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := reEncryptCacheFiles(); err != nil {
+		t.Fatal(err)
+	}
+	if folders, _ := GetCachedFolders("a"); len(folders) != 1 || folders[0] != "INBOX" {
+		t.Fatalf("folders = %v, want [INBOX]", folders)
+	}
+}
+
+func TestEnableWhileWritingThenDisableKeepsData(t *testing.T) {
+	freshVault(t)
+	if err := SaveAccountFolders("a", []string{"INBOX"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &Config{Accounts: []Account{{ID: "a", Email: "user@example.com", Password: "imap-secret", SC: &SessionCache{}}}}
+	if err := SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			_ = SaveAccountFolders("a", []string{"INBOX"}, nil)
+		}
+	}()
+	err := EnableSecureMode("correct horse battery", cfg)
+	close(stop)
+	<-done
+	if err != nil {
+		t.Fatal(err)
+	}
+	if folders, _ := GetCachedFolders("a"); len(folders) != 1 {
+		t.Fatalf("folders after enabling = %v, want [INBOX]", folders)
+	}
+
+	if err := DisableSecureMode(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if IsSecureModeEnabled() {
+		t.Fatal("secure mode still enabled")
+	}
+	got, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig after disabling: %v", err)
+	}
+	if got.Accounts[0].Password != "imap-secret" {
+		t.Fatalf("password = %q", got.Accounts[0].Password)
+	}
+	if folders, _ := GetCachedFolders("a"); len(folders) != 1 {
+		t.Fatalf("folders after disabling = %v, want [INBOX]", folders)
 	}
 }

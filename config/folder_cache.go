@@ -5,11 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
-
-	threading "github.com/floatpane/jwz-go"
 )
 
 // CachedFolders stores folder names for a single account.
@@ -320,26 +317,6 @@ func removeAccountFromFolderEmailFile(path, accountID string) error {
 	return SecureWriteFile(path, data, 0600)
 }
 
-func LoadFolderEmailHeaders(folderName string) ([]threading.EmailHeader, error) {
-	emails, err := LoadFolderEmailCache(folderName)
-	if err != nil {
-		return nil, err
-	}
-	headers := make([]threading.EmailHeader, 0, len(emails))
-	for _, email := range emails {
-		headers = append(headers, threading.EmailHeader{
-			ID:         email.MessageID,
-			InReplyTo:  email.InReplyTo,
-			References: email.References,
-			Subject:    email.Subject,
-			Date:       email.Date,
-			EmailID:    cachedEmailID(email),
-			Sender:     email.From,
-		})
-	}
-	return headers, nil
-}
-
 // IsFolderThreaded returns the threading state for a folder. If the user has
 // explicitly toggled threading for this folder, that override is returned.
 // Otherwise defaultEnabled (from Config.EnableThreaded) is used.
@@ -364,12 +341,4 @@ func SetFolderThreaded(folderName string, threaded bool) error {
 		cache.ThreadedFolders[folderName] = threaded
 		return true
 	})
-}
-
-func cachedEmailID(email CachedEmail) string {
-	return email.AccountID + ":" + formatUID(email.UID)
-}
-
-func formatUID(uid uint32) string {
-	return strconv.FormatUint(uint64(uid), 10)
 }

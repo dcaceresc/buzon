@@ -3,7 +3,6 @@ package daemon
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -244,21 +243,14 @@ func (d *Daemon) handleMarkRead(ctx context.Context, _ *daemonrpc.Conn, params j
 	ctx, cancel := context.WithTimeout(ctx, mutateTimeout)
 	defer cancel()
 
-	var errs []error
-	for _, uid := range args.UIDs {
-		var err error
-		if args.Read {
-			err = p.MarkAsRead(ctx, args.Folder, uid)
-		} else {
-			err = p.MarkAsUnread(ctx, args.Folder, uid)
-		}
-		if err != nil {
-			log.Printf("daemon: mark read=%v %d failed: %v", args.Read, uid, err)
-			errs = append(errs, fmt.Errorf("uid %d: %w", uid, err))
-		}
+	if args.Read {
+		err = p.MarkAsRead(ctx, args.Folder, args.UIDs)
+	} else {
+		err = p.MarkAsUnread(ctx, args.Folder, args.UIDs)
 	}
-	if len(errs) > 0 {
-		return nil, errors.Join(errs...)
+	if err != nil {
+		log.Printf("daemon: mark read=%v %v failed: %v", args.Read, args.UIDs, err)
+		return nil, err
 	}
 	return true, nil
 }
@@ -384,6 +376,10 @@ func (d *Daemon) handleQueueEmail(_ context.Context, _ *daemonrpc.Conn, params j
 		SendAt: time.Now().Add(time.Duration(args.DelaySeconds) * time.Second),
 	}
 
+	if err := saveOutboxEntry(entry); err != nil {
+		return nil, fmt.Errorf("could not persist queued email: %w", err)
+	}
+
 	d.outboxMu.Lock()
 	d.outbox[id] = entry
 	d.outboxMu.Unlock()
@@ -400,15 +396,14 @@ func (d *Daemon) handleCancelEmail(_ context.Context, _ *daemonrpc.Conn, params 
 	}
 
 	d.outboxMu.Lock()
-	_, exists := d.outbox[args.JobID]
-	if exists {
-		delete(d.outbox, args.JobID)
-	}
-	d.outboxMu.Unlock()
-
-	if !exists {
+	defer d.outboxMu.Unlock()
+	if _, exists := d.outbox[args.JobID]; !exists {
 		return nil, fmt.Errorf("job %s not found", args.JobID)
 	}
+	if err := deleteOutboxEntry(args.JobID); err != nil {
+		return nil, fmt.Errorf("could not cancel queued email: %w", err)
+	}
+	delete(d.outbox, args.JobID)
 
 	log.Printf("daemon: cancelled email %s", args.JobID)
 	return true, nil

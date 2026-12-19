@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"maps"
 	"sort"
 	"strings"
@@ -24,7 +25,11 @@ const (
 
 // FolderInbox combines a folder sidebar with an email list.
 type FolderInbox struct {
+	// folders is what the sidebar lists: allFolders on the ALL tab, the
+	// account's own on an account tab (see showFolders).
 	folders         []string
+	allFolders      []string
+	accountFolders  map[string][]string
 	unread          map[string]int
 	activeFolderIdx int
 	currentFolder   string
@@ -210,6 +215,7 @@ func NewFolderInbox(folders []string, accounts []config.Account) *FolderInbox {
 
 	fi := &FolderInbox{
 		folders:         folders,
+		allFolders:      folders,
 		activeFolderIdx: 0,
 		currentFolder:   currentFolder,
 		inbox:           inbox,
@@ -226,7 +232,11 @@ func (m *FolderInbox) Init() tea.Cmd {
 
 // Update handles msg, and sends along the command of a relayout View made.
 func (m *FolderInbox) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	account := m.inbox.currentAccountID
 	model, cmd := m.update(msg)
+	if m.inbox.currentAccountID != account {
+		cmd = tea.Batch(cmd, m.followAccountTab())
+	}
 	if m.layoutCmd != nil {
 		cmd, m.layoutCmd = tea.Batch(m.layoutCmd, cmd), nil
 	}
@@ -237,11 +247,23 @@ func (m *FolderInbox) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // rest to the move or jump overlay while one is open, else to the mail
 // screen, which passes on to the inbox what it does not handle itself.
 func (m *FolderInbox) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocyclo
-	switch msg.(type) {
+	switch msg := msg.(type) {
 	case remoteImagesLoadedMsg, LoadRemoteImagesMsg, ImageProtocolChangedMsg:
 		if m.previewPane != nil {
 			_, cmd := m.previewPane.Update(msg)
 			return m, cmd
+		}
+		return m, nil
+	// A page can finish after the user switches folders or opens an overlay.
+	// Only change the loading state of the folder that made the request.
+	case FetchingMoreEmailsMsg:
+		if msg.FolderName == "" || msg.FolderName == m.currentFolder {
+			m.inbox.isFetching = true
+		}
+		return m, nil
+	case FolderEmailsPageFailedMsg:
+		if msg.FolderName == m.currentFolder {
+			m.inbox.pageDone()
 		}
 		return m, nil
 	}
@@ -325,30 +347,34 @@ func (m *FolderInbox) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocycl
 			}
 			// Otherwise let inbox handle (or parent)
 		case kb.Folder.Move:
-			// Start move-to-folder flow, unless there is no other folder
-			// to move to: the overlay would then draw nothing, and take the
-			// keys unseen.
-			if len(m.moveFolderChoices()) == 0 {
-				break
-			}
+			// Start move-to-folder flow, unless the email's account has no
+			// other folder to move to: the overlay would then draw nothing,
+			// and take the keys unseen.
 			if m.inbox.visualMode && len(m.inbox.selectedUIDs) > 0 {
 				// Batch move
+				acctID := ""
+				for _, id := range m.inbox.selectedUIDs {
+					acctID = id
+					break
+				}
+				if len(m.moveFolderChoices(acctID)) == 0 {
+					break
+				}
 				m.movingEmail = true
 				m.clearHover()
 				m.moveTargetIdx = 0
 				m.moveUIDs = make([]uint32, len(m.inbox.selectionOrder))
 				copy(m.moveUIDs, m.inbox.selectionOrder)
-				m.moveAccountID = ""
-				for _, acctID := range m.inbox.selectedUIDs {
-					m.moveAccountID = acctID
-					break
-				}
+				m.moveAccountID = acctID
 				m.moveSourceFolder = m.currentFolder
 				return m, nil
 			}
 			// Single move
 			selectedItem, ok := m.inbox.list.SelectedItem().(item)
 			if ok && selectedItem.uid != 0 {
+				if len(m.moveFolderChoices(selectedItem.accountID)) == 0 {
+					break
+				}
 				m.movingEmail = true
 				m.clearHover()
 				m.moveTargetIdx = 0
@@ -359,6 +385,19 @@ func (m *FolderInbox) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocycl
 				return m, nil
 			}
 		}
+
+	case InboxKeyMsg:
+		focus, wasVisual := m.focusedPane, m.inbox.visualMode
+		m.focusedPane = FocusInbox
+		model, cmd := m.update(msg.Key)
+		// Visual mode is driven by the keys that follow, so the list keeps
+		// focus once it starts; search, filter and the move overlay take
+		// keys whatever the focus.
+		startedVisual := !wasVisual && m.inbox.visualMode
+		if !startedVisual && (m.previewPane != nil || m.previewedUID != 0) {
+			m.focusedPane = focus
+		}
+		return model, cmd
 
 	case JumpToFolderMsg:
 		// Start jump-to-folder flow from command palette
@@ -391,15 +430,15 @@ func (m *FolderInbox) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocycl
 		m.inbox.isRefreshing = false
 		m.inbox.SetEmails(msg.Emails, m.accounts)
 		m.inbox.SetFolderName(msg.FolderName)
-		return m, nil
+		return m, m.wrapInboxCmd(m.inbox.continueUnreadFetch())
 
 	case FolderEmailsAppendedMsg:
 		if msg.FolderName != m.currentFolder {
 			return m, nil
 		}
-		m.inbox.isFetching = false
+		m.inbox.pageDone()
 		m.inbox.appendEmails(msg.AccountID, msg.Emails)
-		return m, nil
+		return m, m.wrapInboxCmd(m.inbox.continueUnreadFetch())
 
 	case EmailMovedMsg:
 		if msg.Err != nil {
@@ -447,6 +486,7 @@ func (m *FolderInbox) update(msg tea.Msg) (tea.Model, tea.Cmd) { //nolint:gocycl
 		r := m.previewContentRect()
 		m.previewPane = newFramedPreview(*email, r, m.previewEmailFrame(), m.disableImages)
 		m.previewPane.SetDateFormat(m.inbox.dateFormat)
+		m.previewPane.SetFolder(msg.Folder)
 		m.previewPane.SetAutoLoadRemoteImages(m.autoLoadRemoteImages)
 		// The new preview starts like an opened email: Init loads its
 		// remote images when the user chose that.
@@ -494,6 +534,21 @@ func withFolderContext(cmd tea.Cmd, folder string) tea.Cmd {
 		case SearchRequestedMsg:
 			inner.FolderName = folder
 			return inner
+		case DeleteEmailMsg:
+			inner.Folder = cmp.Or(inner.Folder, folder)
+			return inner
+		case ArchiveEmailMsg:
+			inner.Folder = cmp.Or(inner.Folder, folder)
+			return inner
+		case BatchDeleteEmailsMsg:
+			inner.Folder = cmp.Or(inner.Folder, folder)
+			return inner
+		case BatchArchiveEmailsMsg:
+			inner.Folder = cmp.Or(inner.Folder, folder)
+			return inner
+		case ViewEmailMsg:
+			inner.Folder = cmp.Or(inner.Folder, folder)
+			return inner
 		case tea.BatchMsg:
 			// The ALL tab requests more mail for each account in a batch.
 			wrapped := make(tea.BatchMsg, 0, len(inner))
@@ -514,7 +569,7 @@ func (m *FolderInbox) updateMoveOverlay(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if press := m.overlayHit.hintPress(msg); press != "" {
 		return m, hintPressCmd(press)
 	}
-	switch action, idx := m.overlayHit.mouse(msg, m.moveTargetIdx, len(m.moveFolderChoices())); action {
+	switch action, idx := m.overlayHit.mouse(msg, m.moveTargetIdx, len(m.moveFolderChoices(m.moveAccountID))); action {
 	case overlayMouseSelect:
 		m.moveTargetIdx = idx
 		return m, nil
@@ -534,18 +589,18 @@ func (m *FolderInbox) updateMoveOverlay(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "up", kb.Global.NavUp:
 			m.moveTargetIdx--
 			if m.moveTargetIdx < 0 {
-				m.moveTargetIdx = len(m.moveFolderChoices()) - 1
+				m.moveTargetIdx = len(m.moveFolderChoices(m.moveAccountID)) - 1
 			}
 			return m, nil
 		case keyDown, kb.Global.NavDown:
 			m.moveTargetIdx++
-			choices := m.moveFolderChoices()
+			choices := m.moveFolderChoices(m.moveAccountID)
 			if m.moveTargetIdx >= len(choices) {
 				m.moveTargetIdx = 0
 			}
 			return m, nil
 		case keyEnter:
-			choices := m.moveFolderChoices()
+			choices := m.moveFolderChoices(m.moveAccountID)
 			if len(choices) > 0 && m.moveTargetIdx < len(choices) {
 				destFolder := choices[m.moveTargetIdx]
 				m.closeMoveOverlay()
@@ -554,6 +609,7 @@ func (m *FolderInbox) updateMoveOverlay(msg tea.Msg) (tea.Model, tea.Cmd) {
 					// Batch move
 					uids := m.moveUIDs
 					m.moveUIDs = nil
+					accountID, sourceFolder := m.moveAccountID, m.moveSourceFolder
 
 					// Exit visual mode in inbox
 					m.inbox.exitVisualMode()
@@ -561,18 +617,19 @@ func (m *FolderInbox) updateMoveOverlay(msg tea.Msg) (tea.Model, tea.Cmd) {
 					return m, func() tea.Msg {
 						return BatchMoveEmailsMsg{
 							UIDs:         uids,
-							AccountID:    m.moveAccountID,
-							SourceFolder: m.moveSourceFolder,
+							AccountID:    accountID,
+							SourceFolder: sourceFolder,
 							DestFolder:   destFolder,
 						}
 					}
 				}
 				// Single move
+				uid, accountID, sourceFolder := m.moveUID, m.moveAccountID, m.moveSourceFolder
 				return m, func() tea.Msg {
 					return MoveEmailToFolderMsg{
-						UID:          m.moveUID,
-						AccountID:    m.moveAccountID,
-						SourceFolder: m.moveSourceFolder,
+						UID:          uid,
+						AccountID:    accountID,
+						SourceFolder: sourceFolder,
 						DestFolder:   destFolder,
 					}
 				}
@@ -696,10 +753,16 @@ func (m *FolderInbox) getJumpList() []int {
 	return all
 }
 
-// moveFolderChoices returns all folders except the current one.
-func (m *FolderInbox) moveFolderChoices() []string {
+// moveFolderChoices returns the folders of the account the emails to move
+// belong to, except the current one. On the ALL tab m.folders lists the
+// folders of every account, which the emails' account may not have.
+func (m *FolderInbox) moveFolderChoices(accountID string) []string {
+	folders, ok := m.accountFolders[accountID]
+	if !ok {
+		folders = m.folders
+	}
 	var choices []string
-	for _, f := range m.folders {
+	for _, f := range sortFolders(folders) {
 		if f != m.currentFolder {
 			choices = append(choices, f)
 		}
@@ -746,8 +809,41 @@ func (m *FolderInbox) switchFolder() tea.Cmd {
 	return nil
 }
 
-// SetFolders updates the folder list.
+// followAccountTab lists the folders of the newly selected account tab and,
+// when the current folder is not among them, opens the first one.
+func (m *FolderInbox) followAccountTab() tea.Cmd {
+	folder := m.currentFolder
+	m.showFolders()
+	if m.currentFolder == folder {
+		return nil
+	}
+	m.currentFolder = folder
+	return m.switchFolder()
+}
+
+// SetFolders updates the folders of all accounts together.
 func (m *FolderInbox) SetFolders(folders []string) {
+	m.allFolders = folders
+	m.showFolders()
+}
+
+// SetAccountFolders updates the folders of one account, which its tab
+// lists instead of those of all accounts.
+func (m *FolderInbox) SetAccountFolders(accountID string, folders []string) {
+	if m.accountFolders == nil {
+		m.accountFolders = make(map[string][]string)
+	}
+	m.accountFolders[accountID] = folders
+	m.showFolders()
+}
+
+// showFolders lists the selected account tab's folders, or all accounts'
+// on the ALL tab and for an account whose folders are not known yet.
+func (m *FolderInbox) showFolders() {
+	folders, ok := m.accountFolders[m.inbox.currentAccountID]
+	if !ok {
+		folders = m.allFolders
+	}
 	m.folders = sortFolders(folders)
 	// Keep current folder if it still exists (search sorted list)
 	found := false
@@ -791,6 +887,19 @@ func (m *FolderInbox) IncrementUnreadCount(folder string) {
 func (m *FolderInbox) SetEmails(emails []fetcher.Email, accounts []config.Account) {
 	m.accounts = accounts
 	m.inbox.SetEmails(emails, accounts)
+}
+
+// MarkEmailAsRead updates the visible list and fills the unread-only view if
+// reading this message left too few rows.
+func (m *FolderInbox) MarkEmailAsRead(uid uint32, accountID string) tea.Cmd {
+	m.inbox.MarkEmailAsRead(uid, accountID)
+	return m.wrapInboxCmd(m.inbox.continueUnreadFetch())
+}
+
+// ContinueUnreadFetch requests another page when the active unread-only list
+// is still short after loading a folder from the cache or server.
+func (m *FolderInbox) ContinueUnreadFetch() tea.Cmd {
+	return m.wrapInboxCmd(m.inbox.continueUnreadFetch())
 }
 
 // GetCurrentFolder returns the currently selected folder name.

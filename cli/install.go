@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/internal/httpclient"
 	"github.com/dcaceresc/buzon/plugins"
 )
@@ -335,11 +336,11 @@ func download(url string) ([]byte, error) {
 }
 
 func pluginsDir() (string, error) {
-	home, err := os.UserHomeDir()
+	cfgDir, err := config.GetConfigDir()
 	if err != nil {
-		return "", fmt.Errorf("cannot find home directory: %w", err)
+		return "", fmt.Errorf("cannot find config directory: %w", err)
 	}
-	dir := filepath.Join(home, ".config", "buzon", "plugins")
+	dir := filepath.Join(cfgDir, "plugins")
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return "", fmt.Errorf("cannot create plugins directory: %w", err)
 	}
@@ -347,11 +348,11 @@ func pluginsDir() (string, error) {
 }
 
 func themesDir() (string, error) {
-	home, err := os.UserHomeDir()
+	cfgDir, err := config.GetConfigDir()
 	if err != nil {
-		return "", fmt.Errorf("cannot find home directory: %w", err)
+		return "", fmt.Errorf("cannot find config directory: %w", err)
 	}
-	dir := filepath.Join(home, ".config", "buzon", "themes")
+	dir := filepath.Join(cfgDir, "themes")
 	if err := os.MkdirAll(dir, 0750); err != nil {
 		return "", fmt.Errorf("cannot create themes directory: %w", err)
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/dcaceresc/buzon/backend"
 	"github.com/dcaceresc/buzon/config"
 	"github.com/dcaceresc/buzon/fetcher"
+	"github.com/dcaceresc/buzon/internal/emailstore"
 	"github.com/dcaceresc/buzon/internal/httpclient"
 	"github.com/dcaceresc/buzon/tui"
 )
@@ -251,6 +252,9 @@ func FetchFolderEmailsCmd(cfg *config.Config, folderName string) tea.Cmd {
 			wg.Add(1)
 			go func(acc config.Account) {
 				defer wg.Done()
+				if !hasFolder(acc.ID, folderName) {
+					return
+				}
 				// The whole folder, synced incrementally rather than refetched.
 				emails, err := syncFolderEmails(&acc, folderName)
 				mu.Lock()
@@ -282,6 +286,16 @@ func FetchFolderEmailsCmd(cfg *config.Config, folderName string) tea.Cmd {
 	}
 }
 
+// hasFolder reports whether the account has folder as far as its cached
+// folder list tells: INBOX always, any folder while none is cached.
+func hasFolder(accountID, folder string) bool {
+	if folder == emailstore.FolderInbox {
+		return true
+	}
+	folders, _ := config.GetCachedFolders(accountID)
+	return folders == nil || slices.Contains(folders, folder)
+}
+
 // FetchFolderEmailsPaginatedCmd fetches the next page of folder emails for a single account.
 func FetchFolderEmailsPaginatedCmd(account *config.Account, folderName string, limit, offset uint32) tea.Cmd {
 	if account == nil {
@@ -291,7 +305,7 @@ func FetchFolderEmailsPaginatedCmd(account *config.Account, folderName string, l
 	return func() tea.Msg {
 		emails, err := fetcher.FetchFolderEmails(&acct, folderName, limit, offset)
 		if err != nil {
-			return tui.FetchErr(err)
+			return tui.FolderEmailsPageFailedMsg{FolderName: folderName, Err: err}
 		}
 		return tui.FolderEmailsAppendedMsg{
 			Emails:     emails,
@@ -367,19 +381,9 @@ func MarkEmailAsReadCmd(account *config.Account, uid uint32, accountID string, f
 	}
 	acct := *account
 	return func() tea.Msg {
-		err := fetcher.MarkEmailAsReadInMailbox(&acct, folderName, uid)
+		ctx, cancel := context.WithTimeout(context.Background(), httpclient.IMAPBatchActionTimeout)
+		defer cancel()
+		err := fetcher.MarkEmailsAsReadInMailbox(ctx, &acct, folderName, []uint32{uid})
 		return tui.EmailMarkedReadMsg{UID: uid, AccountID: accountID, Err: err}
-	}
-}
-
-// MarkEmailAsUnreadCmd marks a single email as unread in its folder mailbox.
-func MarkEmailAsUnreadCmd(account *config.Account, uid uint32, accountID string, folderName string) tea.Cmd {
-	if account == nil {
-		return nil
-	}
-	acct := *account
-	return func() tea.Msg {
-		err := fetcher.MarkEmailAsUnreadInMailbox(&acct, folderName, uid)
-		return tui.EmailMarkedUnreadMsg{UID: uid, AccountID: accountID, Err: err}
 	}
 }
